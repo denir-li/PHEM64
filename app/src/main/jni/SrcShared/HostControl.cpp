@@ -13,7 +13,10 @@
 
 #include "EmCommon.h"
 #include "HostControl.h"
+#include "SessionFile.h"		// WriteHostFiles
 #include "HostControlPrv.h"
+
+#include <map>					// LP64: FILE* handle table
 
 #include "DebugMgr.h"			// gDebuggerGlobals
 #include "EmApplication.h"		// gApplication, ScheduleQuit
@@ -89,7 +92,6 @@ typedef struct _utimbuf _utimbuf_;
 /* Update for GCC 4 */
 #include <stdlib.h>
 
-
 #define _O_RDWR		O_RDWR
 
 typedef struct stat		_stat_;
@@ -135,6 +137,8 @@ inline int	_utime (const char * path, const utimbuf * times)
 }
 
 #endif
+
+using namespace std;
 
 struct MyDIR
 {
@@ -341,6 +345,34 @@ HostHandler			gHandlerTable [hostSelectorLastTrapNumber];
 vector<FILE*>		gOpenFiles;
 vector<MyDIR*>		gOpenDirs;
 vector<void*>		gAllocatedBlocks;
+
+// LP64 fix: FILE* is 64-bit on the host but must pass through the 32-bit
+// Palm stack as an emuptr.  Use an index map instead of raw pointer casts.
+// LP64 修正：主機上的 FILE* 為 64 位元，卻必須以 emuptr 形式通過 32 位元的 Palm 堆疊，因此改用編號
+// 對照表，不直接轉型指標。
+static map<uint32, FILE*>	gFileHandleMap;
+
+// Same problem, same solution for MyDIR*.  Without this HostOpenDir would hand
+// out a truncated pointer that HostReadDir could never find again, and every
+// HostFS volume would look empty on a 64-bit host.
+// MyDIR* 也有同樣的問題，解法相同。否則 HostOpenDir 會回傳被截斷的指標，HostReadDir 永遠找不到對應
+// 項目，在 64 位元主機上每個 HostFS 磁碟區看起來都會是空的。
+static map<uint32, MyDIR*>	gDirHandleMap;
+static uint32				gNextDirHandle = 0x100;
+static uint32				gNextFileHandle = 0x100;	// avoid 0 and small values
+
+// How the files were opened, so that a restored session can open them again. The launcher of
+// Palm OS 4 keeps applications on the memory card open, for example.
+// 記錄檔案的開啟方式，讓還原後的工作階段能重新開啟。例如 Palm OS 4 的啟動器會一直開著記憶卡上的
+// 應用程式檔案。
+
+struct HostFileInfo
+{
+	string	fName;
+	string	fMode;
+};
+
+static map<uint32, HostFileInfo>	gFileInfoMap;
 HostDirEntType		gHostDirEnt;
 string				gResultString;
 EmProxyHostTmType	gGMTime;
@@ -348,7 +380,7 @@ EmProxyHostTmType	gLocalTime;
 
 
 // ---------------------------------------------------------------------------
-//		� HandleHostControlCall
+//		• HandleHostControlCall
 // ---------------------------------------------------------------------------
 
 CallROMType HandleHostControlCall (void)
@@ -379,7 +411,7 @@ CallROMType HandleHostControlCall (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostGetHostVersion
+//		• _HostGetHostVersion
 // ---------------------------------------------------------------------------
 
 static void _HostGetHostVersion (void)
@@ -469,7 +501,7 @@ VersionParseDone:
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGetHostID
+//		• _HostGetHostID
 // ---------------------------------------------------------------------------
 
 static void _HostGetHostID (void)
@@ -485,7 +517,7 @@ static void _HostGetHostID (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGetHostPlatform
+//		• _HostGetHostPlatform
 // ---------------------------------------------------------------------------
 
 static void _HostGetHostPlatform (void)
@@ -509,7 +541,7 @@ static void _HostGetHostPlatform (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostIsSelectorImplemented
+//		• _HostIsSelectorImplemented
 // ---------------------------------------------------------------------------
 
 static void _HostIsSelectorImplemented (void)
@@ -529,7 +561,7 @@ static void _HostIsSelectorImplemented (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGestalt
+//		• _HostGestalt
 // ---------------------------------------------------------------------------
 
 static void _HostGestalt (void)
@@ -545,7 +577,7 @@ static void _HostGestalt (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostIsCallingTrap
+//		• _HostIsCallingTrap
 // ---------------------------------------------------------------------------
 
 static void _HostIsCallingTrap (void)
@@ -563,7 +595,7 @@ static void _HostIsCallingTrap (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostProfileInit
+//		• _HostProfileInit
 // ---------------------------------------------------------------------------
 #if HAS_PROFILING
 
@@ -597,7 +629,7 @@ static void _HostProfileInit (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostProfileStart
+//		• _HostProfileStart
 // ---------------------------------------------------------------------------
 #if HAS_PROFILING
 
@@ -626,7 +658,7 @@ static void _HostProfileStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostProfileStop
+//		• _HostProfileStop
 // ---------------------------------------------------------------------------
 #if HAS_PROFILING
 
@@ -655,7 +687,7 @@ static void _HostProfileStop (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostProfileDump
+//		• _HostProfileDump
 // ---------------------------------------------------------------------------
 #if HAS_PROFILING
 
@@ -688,7 +720,7 @@ static void _HostProfileDump (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostProfileCleanup
+//		• _HostProfileCleanup
 // ---------------------------------------------------------------------------
 #if HAS_PROFILING
 
@@ -720,7 +752,7 @@ static void _HostProfileCleanup (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostProfileDetailFn
+//		• _HostProfileDetailFn
 // ---------------------------------------------------------------------------
 #if HAS_PROFILING
 
@@ -748,7 +780,7 @@ static void _HostProfileDetailFn (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostProfileGetCycles
+//		• _HostProfileGetCycles
 // ---------------------------------------------------------------------------
 #if HAS_PROFILING
 
@@ -771,7 +803,7 @@ static void _HostProfileGetCycles (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostErrNo
+//		• _HostErrNo
 // ---------------------------------------------------------------------------
 
 static void _HostErrNo (void)
@@ -792,7 +824,7 @@ static void _HostErrNo (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFClose
+//		• _HostFClose
 // ---------------------------------------------------------------------------
 
 static void _HostFClose (void)
@@ -830,6 +862,11 @@ static void _HostFClose (void)
 		++iter;
 	}
 
+	// LP64: remove the handle mapping.
+	// LP64：移除編號對照。
+	gFileHandleMap.erase ((uint32) fileP);
+	gFileInfoMap.erase ((uint32) fileP);
+
 	// Return the result.
 
 	PUT_RESULT_VAL (long, result);
@@ -837,7 +874,7 @@ static void _HostFClose (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFEOF
+//		• _HostFEOF
 // ---------------------------------------------------------------------------
 
 static void _HostFEOF (void)
@@ -869,7 +906,7 @@ static void _HostFEOF (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFError
+//		• _HostFError
 // ---------------------------------------------------------------------------
 
 static void _HostFError (void)
@@ -901,7 +938,7 @@ static void _HostFError (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFFlush
+//		• _HostFFlush
 // ---------------------------------------------------------------------------
 
 static void _HostFFlush (void)
@@ -934,7 +971,7 @@ static void _HostFFlush (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFGetC
+//		• _HostFGetC
 // ---------------------------------------------------------------------------
 
 static void _HostFGetC (void)
@@ -967,7 +1004,7 @@ static void _HostFGetC (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFGetPos
+//		• _HostFGetPos
 // ---------------------------------------------------------------------------
 
 static void _HostFGetPos (void)
@@ -1010,7 +1047,7 @@ static void _HostFGetPos (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFGetS
+//		• _HostFGetS
 // ---------------------------------------------------------------------------
 
 static void _HostFGetS (void)
@@ -1051,7 +1088,7 @@ static void _HostFGetS (void)
 		{
 			CALLED_PUT_PARAM_REF (s);
 
-			returnVal = (emuptr) s;
+			returnVal = (emuptr)(uintptr_t) s;
 		}
 	}
 
@@ -1062,7 +1099,7 @@ static void _HostFGetS (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFOpen
+//		• _HostFOpen
 // ---------------------------------------------------------------------------
 
 static void _HostFOpen (void)
@@ -1094,16 +1131,11 @@ static void _HostFOpen (void)
         FILE *result = NULL;
         struct stat stat_buf;
 
-        stat(name, &stat_buf);
-
-        if (S_ISDIR(stat_buf.st_mode)) {
+        if (stat(name, &stat_buf) == 0 && S_ISDIR(stat_buf.st_mode)) {
           errno = EISDIR; // HostFS.prc expects this
         } else  {
+          // (Remembered in gOpenFiles below, together with its handle.)
           result = fopen (name, mode);
-          if (result)
-          {
-                gOpenFiles.push_back (result);
-          }
         }
 #else
 	FILE*	result = fopen (name, mode);
@@ -1112,16 +1144,24 @@ static void _HostFOpen (void)
 	if (result)
 	{
 		gOpenFiles.push_back (result);
+
+		// LP64: return a 32-bit handle, not the raw FILE* pointer.
+		// LP64：回傳 32 位元編號，而非原始的 FILE* 指標。
+		uint32	handle = gNextFileHandle++;
+		gFileHandleMap[handle] = result;
+		gFileInfoMap[handle].fName = (const char*) name;
+		gFileInfoMap[handle].fMode = (const char*) mode;
+		PUT_RESULT_VAL (emuptr, handle);
 	}
-
-	// Return the result.
-
-	PUT_RESULT_VAL (emuptr, result);
+	else
+	{
+		PUT_RESULT_VAL (emuptr, EmMemNULL);
+	}
 }
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFPrintF
+//		• _HostFPrintF
 // ---------------------------------------------------------------------------
 
 static void _HostFPrintF (void)
@@ -1180,7 +1220,7 @@ static void _HostFPrintF (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFPutC
+//		• _HostFPutC
 // ---------------------------------------------------------------------------
 
 static void _HostFPutC (void)
@@ -1214,7 +1254,7 @@ static void _HostFPutC (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFPutS
+//		• _HostFPutS
 // ---------------------------------------------------------------------------
 
 static void _HostFPutS (void)
@@ -1248,7 +1288,7 @@ static void _HostFPutS (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFRead
+//		• _HostFRead
 // ---------------------------------------------------------------------------
 
 static void _HostFRead (void)
@@ -1291,7 +1331,7 @@ static void _HostFRead (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFReopen
+//		• _HostFReopen
 // ---------------------------------------------------------------------------
 
 #if 0
@@ -1302,7 +1342,7 @@ static void _HostFReopen (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFScanF
+//		• _HostFScanF
 // ---------------------------------------------------------------------------
 
 #if 0
@@ -1313,7 +1353,7 @@ static void _HostFScanF (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFSeek
+//		• _HostFSeek
 // ---------------------------------------------------------------------------
 
 static void _HostFSeek (void)
@@ -1348,7 +1388,7 @@ static void _HostFSeek (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFSetPos
+//		• _HostFSetPos
 // ---------------------------------------------------------------------------
 
 static void _HostFSetPos (void)
@@ -1382,7 +1422,7 @@ static void _HostFSetPos (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFTell
+//		• _HostFTell
 // ---------------------------------------------------------------------------
 
 static void _HostFTell (void)
@@ -1415,7 +1455,7 @@ static void _HostFTell (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFWrite
+//		• _HostFWrite
 // ---------------------------------------------------------------------------
 
 static void _HostFWrite (void)
@@ -1451,7 +1491,7 @@ static void _HostFWrite (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostRemove
+//		• _HostRemove
 // ---------------------------------------------------------------------------
 
 static void _HostRemove (void)
@@ -1475,7 +1515,7 @@ static void _HostRemove (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostRename
+//		• _HostRename
 // ---------------------------------------------------------------------------
 
 static void _HostRename (void)
@@ -1500,7 +1540,7 @@ static void _HostRename (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostTmpFile
+//		• _HostTmpFile
 // ---------------------------------------------------------------------------
 
 static void _HostTmpFile (void)
@@ -1515,14 +1555,24 @@ static void _HostTmpFile (void)
 
 	FILE*		result = tmpfile ();
 
-	// Return the result.
+	// Return the result, as a 32-bit handle (see HostFOpen).
+	// 以 32 位元編號回傳結果（參見 HostFOpen）。
 
-	PUT_RESULT_VAL (emuptr, result);
+	uint32		handle = 0;
+
+	if (result)
+	{
+		gOpenFiles.push_back (result);
+		handle = gNextFileHandle++;
+		gFileHandleMap[handle] = result;
+	}
+
+	PUT_RESULT_VAL (emuptr, handle);
 }
 
 
 // ---------------------------------------------------------------------------
-//		� _HostTmpNam
+//		• _HostTmpNam
 // ---------------------------------------------------------------------------
 
 static void _HostTmpNam (void)
@@ -1609,7 +1659,7 @@ static void _HostTmpNam (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGetEnv
+//		• _HostGetEnv
 // ---------------------------------------------------------------------------
 
 static void _HostGetEnv (void)
@@ -1644,7 +1694,7 @@ static void _HostGetEnv (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostMalloc
+//		• _HostMalloc
 // ---------------------------------------------------------------------------
 
 static void _HostMalloc (void)
@@ -1668,7 +1718,7 @@ static void _HostMalloc (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostRealloc
+//		• _HostRealloc
 // ---------------------------------------------------------------------------
 
 static void _HostRealloc (void)
@@ -1707,7 +1757,7 @@ static void _HostRealloc (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostFree
+//		• _HostFree
 // ---------------------------------------------------------------------------
 
 static void _HostFree (void)
@@ -1727,7 +1777,7 @@ static void _HostFree (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostAscTime
+//		• _HostAscTime
 // ---------------------------------------------------------------------------
 
 static void _HostAscTime (void)
@@ -1755,7 +1805,7 @@ static void _HostAscTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostClock
+//		• _HostClock
 // ---------------------------------------------------------------------------
 
 static void _HostClock (void)
@@ -1777,7 +1827,7 @@ static void _HostClock (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostCTime
+//		• _HostCTime
 // ---------------------------------------------------------------------------
 
 static void _HostCTime (void)
@@ -1803,7 +1853,7 @@ static void _HostCTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostDiffTime
+//		• _HostDiffTime
 // ---------------------------------------------------------------------------
 
 #if 0
@@ -1814,7 +1864,7 @@ static void _HostDiffTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGMTime
+//		• _HostGMTime
 // ---------------------------------------------------------------------------
 
 static void _HostGMTime (void)
@@ -1842,7 +1892,7 @@ static void _HostGMTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostLocalTime
+//		• _HostLocalTime
 // ---------------------------------------------------------------------------
 
 static void _HostLocalTime (void)
@@ -1870,7 +1920,7 @@ static void _HostLocalTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostMkTime
+//		• _HostMkTime
 // ---------------------------------------------------------------------------
 
 static void _HostMkTime (void)
@@ -1898,7 +1948,7 @@ static void _HostMkTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostStrFTime
+//		• _HostStrFTime
 // ---------------------------------------------------------------------------
 
 static void _HostStrFTime (void)
@@ -1938,7 +1988,7 @@ static void _HostStrFTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostTime
+//		• _HostTime
 // ---------------------------------------------------------------------------
 
 static void _HostTime (void)
@@ -1969,7 +2019,7 @@ static void _HostTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostMkDir
+//		• _HostMkDir
 // ---------------------------------------------------------------------------
 
 static void _HostMkDir (void)
@@ -1993,7 +2043,7 @@ static void _HostMkDir (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostRmDir
+//		• _HostRmDir
 // ---------------------------------------------------------------------------
 
 static void _HostRmDir (void)
@@ -2017,7 +2067,7 @@ static void _HostRmDir (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostOpenDir
+//		• _HostOpenDir
 // ---------------------------------------------------------------------------
 
 static void _HostOpenDir (void)
@@ -2029,6 +2079,14 @@ static void _HostOpenDir (void)
 	// Get the caller's parameters.
 
 	CALLED_GET_PARAM_STR (char, nameP);
+
+	// Check the parameters.
+
+	if (nameP == EmMemNULL)
+	{
+		PUT_RESULT_VAL (emuptr, EmMemNULL);
+		return;
+	}
 
 	// See if the directory exists.
 
@@ -2058,14 +2116,18 @@ static void _HostOpenDir (void)
 
 	gOpenDirs.push_back (dir);
 
-	// Return the result.
+	// Return the result, as a 32-bit handle.
+	// 以 32 位元編號回傳結果。
 
-	PUT_RESULT_VAL (emuptr, dir);
+	uint32	handle = gNextDirHandle++;
+	gDirHandleMap[handle] = dir;
+
+	PUT_RESULT_VAL (emuptr, handle);
 }
 
 
 // ---------------------------------------------------------------------------
-//		� _HostReadDir
+//		• _HostReadDir
 // ---------------------------------------------------------------------------
 
 static void _HostReadDir(void)
@@ -2078,7 +2140,8 @@ static void _HostReadDir(void)
 
 	CALLED_GET_PARAM_VAL (emuptr, dirP);
 
-	MyDIR*	dir = (MyDIR*) (emuptr) dirP;
+	map<uint32, MyDIR*>::iterator	dirIter = gDirHandleMap.find ((uint32) dirP);
+	MyDIR*	dir = (dirIter != gDirHandleMap.end ()) ? dirIter->second : NULL;
 
 	// Make sure dir is valid.
 
@@ -2167,7 +2230,7 @@ FoundIt:
 
 
 // ---------------------------------------------------------------------------
-//		� _HostCloseDir
+//		• _HostCloseDir
 // ---------------------------------------------------------------------------
 
 static void _HostCloseDir (void)
@@ -2180,7 +2243,8 @@ static void _HostCloseDir (void)
 
 	CALLED_GET_PARAM_VAL (emuptr, dirP);
 
-	MyDIR*	dir = (MyDIR*) (emuptr) dirP;
+	map<uint32, MyDIR*>::iterator	dirIter = gDirHandleMap.find ((uint32) dirP);
+	MyDIR*	dir = (dirIter != gDirHandleMap.end ()) ? dirIter->second : NULL;
 
 	// Make sure dir is valid.
 
@@ -2192,6 +2256,7 @@ static void _HostCloseDir (void)
 			// It's on our list.  Remove it from the list and delete it.
 
 			gOpenDirs.erase (iter);
+			gDirHandleMap.erase (dirIter);
 			delete dir;
 			break;
 		}
@@ -2214,7 +2279,7 @@ static void _HostCloseDir (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostStat
+//		• _HostStat
 // ---------------------------------------------------------------------------
 
 static void _HostStat(void)
@@ -2276,7 +2341,7 @@ static void _HostStat(void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostTruncate
+//		• _HostTruncate
 // ---------------------------------------------------------------------------
 
 static void _HostTruncate (void)
@@ -2320,7 +2385,7 @@ static void _HostTruncate (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostUTime
+//		• _HostUTime
 // ---------------------------------------------------------------------------
 
 static void _HostUTime (void)
@@ -2364,7 +2429,7 @@ static void _HostUTime (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGetFileAttr
+//		• _HostGetFileAttr
 // ---------------------------------------------------------------------------
 
 static void _HostGetFileAttr(void)
@@ -2409,7 +2474,7 @@ static void _HostGetFileAttr(void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSetFileAttr
+//		• _HostSetFileAttr
 // ---------------------------------------------------------------------------
 
 static void _HostSetFileAttr(void)
@@ -2452,7 +2517,7 @@ static void _HostSetFileAttr(void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostGremlinIsRunning
+//		• _HostGremlinIsRunning
 // ---------------------------------------------------------------------------
 
 static void _HostGremlinIsRunning (void)
@@ -2466,7 +2531,7 @@ static void _HostGremlinIsRunning (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGremlinNumber
+//		• _HostGremlinNumber
 // ---------------------------------------------------------------------------
 
 static void _HostGremlinNumber (void)
@@ -2480,7 +2545,7 @@ static void _HostGremlinNumber (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGremlinCounter
+//		• _HostGremlinCounter
 // ---------------------------------------------------------------------------
 
 static void _HostGremlinCounter (void)
@@ -2494,7 +2559,7 @@ static void _HostGremlinCounter (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGremlinLimit
+//		• _HostGremlinLimit
 // ---------------------------------------------------------------------------
 
 static void _HostGremlinLimit (void)
@@ -2508,7 +2573,7 @@ static void _HostGremlinLimit (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGremlinNew
+//		• _HostGremlinNew
 // ---------------------------------------------------------------------------
 
 static void _HostGremlinNew (void)
@@ -2598,7 +2663,7 @@ static void _HostGremlinNew (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostImportFile
+//		• _HostImportFile
 // ---------------------------------------------------------------------------
 
 static void _HostImportFile (void)
@@ -2644,7 +2709,7 @@ static void _HostImportFile (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostImportFileWithID
+//		• _HostImportFileWithID
 // ---------------------------------------------------------------------------
 
 static void _HostImportFileWithID (void)
@@ -2698,7 +2763,7 @@ static void _HostImportFileWithID (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExportFile
+//		• _HostExportFile
 // ---------------------------------------------------------------------------
 
 static void _HostExportFile (void)
@@ -2743,7 +2808,7 @@ static void _HostExportFile (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSaveScreen
+//		• _HostSaveScreen
 // ---------------------------------------------------------------------------
 
 static void _HostSaveScreen (void)
@@ -2790,7 +2855,7 @@ static void _HostSaveScreen (void)
 #define exgErrBadData			(exgErrorClass | 8)  // internal data was not valid
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibOpen
+//		• _HostExgLibOpen
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibOpen (void)
@@ -2823,7 +2888,7 @@ static void _HostExgLibOpen (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibClose
+//		• _HostExgLibClose
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibClose (void)
@@ -2856,7 +2921,7 @@ static void _HostExgLibClose (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibSleep
+//		• _HostExgLibSleep
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibSleep (void)
@@ -2889,7 +2954,7 @@ static void _HostExgLibSleep (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibWake
+//		• _HostExgLibWake
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibWake (void)
@@ -2922,7 +2987,7 @@ static void _HostExgLibWake (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibHandleEvent
+//		• _HostExgLibHandleEvent
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibHandleEvent (void)
@@ -2956,7 +3021,7 @@ static void _HostExgLibHandleEvent (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibConnect
+//		• _HostExgLibConnect
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibConnect (void)
@@ -2990,7 +3055,7 @@ static void _HostExgLibConnect (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibAccept
+//		• _HostExgLibAccept
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibAccept (void)
@@ -3024,7 +3089,7 @@ static void _HostExgLibAccept (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibDisconnect
+//		• _HostExgLibDisconnect
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibDisconnect (void)
@@ -3059,7 +3124,7 @@ static void _HostExgLibDisconnect (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibPut
+//		• _HostExgLibPut
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibPut (void)
@@ -3093,7 +3158,7 @@ static void _HostExgLibPut (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibGet
+//		• _HostExgLibGet
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibGet (void)
@@ -3127,7 +3192,7 @@ static void _HostExgLibGet (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibSend
+//		• _HostExgLibSend
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibSend (void)
@@ -3169,7 +3234,7 @@ static void _HostExgLibSend (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibReceive
+//		• _HostExgLibReceive
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibReceive (void)
@@ -3212,7 +3277,7 @@ static void _HostExgLibReceive (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibControl
+//		• _HostExgLibControl
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibControl (void)
@@ -3247,7 +3312,7 @@ static void _HostExgLibControl (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostExgLibRequest
+//		• _HostExgLibRequest
 // ---------------------------------------------------------------------------
 
 static void _HostExgLibRequest (void)
@@ -3283,7 +3348,7 @@ static void _HostExgLibRequest (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostGetPreference
+//		• _HostGetPreference
 // ---------------------------------------------------------------------------
 
 static void _HostGetPreference (void)
@@ -3310,14 +3375,14 @@ static void _HostGetPreference (void)
 
 	if (pref.Loaded ())
 	{
-		EmMem_strcpy ((emuptr) value, pref->c_str ());
+		EmMem_strcpy ((emuptr)(uintptr_t) value, pref->c_str ());
 		PUT_RESULT_VAL (HostBoolType, 1);
 	}
 }
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSet1Preference
+//		• _HostSet1Preference
 // ---------------------------------------------------------------------------
 
 static void _HostSetPreference (void)
@@ -3346,7 +3411,7 @@ static void _HostSetPreference (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostLogFile
+//		• _HostLogFile
 // ---------------------------------------------------------------------------
 
 static void _HostLogFile (void)
@@ -3360,7 +3425,7 @@ static void _HostLogFile (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSetLogFileSize
+//		• _HostSetLogFileSize
 // ---------------------------------------------------------------------------
 
 static void _HostSetLogFileSize (void)
@@ -3379,7 +3444,7 @@ static void _HostSetLogFileSize (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostSessionCreate
+//		• _HostSessionCreate
 // ---------------------------------------------------------------------------
 
 #if 0
@@ -3470,7 +3535,7 @@ static void _HostSessionCreate (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSessionOpen
+//		• _HostSessionOpen
 // ---------------------------------------------------------------------------
 
 #if 0
@@ -3513,7 +3578,7 @@ static void _HostSessionOpen (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSessionSave
+//		• _HostSessionSave
 // ---------------------------------------------------------------------------
 
 static void _HostSessionSave (void)
@@ -3571,7 +3636,7 @@ static void _HostSessionSave (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSessionClose
+//		• _HostSessionClose
 // ---------------------------------------------------------------------------
 
 static void _HostSessionClose (void)
@@ -3603,7 +3668,7 @@ static void _HostSessionClose (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSessionQuit
+//		• _HostSessionQuit
 // ---------------------------------------------------------------------------
 
 static void _HostSessionQuit (void)
@@ -3631,7 +3696,7 @@ static void _HostSessionQuit (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSignalSend
+//		• _HostSignalSend
 // ---------------------------------------------------------------------------
 // Called by anyone wanting to send a signal to any waiting scripts.
 
@@ -3652,7 +3717,7 @@ static void _HostSignalSend (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSignalWait
+//		• _HostSignalWait
 // ---------------------------------------------------------------------------
 // Called by scripts that want to get a signal sent from HostSignalSend.
 
@@ -3690,7 +3755,7 @@ static void _HostSignalWait (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSignalResume
+//		• _HostSignalResume
 // ---------------------------------------------------------------------------
 // Called by scripts to restart the emulator after it has sent a signal and
 // then suspended itself.
@@ -3714,7 +3779,7 @@ static void _HostSignalResume (void)
 
 #if HAS_TRACER
 // ---------------------------------------------------------------------------
-//		� _HostTraceInit
+//		• _HostTraceInit
 // ---------------------------------------------------------------------------
 
 static void _HostTraceInit (void)
@@ -3724,7 +3789,7 @@ static void _HostTraceInit (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostTraceClose
+//		• _HostTraceClose
 // ---------------------------------------------------------------------------
 
 static void _HostTraceClose (void)
@@ -3734,7 +3799,7 @@ static void _HostTraceClose (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostTraceOutputT
+//		• _HostTraceOutputT
 // ---------------------------------------------------------------------------
 
 static void _HostTraceOutputT (void)
@@ -3778,7 +3843,7 @@ static void _HostTraceOutputT (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostTraceOutputTL
+//		• _HostTraceOutputTL
 // ---------------------------------------------------------------------------
 
 static void _HostTraceOutputTL (void)
@@ -3822,7 +3887,7 @@ static void _HostTraceOutputTL (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostOutputVT
+//		• _HostOutputVT
 // ---------------------------------------------------------------------------
 
 static void _HostTraceOutputVT (void)
@@ -3873,7 +3938,7 @@ static void _HostTraceOutputVT (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostOutputVTL
+//		• _HostOutputVTL
 // ---------------------------------------------------------------------------
 
 static void _HostTraceOutputVTL (void)
@@ -3924,7 +3989,7 @@ static void _HostTraceOutputVTL (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostOutputB
+//		• _HostOutputB
 // ---------------------------------------------------------------------------
 
 static void _HostTraceOutputB (void)
@@ -3956,7 +4021,7 @@ static void _HostTraceOutputB (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostDbgSetDataBreak
+//		• _HostDbgSetDataBreak
 // ---------------------------------------------------------------------------
 
 static void _HostDbgSetDataBreak (void)
@@ -3995,7 +4060,7 @@ static void _HostDbgSetDataBreak (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostDbgClearDataBreak
+//		• _HostDbgClearDataBreak
 // ---------------------------------------------------------------------------
 
 static void _HostDbgClearDataBreak (void)
@@ -4027,7 +4092,7 @@ static void _HostDbgClearDataBreak (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostSlotMax
+//		• _HostSlotMax
 // ---------------------------------------------------------------------------
 
 static void _HostSlotMax (void)
@@ -4039,10 +4104,10 @@ static void _HostSlotMax (void)
 
 	Int32	maxSlotNo = 0;
 
-	Preference<SlotInfoList>	slots (kPrefKeySlotList);
+	Preference<SlotInfoList>	slotPrefs (kPrefKeySlotList);
 
-	SlotInfoList::const_iterator	iter = (*slots).begin ();
-	while (iter != (*slots).end ())
+	SlotInfoList::const_iterator	iter = (*slotPrefs).begin ();
+	while (iter != (*slotPrefs).end ())
 	{
 		if (maxSlotNo < iter->fSlotNumber)
 		{
@@ -4057,7 +4122,7 @@ static void _HostSlotMax (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSlotRoot
+//		• _HostSlotRoot
 // ---------------------------------------------------------------------------
 
 static void _HostSlotRoot (void)
@@ -4071,10 +4136,10 @@ static void _HostSlotRoot (void)
 
 	PUT_RESULT_VAL (emuptr, EmMemNULL);
 
-	Preference<SlotInfoList>	slots (kPrefKeySlotList);
+	Preference<SlotInfoList>	slotPrefs (kPrefKeySlotList);
 
-	SlotInfoList::const_iterator	iter = (*slots).begin ();
-	while (iter != (*slots).end ())
+	SlotInfoList::const_iterator	iter = (*slotPrefs).begin ();
+	while (iter != (*slotPrefs).end ())
 	{
 		if (slotNo == iter->fSlotNumber)
 		{
@@ -4094,7 +4159,7 @@ static void _HostSlotRoot (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostSlotHasCard
+//		• _HostSlotHasCard
 // ---------------------------------------------------------------------------
 
 static void _HostSlotHasCard (void)
@@ -4108,10 +4173,10 @@ static void _HostSlotHasCard (void)
 
 	PUT_RESULT_VAL (HostBoolType, false);
 
-	Preference<SlotInfoList>	slots (kPrefKeySlotList);
+	Preference<SlotInfoList>	slotPrefs (kPrefKeySlotList);
 
-	SlotInfoList::const_iterator	iter = (*slots).begin ();
-	while (iter != (*slots).end ())
+	SlotInfoList::const_iterator	iter = (*slotPrefs).begin ();
+	while (iter != (*slotPrefs).end ())
 	{
 		if (slotNo == iter->fSlotNumber)
 		{
@@ -4129,7 +4194,7 @@ static void _HostSlotHasCard (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� _HostGetFile
+//		• _HostGetFile
 // ---------------------------------------------------------------------------
 
 static void _HostGetFile (void)
@@ -4156,7 +4221,7 @@ static void _HostGetFile (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostPutFile
+//		• _HostPutFile
 // ---------------------------------------------------------------------------
 
 static void _HostPutFile (void)
@@ -4185,7 +4250,7 @@ static void _HostPutFile (void)
 
 
 // ---------------------------------------------------------------------------
-//		� _HostGetDirectory
+//		• _HostGetDirectory
 // ---------------------------------------------------------------------------
 
 static void _HostGetDirectory (void)
@@ -4220,10 +4285,14 @@ static void _HostGetDirectory (void)
 //
 // In practice, 2GB is practically infinite for a Palm anyway.
 
-#define ALMOST_TWO_GB (LONG_MAX-1)
-#define TWO_GB_MINUS_1K (LONG_MAX-1024)
+// (Not LONG_MAX, which is far more than 2GB on a 64-bit host.)
+// 上限定為 2 GB，因為部分 Palm 程式以有號 32 位元整數存放容量。（不用 LONG_MAX，它在 64 位元主機
+// 上遠大於 2 GB。）
+
+#define ALMOST_TWO_GB (0x7FFFFFFFLL - 1)
+#define TWO_GB_MINUS_1K (0x7FFFFFFFLL - 1024)
 // ---------------------------------------------------------------------------
-//		� _HostGetVolSize
+//		• _HostGetVolSize
 // ---------------------------------------------------------------------------
 
 static void _HostGetVolSize(void)
@@ -4241,9 +4310,10 @@ static void _HostGetVolSize(void)
         if (statvfs(path, &the_stats)) {
           PHEM_Log_Msg("Host get vol size failure!");
           PUT_RESULT_VAL (UInt32, 0);
+          return;
         }
 
-        long long vol_size = the_stats.f_frsize * the_stats.f_blocks;
+        long long vol_size = (long long) the_stats.f_frsize * the_stats.f_blocks;
 
         // Clamp the max at 2GB, all most Palm software will comprehend
         if (vol_size > ALMOST_TWO_GB) {
@@ -4254,7 +4324,7 @@ static void _HostGetVolSize(void)
 }
 
 // ---------------------------------------------------------------------------
-//		� _HostGetVolFree
+//		• _HostGetVolFree
 // ---------------------------------------------------------------------------
 
 static void _HostGetVolFree(void)
@@ -4272,9 +4342,10 @@ static void _HostGetVolFree(void)
         if (statvfs(path, &the_stats)) {
           PHEM_Log_Msg("Host get vol free failure!");
           PUT_RESULT_VAL (long, 0);
+          return;
         }
 
-        long long vol_free = the_stats.f_bavail * the_stats.f_bsize;
+        long long vol_free = (long long) the_stats.f_bavail * the_stats.f_bsize;
 
         // Clamp the max at about 2GB, all most Palm software will comprehend
         if (vol_free > TWO_GB_MINUS_1K) {
@@ -4287,7 +4358,7 @@ static void _HostGetVolFree(void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� PrvHostGetHandler
+//		• PrvHostGetHandler
 // ---------------------------------------------------------------------------
 
 HostHandler PrvHostGetHandler (HostControlSelectorType selector)
@@ -4311,7 +4382,7 @@ HostHandler PrvHostGetHandler (HostControlSelectorType selector)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvCollectParameters
+//		• PrvCollectParameters
 // ---------------------------------------------------------------------------
 
 Bool PrvCollectParameters (EmSubroutine& sub, const string& fmt, ByteList& stackData, StringList& stringData)
@@ -4484,7 +4555,7 @@ Bool PrvCollectParameters (EmSubroutine& sub, const string& fmt, ByteList& stack
 
 
 // ---------------------------------------------------------------------------
-//		� PrvPushShort
+//		• PrvPushShort
 // ---------------------------------------------------------------------------
 
 void PrvPushShort (EmSubroutine& sub, ByteList& stackData)
@@ -4511,7 +4582,7 @@ void PrvPushShort (EmSubroutine& sub, ByteList& stackData)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvPushLong
+//		• PrvPushLong
 // ---------------------------------------------------------------------------
 
 void PrvPushLong (EmSubroutine& sub, ByteList& stackData)
@@ -4531,14 +4602,14 @@ void PrvPushLong (EmSubroutine& sub, ByteList& stackData)
 	sub.GetParamVal (paramName, value);
 
 	ByteList::size_type	oldSize = stackData.size ();
-	stackData.insert (stackData.end (), sizeof (long), 0);	// Make space for a "long int"
+	stackData.insert (stackData.end (), sizeof (uint32), 0);	// Make space for a "long int"
 
-	*(long*) &stackData[oldSize] = value;
+	*(uint32*) &stackData[oldSize] = value;
 }
 
 
 // ---------------------------------------------------------------------------
-//		� PrvPushDouble
+//		• PrvPushDouble
 // ---------------------------------------------------------------------------
 
 void PrvPushDouble (EmSubroutine& sub, ByteList& stackData)
@@ -4549,7 +4620,7 @@ void PrvPushDouble (EmSubroutine& sub, ByteList& stackData)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvPushLongDouble
+//		• PrvPushLongDouble
 // ---------------------------------------------------------------------------
 
 void PrvPushLongDouble (EmSubroutine& sub, ByteList& stackData)
@@ -4560,7 +4631,7 @@ void PrvPushLongDouble (EmSubroutine& sub, ByteList& stackData)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvPushString
+//		• PrvPushString
 // ---------------------------------------------------------------------------
 
 void PrvPushString (EmSubroutine& sub, ByteList& stackData, StringList& stringData)
@@ -4600,22 +4671,29 @@ void PrvPushString (EmSubroutine& sub, ByteList& stackData, StringList& stringDa
 
 
 // ---------------------------------------------------------------------------
-//		� PrvToFILE
+//		• PrvToFILE
 // ---------------------------------------------------------------------------
 
 FILE* PrvToFILE (emuptr f)
 {
-	if ((HostFILEType*) f == hostLogFile)
+	if ((HostFILEType*)(uintptr_t) f == hostLogFile)
 	{
 		return hostLogFILE;
 	}
 
-	return (FILE*) f;
+	// LP64: look up the 32-bit handle in our map instead of casting
+	// directly to FILE* (which would lose the upper 32 bits).
+	// LP64：以 32 位元編號查表取得 FILE*，不直接轉型，以免遺失高 32 位元。
+	map<uint32, FILE*>::iterator it = gFileHandleMap.find ((uint32) f);
+	if (it != gFileHandleMap.end ())
+		return it->second;
+
+	return NULL;
 }
 
 
 // ---------------------------------------------------------------------------
-//		� PrvTmFromHostTm
+//		• PrvTmFromHostTm
 // ---------------------------------------------------------------------------
 
 void PrvTmFromHostTm (struct tm& dest, const HostTmType& src)
@@ -4633,7 +4711,7 @@ void PrvTmFromHostTm (struct tm& dest, const HostTmType& src)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvHostTmFromTm
+//		• PrvHostTmFromTm
 // ---------------------------------------------------------------------------
 
 void PrvHostTmFromTm (EmProxyHostTmType& dest, const struct tm& src)
@@ -4651,7 +4729,7 @@ void PrvHostTmFromTm (EmProxyHostTmType& dest, const struct tm& src)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvMapAndReturn
+//		• PrvMapAndReturn
 // ---------------------------------------------------------------------------
 
 void PrvMapAndReturn (const void* p, long size, EmSubroutine& sub)
@@ -4669,7 +4747,7 @@ void PrvMapAndReturn (const void* p, long size, EmSubroutine& sub)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvMapAndReturn
+//		• PrvMapAndReturn
 // ---------------------------------------------------------------------------
 
 void PrvMapAndReturn (const string& s, EmSubroutine& sub)
@@ -4679,7 +4757,7 @@ void PrvMapAndReturn (const string& s, EmSubroutine& sub)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvReturnString
+//		• PrvReturnString
 // ---------------------------------------------------------------------------
 
 void PrvReturnString (const char* p, EmSubroutine& sub)
@@ -4700,7 +4778,7 @@ void PrvReturnString (const char* p, EmSubroutine& sub)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvReturnString
+//		• PrvReturnString
 // ---------------------------------------------------------------------------
 
 void PrvReturnString (const string& s, EmSubroutine& sub)
@@ -4716,7 +4794,7 @@ void PrvReturnString (const string& s, EmSubroutine& sub)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� Host::Initialize
+//		• Host::Initialize
 // ---------------------------------------------------------------------------
 
 void Host::Initialize	(void)
@@ -4865,7 +4943,7 @@ void Host::Initialize	(void)
 
 
 // ---------------------------------------------------------------------------
-//		� Host::Reset
+//		• Host::Reset
 // ---------------------------------------------------------------------------
 
 void Host::Reset		(void)
@@ -4875,25 +4953,92 @@ void Host::Reset		(void)
 
 
 // ---------------------------------------------------------------------------
-//		� Host::Save
+//		• Host::Save
 // ---------------------------------------------------------------------------
 
-void Host::Save		(SessionFile&)
+void Host::Save		(SessionFile& f)
 {
+	Chunk			chunk;
+	EmStreamChunk	s (chunk);
+
+	s << (int32) 1;		// version
+	s << (int32) gFileInfoMap.size ();
+
+	map<uint32, HostFileInfo>::iterator	iter;
+	for (iter = gFileInfoMap.begin (); iter != gFileInfoMap.end (); ++iter)
+	{
+		FILE*	file = gFileHandleMap[iter->first];
+
+		::fflush (file);
+
+		s << iter->first;
+		s << iter->second.fName;
+		s << iter->second.fMode;
+		s << (int32) ::ftell (file);
+	}
+
+	f.WriteHostFiles (chunk);
 }
 
 
 // ---------------------------------------------------------------------------
-//		� Host::Load
+//		• Host::Load
 // ---------------------------------------------------------------------------
 
-void Host::Load		(SessionFile&)
+void Host::Load		(SessionFile& f)
 {
+	Chunk	chunk;
+	if (!f.ReadHostFiles (chunk))
+		return;		// Older sessions don't have this.
+
+	EmStreamChunk	s (chunk);
+	int32			version, count;
+
+	s >> version;
+	s >> count;
+
+	if (version != 1)
+		return;
+
+	while (count-- > 0 && s.GetMarker () < s.GetLength ())
+	{
+		uint32			handle;
+		HostFileInfo	info;
+		int32			offset;
+
+		s >> handle;
+		s >> info.fName;
+		s >> info.fMode;
+		s >> offset;
+
+		// Don't let "w" truncate the file.
+		// 避免 "w" 模式將檔案清空。
+
+		string	mode = info.fMode;
+		if (!mode.empty () && mode[0] == 'w')
+			mode = mode.find ('b') != string::npos ? "r+b" : "r+";
+
+		// Keep the handle from being used for another file, even if this one is gone.
+		// 即使檔案已不存在，也避免將同一編號用於其他檔案。
+
+		if (handle >= gNextFileHandle)
+			gNextFileHandle = handle + 1;
+
+		FILE*	file = ::fopen (info.fName.c_str (), mode.c_str ());
+		if (!file)
+			continue;
+
+		::fseek (file, offset, SEEK_SET);
+
+		gOpenFiles.push_back (file);
+		gFileHandleMap[handle] = file;
+		gFileInfoMap[handle] = info;
+	}
 }
 
 
 // ---------------------------------------------------------------------------
-//		� Host::Dispose
+//		• Host::Dispose
 // ---------------------------------------------------------------------------
 
 void Host::Dispose	(void)
@@ -4903,7 +5048,7 @@ void Host::Dispose	(void)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvReleaseAllResources
+//		• PrvReleaseAllResources
 // ---------------------------------------------------------------------------
 
 void PrvReleaseAllResources (void)
@@ -4919,6 +5064,8 @@ void PrvReleaseAllResources (void)
 		}
 
 		gOpenFiles.clear ();
+		gFileHandleMap.clear ();
+		gFileInfoMap.clear ();
 	}
 
 	// Close all open directories.
@@ -4932,6 +5079,7 @@ void PrvReleaseAllResources (void)
 		}
 
 		gOpenDirs.clear ();
+		gDirHandleMap.clear ();
 
 		// Unmap any mapped gHostDirEnt.
 
@@ -4961,7 +5109,7 @@ void PrvReleaseAllResources (void)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvMalloc
+//		• PrvMalloc
 // ---------------------------------------------------------------------------
 
 emuptr PrvMalloc (long size)
@@ -4999,7 +5147,7 @@ emuptr PrvMalloc (long size)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvRealloc
+//		• PrvRealloc
 // ---------------------------------------------------------------------------
 
 emuptr PrvRealloc (emuptr p, long size)
@@ -5071,7 +5219,7 @@ emuptr PrvRealloc (emuptr p, long size)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvFree
+//		• PrvFree
 // ---------------------------------------------------------------------------
 
 void PrvFree (emuptr p)

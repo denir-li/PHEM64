@@ -18,12 +18,15 @@
 
 #define NON_PORTABLE
 #include "EZSumo/IncsPrv/HardwareEZ.h"	// hwrJerryPldBase, hwrJerryPld232Enable
+
+using namespace std;
+
 #undef NON_PORTABLE
 
 // Given a register (specified by its field name), return its address
 // in emulated space.
 
-#define addressof(reg)				\
+#define hwr_addressof(reg)				\
 	(this->GetAddressStart () + fRegs.offsetof_##reg ())
 
 
@@ -32,12 +35,12 @@
 #define INSTALL_HANDLER(read, write, reg)		\
 	this->SetHandler (	(ReadFunction) &EmRegsPLDPalmVIIEZ::read,	\
 						(WriteFunction) &EmRegsPLDPalmVIIEZ::write,	\
-						addressof (reg),		\
+						hwr_addressof (reg),		\
 						fRegs.reg.GetSize ())
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::EmRegsPLDPalmVIIEZ
+//		ï¿½ EmRegsPLDPalmVIIEZ::EmRegsPLDPalmVIIEZ
 // ---------------------------------------------------------------------------
 
 EmRegsPLDPalmVIIEZ::EmRegsPLDPalmVIIEZ (void)
@@ -46,7 +49,7 @@ EmRegsPLDPalmVIIEZ::EmRegsPLDPalmVIIEZ (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::~EmRegsPLDPalmVIIEZ
+//		ï¿½ EmRegsPLDPalmVIIEZ::~EmRegsPLDPalmVIIEZ
 // ---------------------------------------------------------------------------
 
 EmRegsPLDPalmVIIEZ::~EmRegsPLDPalmVIIEZ (void)
@@ -55,7 +58,7 @@ EmRegsPLDPalmVIIEZ::~EmRegsPLDPalmVIIEZ (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::Initialize
+//		ï¿½ EmRegsPLDPalmVIIEZ::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmVIIEZ::Initialize (void)
@@ -65,7 +68,7 @@ void EmRegsPLDPalmVIIEZ::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::Reset
+//		ï¿½ EmRegsPLDPalmVIIEZ::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmVIIEZ::Reset (Bool hardwareReset)
@@ -80,7 +83,7 @@ void EmRegsPLDPalmVIIEZ::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::Save
+//		ï¿½ EmRegsPLDPalmVIIEZ::Save
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmVIIEZ::Save (SessionFile& f)
@@ -90,7 +93,7 @@ void EmRegsPLDPalmVIIEZ::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::Load
+//		ï¿½ EmRegsPLDPalmVIIEZ::Load
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmVIIEZ::Load (SessionFile& f)
@@ -100,7 +103,7 @@ void EmRegsPLDPalmVIIEZ::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::Dispose
+//		ï¿½ EmRegsPLDPalmVIIEZ::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmVIIEZ::Dispose (void)
@@ -110,7 +113,7 @@ void EmRegsPLDPalmVIIEZ::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::GetSerialPortOn
+//		ï¿½ EmRegsPLDPalmVIIEZ::GetSerialPortOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsPLDPalmVIIEZ::GetSerialPortOn (int /*uartNum*/)
@@ -120,7 +123,7 @@ Bool EmRegsPLDPalmVIIEZ::GetSerialPortOn (int /*uartNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::SetSubBankHandlers
+//		ï¿½ EmRegsPLDPalmVIIEZ::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmVIIEZ::SetSubBankHandlers (void)
@@ -145,7 +148,7 @@ void EmRegsPLDPalmVIIEZ::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::GetRealAddress
+//		ï¿½ EmRegsPLDPalmVIIEZ::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegsPLDPalmVIIEZ::GetRealAddress (emuptr address)
@@ -155,7 +158,7 @@ uint8* EmRegsPLDPalmVIIEZ::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::GetAddressStart
+//		ï¿½ EmRegsPLDPalmVIIEZ::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegsPLDPalmVIIEZ::GetAddressStart (void)
@@ -165,7 +168,7 @@ emuptr EmRegsPLDPalmVIIEZ::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::GetAddressRange
+//		ï¿½ EmRegsPLDPalmVIIEZ::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsPLDPalmVIIEZ::GetAddressRange (void)
@@ -175,7 +178,7 @@ uint32 EmRegsPLDPalmVIIEZ::GetAddressRange (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::rs232ShdnWrite
+//		ï¿½ EmRegsPLDPalmVIIEZ::rs232ShdnWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmVIIEZ::rs232ShdnWrite (emuptr address, int size, uint32 value)
@@ -194,7 +197,7 @@ void EmRegsPLDPalmVIIEZ::rs232ShdnWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmVIIEZ::iXtrnl2Read
+//		ï¿½ EmRegsPLDPalmVIIEZ::iXtrnl2Read
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsPLDPalmVIIEZ::iXtrnl2Read (emuptr address, int size)

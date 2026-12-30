@@ -11,6 +11,11 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// Android version of the emulator window. The "window" is just a buffer in memory (see
+// PHEM_Get_Buffer) that the skin and the LCD are painted into. PHEMView.java puts it on the
+// screen. Many host functions are empty because Android has no movable windows.
+// Android 版的模擬器視窗。所謂「視窗」只是一塊記憶體緩衝區（參見 PHEM_Get_Buffer），外觀與 LCD 都
+// 畫在其中，再由 PHEMView.java 顯示到螢幕上。由於 Android 沒有可移動的視窗，許多主機函式都是空的。
 #include "EmCommon.h"
 #include "EmWindowAndroid.h"
 
@@ -21,6 +26,7 @@
 #include "EmScreen.h"			// EmScreenUpdateInfo
 #include "EmSession.h"			// EmKeyEvent, EmButtonEvent
 #include "EmWindow.h"			// EmWindow
+#include "Skins.h"				// SkinIsBareLCD
 #include "Platform.h"			// Platform::AllocateMemory
 
 //#include "EmMenusFltk.h"		// HostCreatePopupMenu
@@ -35,14 +41,20 @@
 #include "DefaultSmall.xpm"
 #include "DefaultLarge.xpm"
 
+using namespace std;
+
+// Size to use while there is no skin
+// 沒有外觀時使用的大小
 const int kDefaultWidth = 220;
 const int kDefaultHeight = 330;
 
 
+// There is at most one window.
+// 視窗最多只有一個。
 EmWindowAndroid* gHostWindow;
 
 // ---------------------------------------------------------------------------
-//		� EmWindow::NewWindow
+//		• EmWindow::NewWindow
 // ---------------------------------------------------------------------------
 
 EmWindow* EmWindow::NewWindow (void)
@@ -62,7 +74,7 @@ EmWindow* EmWindow::NewWindow (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::EmWindowAndroid
+//		• EmWindowAndroid::EmWindowAndroid
 // ---------------------------------------------------------------------------
 
 EmWindowAndroid::EmWindowAndroid(void) :
@@ -116,7 +128,7 @@ EmWindowAndroid::EmWindowAndroid(void) :
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::~EmWindowAndroid
+//		• EmWindowAndroid::~EmWindowAndroid
 // ---------------------------------------------------------------------------
 
 EmWindowAndroid::~EmWindowAndroid (void)
@@ -135,7 +147,7 @@ EmWindowAndroid::~EmWindowAndroid (void)
 
 #if 0
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::draw
+//		• EmWindowAndroid::draw
 // ---------------------------------------------------------------------------
 
 void EmWindowAndroid::draw (void)
@@ -159,10 +171,11 @@ void EmWindowAndroid::draw (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::handle
+//		• EmWindowAndroid::handle
 //  The event-handling code. Mapping keys is the complicated part.
 // ---------------------------------------------------------------------------
 
+// 處理事件。目前只處理觸控；按鍵經由 PHEMNativeIF.cpp 直接交給 gDocument。
 int EmWindowAndroid::handle(PHEM_Event *evt) {
 
   //PHEM_Log_Msg("EmWindowAndroid::handle().");
@@ -192,7 +205,7 @@ int EmWindowAndroid::handle(PHEM_Event *evt) {
 
 #if 0
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::handle
+//		• EmWindowAndroid::handle
 // ---------------------------------------------------------------------------
 
 int EmWindowAndroid::handle (int event)
@@ -350,7 +363,7 @@ int EmWindowAndroid::handle (int event)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::PopupMenu
+//		• EmWindowAndroid::PopupMenu
 // ---------------------------------------------------------------------------
 
 void EmWindowAndroid::PopupMenu (void)
@@ -369,7 +382,7 @@ void EmWindowAndroid::PopupMenu (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::GetHostMenu
+//		• EmWindowAndroid::GetHostMenu
 // ---------------------------------------------------------------------------
 
 void EmWindowAndroid::GetHostMenu (Fl_Menu_Item_List& hostMenu)
@@ -384,7 +397,7 @@ void EmWindowAndroid::GetHostMenu (Fl_Menu_Item_List& hostMenu)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::DoMenuCommand
+//		• EmWindowAndroid::DoMenuCommand
 // ---------------------------------------------------------------------------
 
 void EmWindowAndroid::DoMenuCommand (const Fl_Menu_Item& item)
@@ -404,7 +417,7 @@ void EmWindowAndroid::DoMenuCommand (const Fl_Menu_Item& item)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::CacheFlush
+//		• EmWindowAndroid::CacheFlush
 // ---------------------------------------------------------------------------
 
 void EmWindowAndroid::CacheFlush (void)
@@ -415,7 +428,7 @@ void EmWindowAndroid::CacheFlush (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::CacheFlush
+//		• EmWindowAndroid::CacheFlush
 // ---------------------------------------------------------------------------
 
 Fl_Image* EmWindowAndroid::GetSkin (void)
@@ -438,9 +451,10 @@ Fl_Image* EmWindowAndroid::GetSkin (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostWindowReset
+//		• EmWindowAndroid::HostWindowReset
 // ---------------------------------------------------------------------------
 // Update the window's appearance due to a skin change.
+// 外觀改變時更新視窗：依新的大小重新配置緩衝區並重繪。
 
 void EmWindowAndroid::HostWindowReset (void)
 {
@@ -459,6 +473,7 @@ void EmWindowAndroid::HostWindowReset (void)
 
    // Protect against this function being called when there's
    // no established skin.
+   // 避免在尚未設定外觀時呼叫此函式而出錯。
 
    if (m_width == 0) {
      m_width = kDefaultWidth;
@@ -476,7 +491,7 @@ void EmWindowAndroid::HostWindowReset (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostMouseCapture
+//		• EmWindowAndroid::HostMouseCapture
 // ---------------------------------------------------------------------------
 // Capture the mouse so that all mouse events get sent to this window.
 
@@ -489,7 +504,7 @@ void EmWindowAndroid::HostMouseCapture (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostMouseRelease
+//		• EmWindowAndroid::HostMouseRelease
 // ---------------------------------------------------------------------------
 // Release the mouse so that mouse events get sent to the window the
 // cursor is over.
@@ -503,7 +518,7 @@ void EmWindowAndroid::HostMouseRelease (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostDrawingBegin
+//		• EmWindowAndroid::HostDrawingBegin
 // ---------------------------------------------------------------------------
 // Prepare the host window object for drawing outside of an update event.
 
@@ -517,7 +532,7 @@ void EmWindowAndroid::HostDrawingBegin (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostWindowMoveBy
+//		• EmWindowAndroid::HostWindowMoveBy
 // ---------------------------------------------------------------------------
 // Move the host window object by the given offset.
 
@@ -531,7 +546,7 @@ void EmWindowAndroid::HostWindowMoveBy (const EmPoint& offset)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostWindowMoveTo
+//		• EmWindowAndroid::HostWindowMoveTo
 // ---------------------------------------------------------------------------
 // Move the host window object to the given location.
 
@@ -546,7 +561,7 @@ void EmWindowAndroid::HostWindowMoveTo (const EmPoint& loc)
 
 // Not needed on Android
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostWindowBoundsGet
+//		• EmWindowAndroid::HostWindowBoundsGet
 // ---------------------------------------------------------------------------
 // Get the global bounds of the host window object.
 
@@ -563,7 +578,7 @@ EmRect EmWindowAndroid::HostWindowBoundsGet (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostWindowCenter
+//		• EmWindowAndroid::HostWindowCenter
 // ---------------------------------------------------------------------------
 // Center the window to the main display.
 
@@ -574,7 +589,7 @@ void EmWindowAndroid::HostWindowCenter (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostWindowShow
+//		• EmWindowAndroid::HostWindowShow
 // ---------------------------------------------------------------------------
 // Make the host window object visible.
 
@@ -588,7 +603,7 @@ void EmWindowAndroid::HostWindowShow (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostRectFrame
+//		• EmWindowAndroid::HostRectFrame
 // ---------------------------------------------------------------------------
 // Draw a rectangle frame with the given width in the given color.
 
@@ -615,7 +630,7 @@ void EmWindowAndroid::HostRectFrame (const EmRect& r, const EmPoint& pen, const 
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostOvalPaint
+//		• EmWindowAndroid::HostOvalPaint
 // ---------------------------------------------------------------------------
 // Fill an oval with the given color.
 
@@ -632,9 +647,10 @@ void EmWindowAndroid::HostOvalPaint (const EmRect& r, const RGBType& color)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostPaintCase
+//		• EmWindowAndroid::HostPaintCase
 // ---------------------------------------------------------------------------
 // Draw the skin.
+// 繪製外觀。
 
 void EmWindowAndroid::HostPaintCase (const EmScreenUpdateInfo&)
 {
@@ -654,7 +670,7 @@ void EmWindowAndroid::HostPaintCase (const EmScreenUpdateInfo&)
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostPaintLCD
+//		• EmWindowAndroid::HostPaintLCD
 // ---------------------------------------------------------------------------
 // Draw the LCD area.  info contains the raw LCD data, including a partially
 // updated fImage, and fFirstList and fLastLine which indicate the valid
@@ -662,12 +678,15 @@ void EmWindowAndroid::HostPaintCase (const EmScreenUpdateInfo&)
 // needs to be updated, and have also been scaled appropriately.  scaled is
 // true if we need to scale info.fImage during the process of converting it
 // to a host pixmap.
+// 繪製 LCD 區域。info 為原始 LCD 資料，其中 fFirstLine 與 fLastLine 標示有效範圍；srcRect 與
+// destRect 也標示需更新的範圍，且已套用縮放。scaled 為 true 時，轉換過程中需放大 info.fImage。
 
 void EmWindowAndroid::HostPaintLCD (const EmScreenUpdateInfo& info, const EmRect& srcRect,
 						  const EmRect& destRect, Bool scaled)
 {
 	// Determine the buffer size and allocate it.
 	// We assume that ConvertPixMapToHost is converting to 16-bit RGB 565.
+	// 計算並配置緩衝區；假設 ConvertPixMapToHost 會轉換成 16 位元 RGB 565。
 
         int i;
 	int		rowBytes	= srcRect.fRight * 2; // 2 bytes per pixel
@@ -721,6 +740,7 @@ void EmWindowAndroid::HostPaintLCD (const EmScreenUpdateInfo& info, const EmRect
 
         // We need to copy line-by-line into the buffer.
         // Position the target_buffer pointer: (lines * bytes in a line) + (bytes inset)
+        // 逐行複製到緩衝區，並先將目標指標移到 LCD 左上角：（行數 × 每行位元組數）＋左側位移。
         target_buffer += (destRect.fTop * size.fX * 2) + (destRect.fLeft * 2);
         lcd_buffer += srcRect.fTop * rowBytes;
 
@@ -747,9 +767,10 @@ void EmWindowAndroid::HostPaintLCD (const EmScreenUpdateInfo& info, const EmRect
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostGetDefaultSkin
+//		• EmWindowAndroid::HostGetDefaultSkin
 // ---------------------------------------------------------------------------
 // Get the default (built-in) skin image.
+// 取得預設（內建）的外觀圖片，資料為 XPM 格式。
 
 void EmWindowAndroid::HostGetDefaultSkin(EmPixMap& pixMap, int scale)
 {
@@ -860,6 +881,7 @@ void EmWindowAndroid::HostGetDefaultSkin(EmPixMap& pixMap, int scale)
 
 	// We now have the data in RGB format.  Wrap it up in a temporary
 	// EmPixMap so that we can copy it into the result EmPixMap.
+	// 此時資料已是 RGB 格式，先以暫時的 EmPixMap 包裝，再轉為 Android 緩衝區的格式。
 
 	EmPixMap	wrapper;
 
@@ -879,11 +901,36 @@ void EmWindowAndroid::HostGetDefaultSkin(EmPixMap& pixMap, int scale)
 	// Clean up.
 
 	Platform::DisposeMemory (buffer);
+
+	// Devices without a Graffiti area, such as the Fossil Wrist PDA, only show the LCD. Crop the
+	// image to the size of the window; the LCD is painted over it anyway.
+	// Fossil Wrist PDA 這類沒有 Graffiti 手寫區的機種只顯示 LCD。將圖片裁切成視窗大小，反正
+	// LCD 會覆蓋其上。
+	EmPoint			lcdSize = ::SkinGetBareLCDSize ();
+	if (lcdSize.fX > 0)
+	{
+		EmPoint		size (lcdSize.fX * scale, lcdSize.fY * scale);
+		EmPixMap	lcdOnly;
+
+		lcdOnly.SetSize (size);
+		lcdOnly.SetFormat (pixMap.GetFormat ());
+		lcdOnly.SetColorTable (pixMap.GetColorTable ());
+
+		// This is what shows while the device is switched off: an empty LCD.
+		// 裝置關機時會顯示這張圖，也就是空白的 LCD。
+
+		uint16*	pixel	= (uint16*) lcdOnly.GetBits ();
+		uint16	green	= ((120 >> 3) << 11) | ((140 >> 2) << 5) | (88 >> 3);
+		for (int32 ii = lcdOnly.GetRowBytes () / 2 * size.fY; ii > 0; --ii)
+			*pixel++ = green;
+
+		pixMap = lcdOnly;
+	}
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmWindowAndroid::HostGetCurrentMouse
+//		• EmWindowAndroid::HostGetCurrentMouse
 // ---------------------------------------------------------------------------
 // Get the current mouse location.
 

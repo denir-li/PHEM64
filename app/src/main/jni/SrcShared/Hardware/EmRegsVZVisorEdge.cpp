@@ -16,6 +16,7 @@
 #include "EmRegsVZVisorEdge.h"
 #include "EmRegsVZPrv.h"
 
+using namespace std;
 
 // Implementation of register-handling for Visor Edge.  Visor Edge is derived
 // from Visor Platinum with the following differences:  
@@ -121,7 +122,7 @@
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorEdge::GetLCDScreenOn
+//		ï¿½ EmRegsVZVisorEdge::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZVisorEdge::GetLCDScreenOn (void)
@@ -131,7 +132,7 @@ Bool EmRegsVZVisorEdge::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorEdge::GetLCDBacklightOn
+//		ï¿½ EmRegsVZVisorEdge::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZVisorEdge::GetLCDBacklightOn (void)
@@ -141,7 +142,7 @@ Bool EmRegsVZVisorEdge::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorEdge::GetKeyInfo
+//		ï¿½ EmRegsVZVisorEdge::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsVZVisorEdge::GetKeyInfo (int* numRows, int* numCols,

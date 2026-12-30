@@ -13,3 +13,5 @@
 
 #include "EmCommon.h"
 #include "EmDirRef.h"
+
+using namespace std;

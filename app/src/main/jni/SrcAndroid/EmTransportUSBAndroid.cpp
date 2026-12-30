@@ -11,11 +11,16 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// USB for the emulated device. Taken from the Unix version. HostHasUSB returns false, so none of
+// this is used on Android.
+// 模擬裝置的 USB 功能，沿用 Unix 版。HostHasUSB 回傳 false，因此 Android 上實際不會使用。
 #include "EmCommon.h"
 #include "EmTransportUSBAndroid.h"
 
 #include "EmTransportSerial.h"	// EmTransportSerial
 #include "Logging.h"			// LogSerial, LogAppendMsg
+
+using namespace std;
 
 #define PRINTF	if (!LogSerial ()) ; else LogAppendMsg
 

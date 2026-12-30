@@ -7,7 +7,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.net.Uri;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
+import androidx.fragment.app.Fragment;
 import android.text.Html;
 import android.text.method.LinkMovementMethod;
 import android.util.Log;
@@ -19,13 +19,15 @@ import android.widget.Button;
 import android.widget.TextView;
 
 /**
- * A simple {@link android.support.v4.app.Fragment} subclass. Activities that
+ * A simple {@link androidx.fragment.app.Fragment} subclass. Activities that
  * contain this fragment must implement the
  * {@link AboutFragment.OnFragmentInteractionListener} interface to handle
  * interaction events. Use the {@link AboutFragment#newInstance} factory method
  * to create an instance of this fragment.
  * 
  */
+// Shows information about the app and a link to rate it.
+// 顯示 App 資訊與評分連結。
 public class AboutFragment extends Fragment {
 	private static final String LOG_TAG = AboutFragment.class.getSimpleName();
 	/**

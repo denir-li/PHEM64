@@ -4,8 +4,8 @@ package com.perpendox.phem;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
-import android.support.v4.content.LocalBroadcastManager;
+import androidx.fragment.app.Fragment;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,12 +13,14 @@ import android.view.View.OnClickListener;
 import android.widget.Button;
 
 /**
- * A simple {@link android.support.v4.app.Fragment} subclass. Activities that
+ * A simple {@link androidx.fragment.app.Fragment} subclass. Activities that
  * contain this fragment must implement the
  * {@link ResetFragment.OnResetChosenListener} interface to handle
  * interaction events.
  * 
  */
+// Lets the user choose the type of reset.
+// 讓使用者選擇重置類型。
 public class ResetFragment extends Fragment implements OnClickListener {
 
 	private SuicidalFragmentListener mListener;

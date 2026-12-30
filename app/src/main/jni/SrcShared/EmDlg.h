@@ -468,13 +468,13 @@ enum EmCommonDialogFlags
 									| SET_BUTTON_DEFAULT	(2, kDlgItemReset)
 };
 
-typedef vector<EmDlgItemID>		EmDlgItemIDList;
+typedef std::vector<EmDlgItemID>		EmDlgItemIDList;
 
 typedef long					EmDlgItemIndex;
-typedef vector<EmDlgItemIndex>	EmDlgItemIndexList;
+typedef std::vector<EmDlgItemIndex>	EmDlgItemIndexList;
 
 typedef long					EmDlgListIndex;	// Zero-based
-typedef vector<EmDlgListIndex>	EmDlgListIndexList;
+typedef std::vector<EmDlgListIndex>	EmDlgListIndexList;
 const EmDlgListIndex			kDlgItemListNone = -1;
 
 struct EmDlgContext;
@@ -519,7 +519,7 @@ struct EmDlgContext
 struct DoGetFileParameters
 {
 	DoGetFileParameters (EmFileRef& result,
-						 const string& prompt,
+						 const std::string& prompt,
 						 const EmDirRef& defaultPath,
 						 const EmFileTypeList& filterList) :
 		fResult (result),
@@ -530,7 +530,7 @@ struct DoGetFileParameters
 	}
 
 	EmFileRef&				fResult;
-	const string&			fPrompt;
+	const std::string&			fPrompt;
 	const EmDirRef&			fDefaultPath;
 	const EmFileTypeList&	fFilterList;
 };
@@ -538,7 +538,7 @@ struct DoGetFileParameters
 struct DoGetFileListParameters
 {
 	DoGetFileListParameters (EmFileRefList& results,
-							 const string& prompt,
+							 const std::string& prompt,
 							 const EmDirRef& defaultPath,
 							 const EmFileTypeList& filterList) :
 		fResults (results),
@@ -549,7 +549,7 @@ struct DoGetFileListParameters
 	}
 
 	EmFileRefList&			fResults;
-	const string&			fPrompt;
+	const std::string&			fPrompt;
 	const EmDirRef&			fDefaultPath;
 	const EmFileTypeList&	fFilterList;
 };
@@ -557,10 +557,10 @@ struct DoGetFileListParameters
 struct DoPutFileParameters
 {
 	DoPutFileParameters (EmFileRef& result,
-						 const string& prompt,
+						 const std::string& prompt,
 						 const EmDirRef& defaultPath,
 						 const EmFileTypeList& filterList,
-						 const string& defaultName) :
+						 const std::string& defaultName) :
 		fResult (result),
 		fPrompt (prompt),
 		fDefaultPath (defaultPath),
@@ -570,16 +570,16 @@ struct DoPutFileParameters
 	}
 
 	EmFileRef&				fResult;
-	const string&			fPrompt;
+	const std::string&			fPrompt;
 	const EmDirRef&			fDefaultPath;
 	const EmFileTypeList&	fFilterList;
-	const string&			fDefaultName;
+	const std::string&			fDefaultName;
 };
 
 struct DoGetDirectoryParameters
 {
 	DoGetDirectoryParameters (EmDirRef& result,
-							  const string& prompt,
+							  const std::string& prompt,
 							  const EmDirRef& defaultPath) :
 		fResult (result),
 		fPrompt (prompt),
@@ -588,14 +588,14 @@ struct DoGetDirectoryParameters
 	}
 
 	EmDirRef&				fResult;
-	const string&			fPrompt;
+	const std::string&			fPrompt;
 	const EmDirRef&			fDefaultPath;
 };
 
 struct DoSessionSaveParameters
 {
-	DoSessionSaveParameters (const string& appName,
-							 const string& docName,
+	DoSessionSaveParameters (const std::string& appName,
+							 const std::string& docName,
 							 Bool quitting) :
 		fAppName (appName),
 		fDocName (docName),
@@ -603,8 +603,8 @@ struct DoSessionSaveParameters
 	{
 	}
 
-	const string&			fAppName;
-	const string&			fDocName;
+	const std::string&			fAppName;
+	const std::string&			fDocName;
 	Bool					fQuitting;
 };
 
@@ -631,26 +631,26 @@ class EmDlg
 {
 	public:
 		static EmDlgItemID		DoGetFile					(EmFileRef& result,
-															 const string& prompt,
+															 const std::string& prompt,
 															 const EmDirRef& defaultPath,
 															 const EmFileTypeList& filterList);
 		static EmDlgItemID		DoGetFileList				(EmFileRefList& results,
-															 const string& prompt,
+															 const std::string& prompt,
 															 const EmDirRef& defaultPath,
 															 const EmFileTypeList& filterList);
 		static EmDlgItemID		DoPutFile					(EmFileRef& result,
-															 const string& prompt,
+															 const std::string& prompt,
 															 const EmDirRef& defaultPath,
 															 const EmFileTypeList& filterList,
-															 const string& defaultName);
+															 const std::string& defaultName);
 		static EmDlgItemID		DoGetDirectory				(EmDirRef& result,
-															 const string& prompt,
+															 const std::string& prompt,
 															 const EmDirRef& defaultPath);
 
 		static EmDlgItemID		DoAboutBox					(void);
 
 		static EmDlgItemID		DoSessionNew				(Configuration&);
-		static EmDlgItemID		DoSessionSave				(const string& docName,
+		static EmDlgItemID		DoSessionSave				(const std::string& docName,
 															 Bool quitting);
 
 		static EmDlgItemID		DoHordeNew					(void);
@@ -678,12 +678,15 @@ class EmDlg
 															 EmCommonDialogFlags);
 		static EmDlgItemID		DoCommonDialog				(const char* msg,
 															 EmCommonDialogFlags);
-		static EmDlgItemID		DoCommonDialog				(const string& msg,
+		static EmDlgItemID		DoCommonDialog				(const std::string& msg,
 															 EmCommonDialogFlags);
 
 		static EmDlgItemID		DoSaveBound					(void);
 		static EmDlgItemID		DoSessionInfo				(void);
-		static EmDlgItemID		DoGetSocketAddress			(string&);
+		static EmDlgItemID		DoGetSocketAddress			(std::string&);
+
+		static EmDlgItemID		DoManualSpeed				(int& numerator,
+															 int& denominator);
 
 		static void				GremlinControlOpen			(void);
 		static void				GremlinControlClose			(void);
@@ -771,7 +774,7 @@ class EmDlg
 
 		// DoHordeNew
 
-		static UInt32			PrvSelectedAppNameToIndex	(EmDatabaseList list, const string& appName);
+		static UInt32			PrvSelectedAppNameToIndex	(EmDatabaseList list, const std::string& appName);
 		static DatabaseInfo		PrvSelectedIndexToApp		(EmDatabaseList list, uint32 index);
 		static void				PrvSelectedList				(EmDatabaseList selectedApps,
 																StringList &selectedAppStrings);
@@ -812,7 +815,7 @@ class EmDlg
 
 		// DoEditErrorHandling
 
-		static string			PrvMenuItemText				(EmErrorHandlingOption item);
+		static std::string PrvMenuItemText				(EmErrorHandlingOption item);
 		static void				PrvBuildMenu				(EmErrorHandlingMenuBundle&	menu,
 															 StringList&				items);
 		static long				PrvFindIndex				(EmErrorHandlingMenuBundle&	menu,
@@ -882,13 +885,13 @@ class EmDlg
 
 		static void				SetItemText					(EmDlgRef, EmDlgItemID, StrCode);
 		static void				SetItemText					(EmDlgRef, EmDlgItemID, const char*);
-		static void				SetItemText					(EmDlgRef, EmDlgItemID, string);
+		static void				SetItemText					(EmDlgRef, EmDlgItemID, std::string);
 
 		static long				GetItemMin					(EmDlgRef, EmDlgItemID);
 		static long				GetItemValue				(EmDlgRef, EmDlgItemID);
 		static long				GetItemMax					(EmDlgRef, EmDlgItemID);
 		static EmRect			GetItemBounds				(EmDlgRef, EmDlgItemID);
-		static string			GetItemText					(EmDlgRef, EmDlgItemID);
+		static std::string GetItemText					(EmDlgRef, EmDlgItemID);
 
 		static void				EnableItem					(EmDlgRef, EmDlgItemID);
 		static void				DisableItem					(EmDlgRef, EmDlgItemID);
@@ -899,13 +902,13 @@ class EmDlg
 		static void				ShowHideItem				(EmDlgRef, EmDlgItemID, Bool);
 
 		static void				ClearMenu					(EmDlgRef, EmDlgItemID);
-		static void				AppendToMenu				(EmDlgRef, EmDlgItemID, const string&);
+		static void				AppendToMenu				(EmDlgRef, EmDlgItemID, const std::string&);
 		static void				AppendToMenu				(EmDlgRef, EmDlgItemID, const StringList&);
 		static void				EnableMenuItem				(EmDlgRef, EmDlgItemID, long);
 		static void				DisableMenuItem				(EmDlgRef, EmDlgItemID, long);
 
 		static void				ClearList					(EmDlgRef, EmDlgItemID);
-		static void				AppendToList				(EmDlgRef, EmDlgItemID, const string&);
+		static void				AppendToList				(EmDlgRef, EmDlgItemID, const std::string&);
 		static void				AppendToList				(EmDlgRef, EmDlgItemID, const StringList&);
 		static void				SelectListItem				(EmDlgRef, EmDlgItemID, EmDlgListIndex);
 		static void				SelectListItems				(EmDlgRef, EmDlgItemID, const EmDlgListIndexList&);
@@ -914,7 +917,7 @@ class EmDlg
 		static EmDlgListIndex	GetSelectedItem				(EmDlgRef, EmDlgItemID);
 		static void				GetSelectedItems			(EmDlgRef, EmDlgItemID, EmDlgListIndexList&);
 
-		static int				GetTextHeight				(EmDlgRef, EmDlgItemID, const string&);
+		static int				GetTextHeight				(EmDlgRef, EmDlgItemID, const std::string&);
 
 		static Bool				StringToLong				(const char*, long*);
 };

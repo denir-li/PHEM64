@@ -17,7 +17,7 @@
 // Common header file included by all Palm OS Emulator for UNIX files.
 
 // Define this before anything else, especially anything that can pull in
-// an STL header.  gcc-2.95.2 has a problem instantiating vector<ptmf>
+// an STL header.  gcc-2.95.2 has a problem instantiating std::vector<ptmf>
 // classes, which we use in EmRegs.  When it gets around to instantiating
 // the allocator class to be used with the vector, the compiler complains
 // that alloc::address (an allocator function) is already instantiated.

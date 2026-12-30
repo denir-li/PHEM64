@@ -84,7 +84,7 @@
 */
 
 class EmMenuItem;
-typedef vector<EmMenuItem>	EmMenuItemList;
+typedef std::vector<EmMenuItem>	EmMenuItemList;
 
 
 // This class is pretty straightforward.  It's an example of what we
@@ -108,10 +108,10 @@ class EmMenuItem
 								EmMenuItem		(void);	// Creates a divider
 								EmMenuItem		(const EmMenuItem&);
 								EmMenuItem		(StrCode, EmCommandID);
-								EmMenuItem		(const string&, EmCommandID);
+								EmMenuItem		(const std::string&, EmCommandID);
 								~EmMenuItem		(void);
 
-		string					GetTitle		(void) const;
+		std::string GetTitle		(void) const;
 		char					GetShortcut		(void) const;
 		EmCommandID				GetCommand		(void) const;
 		EmMenuItemList&			GetChildren		(void);
@@ -120,7 +120,7 @@ class EmMenuItem
 		Bool					GetIsChecked	(void) const;
 		Bool					GetIsDivider	(void) const;
 
-		void					SetTitle		(const string&);
+		void					SetTitle		(const std::string&);
 		void					SetShortcut		(char);
 		void					SetCommand		(EmCommandID);
 		void					SetChildren		(const EmMenuItemList&);
@@ -129,11 +129,11 @@ class EmMenuItem
 		void					SetIsDivider	(Bool);
 
 	private:
-		string					ExtractTitle	(const string&) const;
-		char					ExtractShortcut	(const string&) const;
+		std::string ExtractTitle	(const std::string&) const;
+		char					ExtractShortcut	(const std::string&) const;
 
 	private:
-		string					fTitle;
+		std::string					fTitle;
 		char					fShortcut;
 		EmCommandID				fCommand;
 		Bool					fFlagActive;

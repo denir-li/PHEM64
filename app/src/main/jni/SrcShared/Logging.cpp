@@ -18,6 +18,7 @@
 #include "EmMemory.h"			// EmMemGet32, EmMemGet16, EmMem_strcpy, EmMem_strncat
 #include "EmStreamFile.h"		// EmStreamFile
 #include "Hordes.h"				// Hordes::IsOn, Hordes::EventCounter
+#include "MetaMemory.h"			// InvalidateCheckVerdicts (landmine #7)
 #include "Platform.h"			// GetMilliseconds
 #include "PreferenceMgr.h"		// Preference<>
 #include "ROMStubs.h"			// FrmGetTitle, WinGetFirstWindow
@@ -33,8 +34,31 @@
 #include "TracerPlatform.h"
 #endif
 
+using namespace std;
+
 static LogStream*	gStdLog;
 uint8				gLogCache[kCachedPrefKeyDummy];
+
+// Aggregated flag: true when any Report*Access pref relevant to
+// META_CHECK is enabled.  Checked in the META_CHECK hot path to
+// skip the expensive InRAMOSComponent() heap scan.
+bool				gMetaCheckActive = false;
+
+static void PrvUpdateMetaCheckActive (void)
+{
+	gMetaCheckActive =
+		gLogCache[kCachedPrefKeyReportLowMemoryAccess]		||
+		gLogCache[kCachedPrefKeyReportSystemGlobalAccess]	||
+		gLogCache[kCachedPrefKeyReportScreenAccess]			||
+		gLogCache[kCachedPrefKeyReportMemMgrDataAccess]		||
+		gLogCache[kCachedPrefKeyReportFreeChunkAccess]		||
+		gLogCache[kCachedPrefKeyReportUnlockedChunkAccess];
+
+	// Landmine #7: arming or clearing any check flag re-opens analysis â€”
+	// every site gets one fresh report per arming.
+
+	MetaMemory::InvalidateCheckVerdicts ();
+}
 
 
 LogStream*	LogGetStdLog (void)
@@ -53,6 +77,8 @@ static void PrvPrefsChanged (PrefKeyType key, void*)
 	}
 
 	FOR_EACH_SCALAR_PREF (UPDATE_ONE_PREF)
+
+	PrvUpdateMetaCheckActive ();
 }
 
 
@@ -74,6 +100,8 @@ void LogStartup (void)
 		FOR_EACH_SCALAR_PREF (REGISTER_ONE_PREF)
 	}
 
+	PrvUpdateMetaCheckActive ();
+
 	EmAssert (gStdLog == NULL);
 	gStdLog = new LogStream ("Log");
 }
@@ -93,11 +121,11 @@ void LogShutdown (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ CLASS LogStream
+//		ï¿½ CLASS LogStream
 // ---------------------------------------------------------------------------
 
 const long		kFindUniqueFile			= -1;
-const uint32	kInvalidTimestamp		= (uint32) -1;
+const uint32	kInvalidTimestamp		= (uint32)(uintptr_t) -1;
 const int32		kInvalidGremlinCounter	= -2;
 const long		kEventTextMaxLen		= 255;
 
@@ -1022,7 +1050,7 @@ void LogStreamInner::TrimLeading (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ StubEmFrmGetTitle
+//		ï¿½ StubEmFrmGetTitle
 // ---------------------------------------------------------------------------
 // Returns a pointer to the title string of a form.  Copied from Form.c.
 
@@ -1033,7 +1061,7 @@ static string StubEmFrmGetTitle (const FormPtr frm)
 	if (title)
 	{
 		char	buffer[256];
-		EmMem_strcpy (buffer, (emuptr) title);
+		EmMem_strcpy (buffer, (emuptr)(uintptr_t) title);
 		return string (buffer);
 	}
 
@@ -1042,7 +1070,7 @@ static string StubEmFrmGetTitle (const FormPtr frm)
 
 
 // ---------------------------------------------------------------------------
-//		¥ StubEmPrintFormID
+//		ï¿½ StubEmPrintFormID
 // ---------------------------------------------------------------------------
 // Displays the form resource id associated with the window passed.
 
@@ -1057,7 +1085,7 @@ static void StubEmPrintFormID (WinHandle winHandle, char* desc, char* eventText)
 	
 	if (winHandle)
 		{
-		exitWinPtr = (emuptr) WinGetWindowPointer (winHandle);
+		exitWinPtr = (emuptr)(uintptr_t) WinGetWindowPointer (winHandle);
 		
 		// Check if the handle is still valid.  If the form has been deleted 
 		// then we can't dereference the window pointer.
@@ -1066,23 +1094,23 @@ static void StubEmPrintFormID (WinHandle winHandle, char* desc, char* eventText)
 		winHandle = WinGetFirstWindow ();
 		while (winHandle)
 			{
-			winPtr = (emuptr) WinGetWindowPointer (winHandle);
+			winPtr = (emuptr)(uintptr_t) WinGetWindowPointer (winHandle);
 			if (winPtr == exitWinPtr)
 				break;
 			
-			winHandle = (WinHandle) EmMemGet32 (winPtr + offsetof (WindowType, nextWindow));
+			winHandle = (WinHandle)(uintptr_t) EmMemGet32 (winPtr + 36 /* m68k offsetof(WindowType, nextWindow) */);
 			}
 		
 		
 		if (winHandle && /*winPtr->windowFlags.dialog*/
-			((EmMemGet16 (winPtr + offsetof (WindowType, windowFlags)) & 0x0200) != 0))
+			((EmMemGet16 (winPtr + 8 /* m68k offsetof(WindowType, windowFlags) */) & 0x0200) != 0))
 			{
-			string	title = StubEmFrmGetTitle((FormPtr) winPtr);
+			string	title = StubEmFrmGetTitle((FormPtr)(uintptr_t) winPtr);
 			if (!title.empty())
 				sprintf (&eventText[strlen(eventText)],"%s: \"%s\"", desc, title.c_str());
 			else
 				sprintf (&eventText[strlen(eventText)],"%s ID: %ld", desc, /*frm->formId*/
-						EmMemGet16 (winPtr + offsetof (FormType, formId)));
+						EmMemGet16 (winPtr + 40 /* m68k offsetof(FormType, formId) */));
 			}
 		}
 }
@@ -1113,7 +1141,7 @@ static const char* StubEmKeyDescription (Int16 key)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetEventText
+//		ï¿½ PrvGetEventText
 // ---------------------------------------------------------------------------
 // Displays the passed event in the emulator's event tracewindow if it is
 // active.
@@ -1330,7 +1358,7 @@ static Bool PrvGetEventText(const EventType* eventP, char* eventText)
 		case tsmConfirmEvent:
 			curLen += sprintf(eventText,"tsmConfirmEvent   ID: %u  Text: ", 
 					eventP->data.tsmConfirm.formID);
-			EmMem_strncat(eventText, (emuptr)eventP->data.tsmConfirm.yomiText, kEventTextMaxLen - curLen);
+			EmMem_strncat(eventText, (emuptr)(uintptr_t)eventP->data.tsmConfirm.yomiText, kEventTextMaxLen - curLen);
 			eventText[kEventTextMaxLen] = 0;	// Make sure we're terminated
 			break;
 			
@@ -1362,13 +1390,13 @@ static Bool PrvGetEventText(const EventType* eventP, char* eventText)
 		case frmGadgetEnterEvent:
 			sprintf(eventText,"frmGadgetEnterEvent   RscID:%u, gadget:0x%08lX",
 					eventP->data.gadgetEnter.gadgetID,
-					(unsigned long) eventP->data.gadgetEnter.gadgetP);
+					(unsigned long)(uintptr_t) eventP->data.gadgetEnter.gadgetP);
 			break;
 
 		case frmGadgetMiscEvent:
 			sprintf(eventText,"frmGadgetMiscEvent   ID:%u, gadget:0x%08lX, selector:%u",
 					eventP->data.gadgetMisc.gadgetID,
-					(unsigned long) eventP->data.gadgetMisc.gadgetP,
+					(unsigned long)(uintptr_t) eventP->data.gadgetMisc.gadgetP,
 					eventP->data.gadgetMisc.selector);
 			break;
 
@@ -1397,7 +1425,7 @@ static Bool PrvGetEventText(const EventType* eventP, char* eventText)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ LogEvtAddEventToQueue
+//		ï¿½ LogEvtAddEventToQueue
 // ---------------------------------------------------------------------------
 
 void LogEvtAddEventToQueue (const EventType& event)
@@ -1416,7 +1444,7 @@ void LogEvtAddEventToQueue (const EventType& event)
 
 
 // ---------------------------------------------------------------------------
-//		¥ LogEvtAddUniqueEventToQueue
+//		ï¿½ LogEvtAddUniqueEventToQueue
 // ---------------------------------------------------------------------------
 
 void LogEvtAddUniqueEventToQueue (const EventType& event, UInt32, Boolean)
@@ -1435,7 +1463,7 @@ void LogEvtAddUniqueEventToQueue (const EventType& event, UInt32, Boolean)
 
 
 // ---------------------------------------------------------------------------
-//		¥ LogEvtEnqueueKey
+//		ï¿½ LogEvtEnqueueKey
 // ---------------------------------------------------------------------------
 
 void LogEvtEnqueueKey (UInt16 ascii, UInt16 keycode, UInt16 modifiers)
@@ -1457,7 +1485,7 @@ void LogEvtEnqueueKey (UInt16 ascii, UInt16 keycode, UInt16 modifiers)
 
 
 // ---------------------------------------------------------------------------
-//		¥ LogEvtEnqueuePenPoint
+//		ï¿½ LogEvtEnqueuePenPoint
 // ---------------------------------------------------------------------------
 
 void LogEvtEnqueuePenPoint (const PointType& pt)
@@ -1470,7 +1498,7 @@ void LogEvtEnqueuePenPoint (const PointType& pt)
 
 
 // ---------------------------------------------------------------------------
-//		¥ LogEvtGetEvent
+//		ï¿½ LogEvtGetEvent
 // ---------------------------------------------------------------------------
 
 void LogEvtGetEvent (const EventType& event, Int32 timeout)
@@ -1491,7 +1519,7 @@ void LogEvtGetEvent (const EventType& event, Int32 timeout)
 
 
 // ---------------------------------------------------------------------------
-//		¥ LogEvtGetPen
+//		ï¿½ LogEvtGetPen
 // ---------------------------------------------------------------------------
 
 void LogEvtGetPen (Int16 screenX, Int16 screenY, Boolean penDown)
@@ -1527,7 +1555,7 @@ void LogEvtGetPen (Int16 screenX, Int16 screenY, Boolean penDown)
 
 
 // ---------------------------------------------------------------------------
-//		¥ LogEvtGetSysEvent
+//		ï¿½ LogEvtGetSysEvent
 // ---------------------------------------------------------------------------
 
 void LogEvtGetSysEvent (const EventType& event, Int32 timeout)

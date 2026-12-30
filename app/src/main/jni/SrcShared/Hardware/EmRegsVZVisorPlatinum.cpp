@@ -20,9 +20,10 @@
 #include "EmDevice.h"			// HardwareID
 #include "EmSPISlaveADS784x.h"	// EmSPISlaveADS784x
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::EmRegsEZVisor
+//		ï¿½ EmRegsEZVisor::EmRegsEZVisor
 // ---------------------------------------------------------------------------
 
 EmRegsVZVisorPlatinum::EmRegsVZVisorPlatinum (void) :
@@ -33,7 +34,7 @@ EmRegsVZVisorPlatinum::EmRegsVZVisorPlatinum (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::~EmRegsEZVisor
+//		ï¿½ EmRegsEZVisor::~EmRegsEZVisor
 // ---------------------------------------------------------------------------
 
 EmRegsVZVisorPlatinum::~EmRegsVZVisorPlatinum (void)
@@ -43,7 +44,7 @@ EmRegsVZVisorPlatinum::~EmRegsVZVisorPlatinum (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPlatinum::GetLCDScreenOn
+//		ï¿½ EmRegsVZVisorPlatinum::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZVisorPlatinum::GetLCDScreenOn (void)
@@ -53,7 +54,7 @@ Bool EmRegsVZVisorPlatinum::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPlatinum::GetLCDBacklightOn
+//		ï¿½ EmRegsVZVisorPlatinum::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZVisorPlatinum::GetLCDBacklightOn (void)
@@ -63,7 +64,7 @@ Bool EmRegsVZVisorPlatinum::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPlatinum::GetLineDriverState
+//		ï¿½ EmRegsVZVisorPlatinum::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -93,7 +94,7 @@ Bool EmRegsVZVisorPlatinum::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPlatinum::GetUARTDevice
+//		ï¿½ EmRegsVZVisorPlatinum::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -123,7 +124,7 @@ EmUARTDeviceType EmRegsVZVisorPlatinum::GetUARTDevice (int /*uartNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPlatinum::GetPortInputValue
+//		ï¿½ EmRegsVZVisorPlatinum::GetPortInputValue
 // ---------------------------------------------------------------------------
 
 uint8 EmRegsVZVisorPlatinum::GetPortInputValue (int port)
@@ -177,7 +178,7 @@ uint8 EmRegsVZVisorPlatinum::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPlatinum::GetPortInternalValue
+//		ï¿½ EmRegsVZVisorPlatinum::GetPortInternalValue
 // ---------------------------------------------------------------------------
 
 uint8 EmRegsVZVisorPlatinum::GetPortInternalValue (int port)
@@ -220,7 +221,7 @@ uint8 EmRegsVZVisorPlatinum::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPlatinum::GetKeyInfo
+//		ï¿½ EmRegsVZVisorPlatinum::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsVZVisorPlatinum::GetKeyInfo (int* numRows, int* numCols,
@@ -246,7 +247,7 @@ void EmRegsVZVisorPlatinum::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPlatinum::GetSPISlave
+//		ï¿½ EmRegsVZVisorPlatinum::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsVZVisorPlatinum::GetSPISlave (void)

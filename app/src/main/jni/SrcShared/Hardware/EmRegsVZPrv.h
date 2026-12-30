@@ -14,6 +14,8 @@
 #ifndef EmRegsVZPrv_h
 #define EmRegsVZPrv_h
 
+#include <stddef.h>				// offsetof
+
 #include "EmRegsPrv.h"
 
 // Location and range of registers
@@ -24,7 +26,7 @@ const uint32	kMemorySize		= sizeof (HwrM68VZ328Type);
 
 // Macro to return the DragonballVZ address of the specified register
 
-#define addressof(x)	(kMemoryStart + offsetof(HwrM68VZ328Type, x))
+#define hwr_addressof(x)	(kMemoryStart + offsetof(HwrM68VZ328Type, x))
 
 
 // Macros for reading/writing DragonballVZ registers.
@@ -39,7 +41,7 @@ const uint32	kMemorySize		= sizeof (HwrM68VZ328Type);
 // Macro for installing DragonballVZ register handlers
 
 #define INSTALL_HANDLER(read, write, reg) \
-	this->SetHandler ((ReadFunction) &EmRegsVZ::read, (WriteFunction) &EmRegsVZ::write, addressof (reg), sizeof (f68VZ328Regs.reg))
+	this->SetHandler ((ReadFunction) &EmRegsVZ::read, (WriteFunction) &EmRegsVZ::write, hwr_addressof (reg), sizeof (f68VZ328Regs.reg))
 
 
 #endif	/* EmRegsVZPrv_h */

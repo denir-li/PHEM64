@@ -33,6 +33,8 @@
 #include "Profiling.h"			// ProfileStart, ProfileStop, ProfileDump
 #endif
 
+using namespace std;
+
 EmDocument* gDocument;
 
 typedef void (EmDocument::*EmCommandFn)(EmCommandID);
@@ -132,17 +134,28 @@ void EmActionDialog::Do (void)
 {
 	// Show any error messages from the CPU thread.
 
-	fDlgResult = EmDlg::RunDialog (fDlgFn, fDlgParms);
-
 #if HAS_OMNI_THREAD
 	EmAssert (gSession);
-	gSession->UnblockDialog ();
+
+	// The parameters and the result reference point into the CPU thread's
+	// BlockOnDialog stack frame.  BeginDialogAction returns false if that
+	// frame is gone (the request was cancelled by fStop/fReset) -- in that
+	// case touching fDlgParms or fDlgResult is a use-after-free.
+
+	if (!gSession || !gSession->BeginDialogAction (this))
+		return;
+
+	fDlgResult = EmDlg::RunDialog (fDlgFn, fDlgParms);
+
+	gSession->EndDialogAction ();
+#else
+	fDlgResult = EmDlg::RunDialog (fDlgFn, fDlgParms);
 #endif
 }
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoNew
+//		‚Ä¢ EmDocument::DoNew
 // ---------------------------------------------------------------------------
 // Bottleneck for all document creation.  Creates a new document, associates
 // it with the given application, creates a new window, creates a new session,
@@ -198,7 +211,7 @@ EmDocument* EmDocument::DoNew (const Configuration& cfg)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoOpen
+//		‚Ä¢ EmDocument::DoOpen
 // ---------------------------------------------------------------------------
 // Bottleneck for all document opening.  Creates a new document, associates
 // it with the given application, creates a new window, opens an old session,
@@ -286,7 +299,7 @@ EmDocument* EmDocument::DoOpen (const EmFileRef& file)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoNewBound
+//		‚Ä¢ EmDocument::DoNewBound
 // ---------------------------------------------------------------------------
 
 EmDocument* EmDocument::DoNewBound (void)
@@ -320,7 +333,7 @@ EmDocument* EmDocument::DoNewBound (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoOpenBound
+//		‚Ä¢ EmDocument::DoOpenBound
 // ---------------------------------------------------------------------------
 
 EmDocument* EmDocument::DoOpenBound (void)
@@ -352,7 +365,7 @@ EmDocument* EmDocument::DoOpenBound (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::EmDocument
+//		‚Ä¢ EmDocument::EmDocument
 // ---------------------------------------------------------------------------
 // Constructor.  Set our data members to NULL, and set the global application
 // variable to point to us.
@@ -368,7 +381,7 @@ EmDocument::EmDocument (void) :
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::~EmDocument
+//		‚Ä¢ EmDocument::~EmDocument
 // ---------------------------------------------------------------------------
 // Destructor.  Close the Gremlin Control window, disassociate us from the
 // application object, clear the global document variable, and delete the
@@ -392,7 +405,7 @@ EmDocument::~EmDocument (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleCommand
+//		‚Ä¢ EmDocument::HandleCommand
 // ---------------------------------------------------------------------------
 // Handle a user command.  Normally the command is generated when the user
 // makes a menu selection, but the command could really come from anywhere
@@ -446,7 +459,7 @@ Bool EmDocument::HandleCommand (EmCommandID commandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleKey
+//		‚Ä¢ EmDocument::HandleKey
 // ---------------------------------------------------------------------------
 // Handle the user pressing a key on their keyboard.
 
@@ -459,7 +472,7 @@ void EmDocument::HandleKey (const EmKeyEvent& event)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleButton
+//		‚Ä¢ EmDocument::HandleButton
 // ---------------------------------------------------------------------------
 // Handle the user pressing on a skin button with their mouse.
 
@@ -467,13 +480,14 @@ void EmDocument::HandleButton (SkinElementType theButton, Bool isDown)
 {
 	EmAssert (fSession);
 
-	EmButtonEvent	event (theButton, isDown);
-	fSession->PostButtonEvent (event);
+	if (isDown)
+		fSession->SetButtonTap (theButton);
+	// Release is handled by auto-release in PollButtonChanges.
 }
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleIdle
+//		‚Ä¢ EmDocument::HandleIdle
 // ---------------------------------------------------------------------------
 // Perform any document-level idle time operations.
 
@@ -510,7 +524,7 @@ void EmDocument::HandleIdle (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleSave
+//		‚Ä¢ EmDocument::HandleSave
 // ---------------------------------------------------------------------------
 // Perform a standard Save operation.  If the document hasn't been saved
 // before, perform a "Save As" operation.  Return whether or not the user
@@ -528,7 +542,7 @@ Bool EmDocument::HandleSave (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleSaveAs
+//		‚Ä¢ EmDocument::HandleSaveAs
 // ---------------------------------------------------------------------------
 // Perform a standard Save As operation, asking the user for a file name.
 // Return whether or not the user cancelled the operation.  On failure,
@@ -554,7 +568,7 @@ Bool EmDocument::HandleSaveAs (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleSaveTo
+//		‚Ä¢ EmDocument::HandleSaveTo
 // ---------------------------------------------------------------------------
 // Perform a save operation to the given file.  The given file may or may not
 // already exist, but it must at least be specified.  The user will NOT be
@@ -604,7 +618,7 @@ Bool EmDocument::HandleSaveTo (const EmFileRef& destRef)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleClose
+//		‚Ä¢ EmDocument::HandleClose
 // ---------------------------------------------------------------------------
 // Handle a request to close the document.  Get the user's preference with
 // regards to saving the document before it's closed, and then call the
@@ -621,7 +635,7 @@ Bool EmDocument::HandleClose (Bool quitting)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HandleClose
+//		‚Ä¢ EmDocument::HandleClose
 // ---------------------------------------------------------------------------
 // Handle a request to close the document.  First, determine whether or not
 // to save the document, based either on preference or on querying the user.
@@ -703,7 +717,7 @@ Bool EmDocument::HandleClose (CloseActionType closeAction, Bool quitting)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::ScheduleNewHorde
+//		‚Ä¢ EmDocument::ScheduleNewHorde
 // ---------------------------------------------------------------------------
 
 void EmDocument::ScheduleNewHorde (const HordeInfo& info)
@@ -713,21 +727,23 @@ void EmDocument::ScheduleNewHorde (const HordeInfo& info)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::ScheduleDialog
+//		‚Ä¢ EmDocument::ScheduleDialog
 // ---------------------------------------------------------------------------
 
-void EmDocument::ScheduleDialog (EmDlgThreadFn fn,
-								 const void* parms,
-								 EmDlgItemID& result)
+EmAction* EmDocument::ScheduleDialog (EmDlgThreadFn fn,
+									  const void* parms,
+									  EmDlgItemID& result)
 {
-	this->PostAction (new EmActionDialog (fn, parms, result));
+	EmAction*	action = new EmActionDialog (fn, parms, result);
+	this->PostAction (action);
+	return action;
 }
 
 
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoSave
+//		‚Ä¢ EmDocument::DoSave
 // ---------------------------------------------------------------------------
 // Handle the Save menu item.
 
@@ -738,7 +754,7 @@ void EmDocument::DoSave (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoSaveAs
+//		‚Ä¢ EmDocument::DoSaveAs
 // ---------------------------------------------------------------------------
 // Handle the Save As menu item.
 
@@ -749,7 +765,7 @@ void EmDocument::DoSaveAs (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoSaveBound
+//		‚Ä¢ EmDocument::DoSaveBound
 // ---------------------------------------------------------------------------
 // Handle the Save Bound menu item.
 
@@ -763,7 +779,7 @@ void EmDocument::DoSaveBound (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoSaveScreen
+//		‚Ä¢ EmDocument::DoSaveScreen
 // ---------------------------------------------------------------------------
 // Handle the Save Screen menu item.
 
@@ -778,7 +794,7 @@ void EmDocument::DoSaveScreen (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoInfo
+//		‚Ä¢ EmDocument::DoInfo
 // ---------------------------------------------------------------------------
 // Handle the Session Info menu item.
 
@@ -789,7 +805,7 @@ void EmDocument::DoInfo (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoImport
+//		‚Ä¢ EmDocument::DoImport
 // ---------------------------------------------------------------------------
 // Handle the Install Application/Database menu items.  We handle all menu
 // items in the sub-menu here.
@@ -841,7 +857,7 @@ void EmDocument::DoImport (EmCommandID commandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoExport
+//		‚Ä¢ EmDocument::DoExport
 // ---------------------------------------------------------------------------
 // Handle the Export Database menu item.
 
@@ -853,7 +869,7 @@ void EmDocument::DoExport (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoHotSync
+//		‚Ä¢ EmDocument::DoHotSync
 // ---------------------------------------------------------------------------
 // Handle the HotSync menu item by simulating a press on the cradle button.
 
@@ -865,7 +881,7 @@ void EmDocument::DoHotSync (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoReset
+//		‚Ä¢ EmDocument::DoReset
 // ---------------------------------------------------------------------------
 // Handle the Reset menu item.
 
@@ -882,7 +898,7 @@ void EmDocument::DoReset (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoGremlinNew
+//		‚Ä¢ EmDocument::DoGremlinNew
 // ---------------------------------------------------------------------------
 // Handle the New Gremlin menu item.
 
@@ -894,7 +910,7 @@ void EmDocument::DoGremlinNew (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoGremlinSuspend
+//		‚Ä¢ EmDocument::DoGremlinSuspend
 // ---------------------------------------------------------------------------
 // Handle the Suspend Gremlin menu item.
 
@@ -906,7 +922,7 @@ void EmDocument::DoGremlinSuspend (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoGremlinStep
+//		‚Ä¢ EmDocument::DoGremlinStep
 // ---------------------------------------------------------------------------
 // Handle the Step Gremlin menu item.
 
@@ -918,7 +934,7 @@ void EmDocument::DoGremlinStep (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoGremlinResume
+//		‚Ä¢ EmDocument::DoGremlinResume
 // ---------------------------------------------------------------------------
 // Handle the Resume Gremlin menu item.
 
@@ -930,7 +946,7 @@ void EmDocument::DoGremlinResume (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoGremlinStop
+//		‚Ä¢ EmDocument::DoGremlinStop
 // ---------------------------------------------------------------------------
 // Handle the Stop Gremlin menu item.
 
@@ -943,7 +959,7 @@ void EmDocument::DoGremlinStop (EmCommandID)
 
 #if HAS_PROFILING
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoProfileStart
+//		‚Ä¢ EmDocument::DoProfileStart
 // ---------------------------------------------------------------------------
 // Handle the Start Profile menu item.
 
@@ -955,7 +971,7 @@ void EmDocument::DoProfileStart (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoProfileStop
+//		‚Ä¢ EmDocument::DoProfileStop
 // ---------------------------------------------------------------------------
 // Handle the Stop Profile menu item.
 
@@ -967,7 +983,7 @@ void EmDocument::DoProfileStop (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::DoProfileDump
+//		‚Ä¢ EmDocument::DoProfileDump
 // ---------------------------------------------------------------------------
 // Handle the Dump Profile menu item.
 
@@ -982,7 +998,7 @@ void EmDocument::DoProfileDump (EmCommandID)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::AskNewSession
+//		‚Ä¢ EmDocument::AskNewSession
 // ---------------------------------------------------------------------------
 // Ask the user for new session configuration information.  If the user
 // cancels, return false.  Otherwise, return true and store the new
@@ -1004,7 +1020,7 @@ Bool EmDocument::AskNewSession (Configuration& cfg)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::AskSaveSession
+//		‚Ä¢ EmDocument::AskSaveSession
 // ---------------------------------------------------------------------------
 // Ask the user for a file to which to save the document.  If the user
 // cancels, return false.  Otherwise, return true and store the specified
@@ -1041,7 +1057,7 @@ Bool EmDocument::AskSaveSession (EmFileRef& ref)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::AskLoadSession
+//		‚Ä¢ EmDocument::AskLoadSession
 // ---------------------------------------------------------------------------
 // Ask the user for a session document to load.  If the user cancels, return
 // false.  Otherwise, return true and store the specified file name in "ref".
@@ -1078,7 +1094,7 @@ Bool EmDocument::AskLoadSession (EmFileRef& ref, EmFileType type)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::AskSaveChanges
+//		‚Ä¢ EmDocument::AskSaveChanges
 // ---------------------------------------------------------------------------
 // Ask the user if they want to save their changes to the session document.
 // If the document had been saved before, ask the user if they want to save
@@ -1110,7 +1126,7 @@ EmDlgItemID EmDocument::AskSaveChanges (Bool quitting)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::AskSaveScreen
+//		‚Ä¢ EmDocument::AskSaveScreen
 // ---------------------------------------------------------------------------
 // Ask the user for a file to which they want to save the screen contents.  If
 // the user cancels, return false.  Otherwise, return true and store the
@@ -1127,7 +1143,7 @@ Bool EmDocument::AskSaveScreen (EmFileRef& ref)
 	string			prompt (Platform::GetString (kStr_SaveScreenAs));
 	EmDirRef		defaultPath;
 	EmFileTypeList	filterList;
-	string			defaultName;
+	string			defaultName ("screen.png");
 
 	filterList.push_back (kFileTypePicture);
 	filterList.push_back (kFileTypeAll);
@@ -1144,7 +1160,7 @@ Bool EmDocument::AskSaveScreen (EmFileRef& ref)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::AskImportFiles
+//		‚Ä¢ EmDocument::AskImportFiles
 // ---------------------------------------------------------------------------
 // Ask the user for files they want to import.  If the user cancels, return
 // false.  Otherwise, return true and store the specified file names in
@@ -1185,7 +1201,7 @@ Bool EmDocument::AskImportFiles (EmFileRefList& listRef)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HostCanSaveBound
+//		‚Ä¢ EmDocument::HostCanSaveBound
 // ---------------------------------------------------------------------------
 
 Bool EmDocument::HostCanSaveBound (void)
@@ -1195,18 +1211,20 @@ Bool EmDocument::HostCanSaveBound (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::HostSaveScreen
+//		‚Ä¢ EmDocument::HostSaveScreen
 // ---------------------------------------------------------------------------
 
 void EmDocument::HostSaveScreen (const EmFileRef&)
 {
+	// Screen shots are taken on the Java side on Android.
+	// Android ‰∏äÁöÑËû¢ÂπïÊà™ÂúñÁî± Java Á´ØËôïÁêÜ„ÄÇ
 }
 
 
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		• EmDocument::PrvOpenWindow
+//		‚Ä¢ EmDocument::PrvOpenWindow
 // ---------------------------------------------------------------------------
 // Create the window for a new document.
 

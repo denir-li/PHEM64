@@ -19,7 +19,7 @@
 
 // ---------- EmException ----------
 
-class EmException : public exception
+class EmException : public std::exception
 {
 	public:
 								EmException			(void) throw ();
@@ -74,8 +74,8 @@ class EmExceptionReset : public EmExceptionTopLevelAction
 
 	private:
 		EmResetType				fType;
-		mutable string			fWhat;
-		string					fMessage;
+		mutable std::string			fWhat;
+		std::string					fMessage;
 		uint16					fException;
 		uint16					fTrapWord;
 };

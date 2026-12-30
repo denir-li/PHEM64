@@ -176,7 +176,7 @@ typedef UInt8*					UInt8Ptr;
 
 
 #define PUT_RESULT_VAL(type, val)							\
-	Marshal::PutReturnVal (sub, (type) val);
+	Marshal::PutReturnVal (sub, (type)(uintptr_t) val);
 
 
 #define PUT_RESULT_PTR(type, val)							\
@@ -190,7 +190,7 @@ typedef UInt8*					UInt8Ptr;
 
 #define RETURN_RESULT_PTR(type)								\
 	GET_RESULT_PTR ();										\
-	return (type) result
+	return (type)(uintptr_t) result
 
 
 
@@ -217,7 +217,7 @@ typedef UInt8*					UInt8Ptr;
 // (e.g., the stuff in ROMStubs.cpp)
 
 #define CALLER_PUT_PARAM_VAL(type, name)					\
-	PushParamVal<type>		_##name (sub, #name, (type) name);		\
+	PushParamVal<type>		_##name (sub, #name, (type)(uintptr_t) name);		\
 	/* *Use* the variable this way.  GCC will complain that the */	\
 	/* PushParamVal variable is unused otherwise. */				\
 	((void) _##name)
@@ -287,13 +287,13 @@ class Marshal
 
 #define DECLARE_POINTER_MARSHALLER(type)									\
 		inline static void GetParamVal (EmSubroutine& sub, EmParamNameArg name, type*& v)		\
-			{ sub.GetParamVal (name, (emuptr&) v); }						\
+			{ emuptr _tmp; sub.GetParamVal (name, _tmp); v = (type*)(uintptr_t) _tmp; }	\
 																			\
 		inline static void PutParamVal (EmSubroutine& sub, EmParamNameArg name, const type* v)	\
-			{ sub.SetParamVal (name, (emuptr) v); }							\
+			{ sub.SetParamVal (name, (emuptr)(uintptr_t) v); }				\
 																			\
 		inline static void PutReturnVal (EmSubroutine& sub, const type* v)	\
-			{ sub.SetReturnVal ((emuptr) v); }
+			{ sub.SetReturnVal ((emuptr)(uintptr_t) v); }
 
 
 		DECLARE_POINTER_MARSHALLER (void)
@@ -307,27 +307,27 @@ class Marshal
 		{																\
 			asType temp;												\
 			sub.GetParamVal (name, temp);								\
-			v = (type) temp;											\
+			v = (type)(uintptr_t) temp;									\
 		}																\
 																		\
 		inline static void PutParamVal (EmSubroutine& sub, EmParamNameArg name, type v)		\
-			{ sub.SetParamVal (name, (asType) v); }						\
+			{ sub.SetParamVal (name, (asType)(uintptr_t) v); }			\
 																		\
 		inline static void GetParamRef (emuptr p, type& v)				\
-			{ v = (type) EmMemGet##num_bits (p); }						\
+			{ v = (type)(uintptr_t) EmMemGet##num_bits (p); }			\
 																		\
 		inline static void PutParamRef (emuptr p, const type& v)		\
-			{ EmMemPut##num_bits (p, (asType) v); }						\
+			{ EmMemPut##num_bits (p, (asType)(uintptr_t) v); }			\
 																		\
 		inline static void GetReturnVal (EmSubroutine& sub, type& v)	\
 		{																\
 			asType temp;												\
 			sub.GetReturnVal (temp);									\
-			v = (type) temp;											\
+			v = (type)(uintptr_t) temp;									\
 		}																\
 																		\
 		inline static void PutReturnVal (EmSubroutine& sub, type v)		\
-			{ sub.SetReturnVal ((asType&) v); }							\
+			{ asType _t = (asType)(uintptr_t) v; sub.SetReturnVal (_t); }	\
 																		\
 		inline static long GetBufSize (const type&)						\
 			{ return sizeof(asType); }
@@ -339,6 +339,13 @@ class Marshal
 		DECLARE_SCALAR_MARSHALLER (uint16, uint16, 16)
 		DECLARE_SCALAR_MARSHALLER (int32, int32, 32)
 		DECLARE_SCALAR_MARSHALLER (uint32, uint32, 32)
+
+		// 64-BIT FIX: On 64-bit platforms, long is 8 bytes but we need 32-bit compatibility
+		// These marshallers cast long to int32 to maintain the emulator's 32-bit semantics
+		// 64 位元修正：64 位元平台的 long 為 8 位元組。這些轉換器將 long 轉為 int32，以維持模擬端
+		// 的 32 位元語意。
+		DECLARE_SCALAR_MARSHALLER (long, int32, 32)
+		DECLARE_SCALAR_MARSHALLER (unsigned long, uint32, 32)
 
 		DECLARE_SCALAR_MARSHALLER (ClipboardFormatType, uint8, 8)
 		DECLARE_SCALAR_MARSHALLER (DlkSyncStateType, uint8, 8)
@@ -540,7 +547,7 @@ class ParamPtr
 	pointer on the emulated stack.  The input pointer can be NULL. The
 	elements of the string can be anything, but will normally be Char
 	(actually, they may *have* to be Char, since I get the length of the
-	string by calling EmMem_strlen).  The string is modifiable in-place, but
+	std::string by calling EmMem_strlen).  The string is modifiable in-place, but
 	any changes are not copied back to emulated memory (this behavior can be
 	changed if needed).
 =========================================================================== */

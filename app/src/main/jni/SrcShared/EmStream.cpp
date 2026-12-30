@@ -1,6 +1,6 @@
 /* -*- mode: C++; tab-width: 4 -*- */
 // ===========================================================================
-//	EmStream.cpp			   ©1993-1998 Metrowerks Inc. All rights reserved.
+//	EmStream.cpp			   ï¿½1993-1998 Metrowerks Inc. All rights reserved.
 // ===========================================================================
 //
 //	Abstract class for reading/writing an ordered sequence of bytes
@@ -12,11 +12,12 @@
 
 /* Update for GCC 4 */
 #include <string.h>
+using namespace std;
 
 #pragma mark --- Construction & Destruction ---
 
 // ---------------------------------------------------------------------------
-//	¥ EmStream
+//	ï¿½ EmStream
 // ---------------------------------------------------------------------------
 //	Default Constructor
 
@@ -28,7 +29,7 @@ EmStream::EmStream (void) :
 
 
 // ---------------------------------------------------------------------------
-//	¥ ~EmStream
+//	ï¿½ ~EmStream
 // ---------------------------------------------------------------------------
 //	Destructor
 
@@ -40,7 +41,7 @@ EmStream::~EmStream (void)
 #pragma mark --- Accessors ---
 
 // ---------------------------------------------------------------------------
-//	¥ SetMarker
+//	ï¿½ SetMarker
 // ---------------------------------------------------------------------------
 //	Place the Read/Write Marker at an offset from a specified position
 //
@@ -82,7 +83,7 @@ EmStream::SetMarker (
 
 
 // ---------------------------------------------------------------------------
-//	¥ GetMarker
+//	ï¿½ GetMarker
 // ---------------------------------------------------------------------------
 //	Return the Read/Write Marker position
 //
@@ -96,7 +97,7 @@ EmStream::GetMarker (void) const
 
 
 // ---------------------------------------------------------------------------
-//	¥ SetLength
+//	ï¿½ SetLength
 // ---------------------------------------------------------------------------
 //	Set the length, in bytes, of the Stream
 
@@ -116,7 +117,7 @@ EmStream::SetLength(
 
 
 // ---------------------------------------------------------------------------
-//	¥ GetLength
+//	ï¿½ GetLength
 // ---------------------------------------------------------------------------
 //	Return the length, in bytes, of the Stream
 
@@ -129,7 +130,7 @@ EmStream::GetLength (void) const
 #pragma mark --- Low-Level I/O ---
 
 // ---------------------------------------------------------------------------
-//	¥ PutBytes
+//	ï¿½ PutBytes
 // ---------------------------------------------------------------------------
 //	Write bytes from a buffer to a Stream
 //
@@ -248,7 +249,7 @@ EmStream::operator <<		(bool inBool)
 
 		
 // ---------------------------------------------------------------------------
-//	¥ GetBytes
+//	ï¿½ GetBytes
 // ---------------------------------------------------------------------------
 //	Read bytes from a Stream to a buffer
 //
@@ -272,7 +273,7 @@ EmStream::GetBytes (
 
 
 // ---------------------------------------------------------------------------
-//	¥ PeekData
+//	ï¿½ PeekData
 // ---------------------------------------------------------------------------
 //	Read data from a Stream to a buffer, without moving the Marker
 //
@@ -392,7 +393,7 @@ EmStream::operator >>		(bool &outBool)
 #pragma mark --- High-Level I/O ---
 
 // ---------------------------------------------------------------------------
-//	¥ WriteCString
+//	ï¿½ WriteCString
 // ---------------------------------------------------------------------------
 //	Write a C string to a Stream
 //
@@ -417,7 +418,7 @@ EmStream::WriteCString (
 
 
 // ---------------------------------------------------------------------------
-//	¥ ReadCString
+//	ï¿½ ReadCString
 // ---------------------------------------------------------------------------
 //	Read a C string from a Stream
 //
@@ -443,7 +444,7 @@ EmStream::ReadCString (
 }
 
 // ---------------------------------------------------------------------------
-//	¥ WriteString
+//	ï¿½ WriteString
 // ---------------------------------------------------------------------------
 //	Write a C string to a Stream
 //
@@ -458,7 +459,7 @@ EmStream::WriteString (
 
 
 // ---------------------------------------------------------------------------
-//	¥ ReadString
+//	ï¿½ ReadString
 // ---------------------------------------------------------------------------
 //	Read a C string from a Stream
 //
@@ -486,14 +487,14 @@ EmStream::ReadString(
 
 
 // ===========================================================================
-//	EmStreamBlock.cpp			   ©1993-1998 Metrowerks Inc. All rights reserved.
+//	EmStreamBlock.cpp			   ï¿½1993-1998 Metrowerks Inc. All rights reserved.
 // ===========================================================================
 //
 //	A Stream whose bytes are in a Chunk
 
 
 // ---------------------------------------------------------------------------
-//	¥ EmStreamBlock(Handle)					Parameterized Constructor [public]
+//	ï¿½ EmStreamBlock(Handle)					Parameterized Constructor [public]
 // ---------------------------------------------------------------------------
 //	Construct from an existing Chunk
 
@@ -506,7 +507,7 @@ EmStreamBlock::EmStreamBlock(void* data, int32 length) :
 
 
 // ---------------------------------------------------------------------------
-//	¥ ~EmStreamBlock						Destructor				  [public]
+//	ï¿½ ~EmStreamBlock						Destructor				  [public]
 // ---------------------------------------------------------------------------
 
 EmStreamBlock::~EmStreamBlock()
@@ -515,7 +516,7 @@ EmStreamBlock::~EmStreamBlock()
 
 
 // ---------------------------------------------------------------------------
-//	¥ SetLength														  [public]
+//	ï¿½ SetLength														  [public]
 // ---------------------------------------------------------------------------
 //	Set the length, in bytes, of the EmStreamBlock
 
@@ -528,7 +529,7 @@ EmStreamBlock::SetLength(
 
 
 // ---------------------------------------------------------------------------
-//	¥ PutBytes
+//	ï¿½ PutBytes
 // ---------------------------------------------------------------------------
 //	Write bytes from a buffer to a EmStreamBlock
 //
@@ -561,7 +562,7 @@ EmStreamBlock::PutBytes(
 
 
 // ---------------------------------------------------------------------------
-//	¥ GetBytes
+//	ï¿½ GetBytes
 // ---------------------------------------------------------------------------
 //	Read bytes from a EmStreamBlock to a buffer
 //

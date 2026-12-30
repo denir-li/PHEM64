@@ -40,6 +40,8 @@
 #include <string.h>
 
 
+using namespace std;
+
 ////////////////////////////////////////////////////////////////////////////////////////
 // HORDES CONSTANTS
 
@@ -91,6 +93,10 @@ Bool				gErrorHappened;
 
 void Hordes::Initialize (void)
 {
+	// TODO: When Gremlins UI is implemented, check kPrefKeyTimerAccuracy
+	// here and warn if accurate timers are enabled.  Gremlins expects
+	// maximum-speed execution; cycle-accurate timers may cause issues.
+
 	gTheGremlin.Reset ();
 }
 
@@ -309,8 +315,8 @@ Hordes::NewGremlin (const GremlinInfo &info)
  ***********************************************************************/
 
 void
-Hordes::HStatus (unsigned short *currentNumber, unsigned long *currentStep,
-				unsigned long *currentUntil)
+Hordes::HStatus (unsigned short *currentNumber, UInt32 *currentStep,
+				UInt32 *currentUntil)
 {
 	gTheGremlin.GStatus (currentNumber, currentStep, currentUntil);
 }
@@ -491,8 +497,8 @@ int32
 Hordes::EventCounter (void)
 {
 	unsigned short	number;
-	unsigned long	step;
-	unsigned long	until;
+	UInt32			step;
+	UInt32			until;
 
 	Hordes::HStatus (&number, &step, &until);
 
@@ -517,8 +523,8 @@ int32
 Hordes::EventLimit(void)
 {
 	unsigned short	number;
-	unsigned long	step;
-	unsigned long	until;
+	UInt32			step;
+	UInt32			until;
 
 	Hordes::HStatus (&number, &step, &until);
 
@@ -661,8 +667,8 @@ Hordes::EndHordes (void)
  ***********************************************************************/
 
 void
-Hordes::ProposeNextGremlin (long& outNextGremlin, long& outNextDepth,
-							long inFromGremlin, long inFromDepth)
+Hordes::ProposeNextGremlin (int32& outNextGremlin, int32& outNextDepth,
+							int32 inFromGremlin, int32 inFromDepth)
 {
 	outNextGremlin	= inFromGremlin + 1;
 	outNextDepth	= inFromDepth;
@@ -731,7 +737,8 @@ Hordes::StartGremlinFromLoadedSuspendedState (void)
 	// We reset the Gremlin to go until the next occurence of the
 	// depth-bound, or until gMaxDepth, whichever occurs first.
 
-	long newUntil = gSwitchDepth * (gCurrentDepth + 1);
+	// 64-BIT FIX: Use int32 instead of long
+	int32 newUntil = gSwitchDepth * (gCurrentDepth + 1);
 
 	if (gMaxDepth != -1)
 	{
@@ -792,7 +799,7 @@ Hordes::NextGremlin (void)
 
 	// Find the next Gremlin to run.
 
-	long nextGremlin, nextDepth;
+	int32 nextGremlin, nextDepth;
 	
 	// Keep looking until we find a Gremlin in the range which has
 	// not halted in error.
@@ -1888,7 +1895,7 @@ Hordes::GetGremlinDirectory (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Hordes::UseNewAutoSaveDirectory
+//		ï¿½ Hordes::UseNewAutoSaveDirectory
 // ---------------------------------------------------------------------------
 
 void Hordes::UseNewAutoSaveDirectory (void)
@@ -1898,7 +1905,7 @@ void Hordes::UseNewAutoSaveDirectory (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Hordes::ComputeStatistics
+//		ï¿½ Hordes::ComputeStatistics
 // ---------------------------------------------------------------------------
 
 void Hordes::ComputeStatistics (int32 &min,
@@ -1987,7 +1994,7 @@ void Hordes::ComputeStatistics (int32 &min,
 
 
 // ---------------------------------------------------------------------------
-//		¥ Hordes::GremlinReport
+//		ï¿½ Hordes::GremlinReport
 // ---------------------------------------------------------------------------
 
 void Hordes::GremlinReport (void)
@@ -2132,7 +2139,7 @@ void Hordes::GremlinReport (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Hordes::GetAppList
+//		ï¿½ Hordes::GetAppList
 // ---------------------------------------------------------------------------
 // Return the of applications that can be run under this Gremlin.
 
@@ -2180,7 +2187,7 @@ DatabaseInfoList Hordes::GetAppList (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Hordes::TranslateErrorCode
+//		ï¿½ Hordes::TranslateErrorCode
 // ---------------------------------------------------------------------------
 
 string Hordes::TranslateErrorCode (UInt32 errCode)
@@ -2369,6 +2376,10 @@ string Hordes::TranslateErrorCode (UInt32 errCode)
 
 		case kStr_ErrWatchpoint:
 			return "ErrWatchpoint";
+			break;
+
+		case kStr_ErrBreakpoint:
+			return "ErrBreakpoint";
 			break;
 
 		case kStr_ErrSysFatalAlert:

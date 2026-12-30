@@ -11,6 +11,8 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// EmDirRef represents a directory by its path, which always ends in a slash.
+// EmDirRef 以路徑代表一個目錄，路徑一律以斜線結尾。
 #include "EmCommon.h"
 
 #include "EmFileRef.h"
@@ -26,6 +28,8 @@
 /* Update for GCC 4 */
 #include <stdlib.h>
 #include <string.h>
+
+using namespace std;
 
 
 /***********************************************************************
@@ -459,6 +463,8 @@ EmDirRef::ToPrefString (void) const
 EmDirRef
 EmDirRef::GetEmulatorDirectory (void)
 {
+// On Android both this and GetPrefsDirectory are the directory set by SetPHEMDir.
+// 在 Android 上，此目錄與 GetPrefsDirectory 都是由 SetPHEMDir 設定的目錄。
 // User-defined path, default our data dir on SD
   return EmDirRef (PHEM_Get_Base_Dir());
 }

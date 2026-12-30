@@ -2,121 +2,52 @@ package com.perpendox.phem;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
-import android.app.Service;
-import android.content.Intent;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
-import android.os.IBinder;
 import android.util.Log;
 
 // Used to play sounds sent by the emulator. Has the nice side effect that it
 // lets us detect when the app is being destroyed, so we can shut down the
 // native emulator.
-public class PHEMSoundService extends Service {
+// 播放模擬器送出的聲音。
+// (The remark about shutting down is from the time when this class was an Android Service.
+// MainActivity.onDestroy does that now.)
+// （上文提到的關閉偵測，是此類別仍為 Android Service 時的作法；現在由 MainActivity.onDestroy 處理。）
+public class PHEMSoundService {
 	// Use a single-threaded Executor; sounds will be played in order and not
 	// overlap.
+	// 使用單一執行緒的 Executor，讓聲音依序播放、不會重疊。
 	private static final String LOG_TAG = PHEMSoundService.class.getSimpleName();
 	private static ExecutorService pool;
-	private static PHEMSoundService instance;
-
-	@Override
-	public void onCreate() {
-		super.onCreate();
-		if (MainActivity.enable_logging) {
-			Log.d(LOG_TAG, "onCreate.");
-		}
-		pool = Executors.newSingleThreadExecutor();
-		instance = this;
-	}
-
-	@Override
-	public int onStartCommand(Intent intent, int flags, int startId) {
-		if (MainActivity.enable_logging) {
-			Log.d(LOG_TAG, "onStartCommand.");
-		}
+	
+	// Not an Android Service: the system stops background services after a few
+	// minutes, which used to shut down the emulator and break sound.
+	// 刻意不使用 Android Service：系統會在數分鐘後停止背景服務，過去因此導致模擬器關閉與聲音異常。
+	public static synchronized void Start() {
 		if (null == pool) {
 			pool = Executors.newSingleThreadExecutor();
 		}
-		return Service.START_STICKY;
 	}
 
-	@Override
-	public IBinder onBind(Intent intent) {
-		// We don't do that 'binding' stuff.
-		if (MainActivity.enable_logging) {
-			Log.d(LOG_TAG, "onBind.");
-		}
-		return null;
-	}
-
-	private void Clear_Pool() {
-		if (null == pool) {
-			return;
-		}
-		pool.shutdown();
-		try {
-			// Wait a while for existing tasks to terminate
-			if (!pool.awaitTermination(100, TimeUnit.MILLISECONDS)) {
-				pool.shutdownNow(); // Cancel currently executing tasks
-				// Wait a while for tasks to respond to being cancelled
-				if (!pool.awaitTermination(100, TimeUnit.MILLISECONDS)) {
-					Log.e(LOG_TAG, "Pool did not terminate!");
-					System.err.println("Pool did not terminate");
-				}
-			}
-		} catch (InterruptedException ie) {
-			// (Re-)Cancel if current thread also interrupted
-			pool.shutdownNow();
-			// Preserve interrupt status
-			Thread.currentThread().interrupt();
-		}
-
-	}
-
-	public void Go_Away() {
-		if (PHEMNativeIF.Is_Session_Active()) {
-			if (MainActivity.enable_logging) {
-				Log.d(LOG_TAG, "Go_Away(); shutting down emulator.");
-			}
-			PHEMNativeIF.Shutdown_Emulator(PHEMNativeIF.Get_Session_File_With_Path());
-		}
-		Clear_Pool();
-		pool = null;
-		if (MainActivity.enable_logging) {
-			Log.d(LOG_TAG, "Go_Away(); wrapping up.");
-		}
-		this.stopSelf();
-		
-	}
-
-	@Override
-	public void onDestroy() {
-		if (MainActivity.enable_logging) {
-			Log.d(LOG_TAG, "onDestroy.");
-		}
-		Clear_Pool();
-		pool = null;
-		// If this is being killed, the whole app is going away.
-		PHEMNativeIF.Shutdown_Emulator(PHEMNativeIF.Get_Session_File_With_Path());
-		super.onDestroy();
-	}
-
+	// Queue a tone: frequency in Hz, duration in ms, amplitude 0 to 64.
+	// 將一個音加入佇列：頻率（Hz）、長度（毫秒）、振幅（0 到 64）。
 	public static void DoSndCmd(int freq, int dur, int amp) {
 		try {
 			if (MainActivity.enable_logging) {
 				Log.d(LOG_TAG, "Executing command: f: " + freq + " d: " + dur
 						+ " a: " + amp);
 			}
-			pool.execute(instance.new PlaySndFreqDurAmp(freq, dur, amp));
+			Start();
+			pool.execute(new PlaySndFreqDurAmp(freq, dur, amp));
 		} catch (Exception ex) {
 			Log.e(LOG_TAG, "Exception executing command! " + ex);
-			pool.shutdown();
 		}
 	}
 
+	// Generate a sine wave and play it. Blocks until it is finished.
+	// 產生正弦波並播放，播放完畢才返回。
 	public static void Actually_Play_Sound(int freq, int dur, int amp) {
 		if (MainActivity.enable_logging) {
 			Log.d(LOG_TAG, "Actually_Play_Sound.");
@@ -166,6 +97,7 @@ public class PHEMSoundService extends Service {
 
 		// convert to 16 bit pcm sound array
 		// assumes the sample buffer is normalized.
+		// 轉換為 16 位元 PCM 聲音資料，假設取樣緩衝區已正規化。
 		int idx = 0;
 		//int ramp = numSamples / 20; // Amplitude ramp as a percent of sample
 									// count
@@ -245,21 +177,24 @@ public class PHEMSoundService extends Service {
 			return;
 		}
 
-		int x = 0;
-		do { // Monitor playback to find when done
-			if (audioTrack != null) {
-				x = audioTrack.getPlaybackHeadPosition();
-			} else {
-				x = numSamples;
+		// Wait for playback to finish. Sleep rather than spin, and give up if
+		// the track never gets there.
+		// 等待播放完成。以休眠代替忙碌等待，若始終未播完則放棄。
+		long deadline = System.currentTimeMillis() + dur + 500;
+		while (audioTrack.getPlaybackHeadPosition() < numSamples
+				&& System.currentTimeMillis() < deadline) {
+			try {
+				Thread.sleep(5);
+			} catch (InterruptedException e) {
+				break;
 			}
-		} while (x < numSamples);
-
-		if (audioTrack != null)
-			audioTrack.release(); // Track play done.
+		}
+		audioTrack.release(); // Track play done.
 	}
 
 	// Runnable to pass to thread pool.
-	class PlaySndFreqDurAmp implements Runnable {
+	// 交給執行緒池的 Runnable。
+	static class PlaySndFreqDurAmp implements Runnable {
 		int freq;
 		int dur;
 		int amp;

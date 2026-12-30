@@ -57,8 +57,8 @@ enum SkinElementType
 DEFINE_SCALAR_MODIFIERS (SkinElementType)
 
 
-typedef string				SkinName;
-typedef vector<SkinName>	SkinNameList;
+typedef std::string				SkinName;
+typedef std::vector<SkinName>	SkinNameList;
 
 
 SkinName		SkinGetSkinName			(const EmDevice&);
@@ -73,6 +73,7 @@ EmFileRef		SkinGetSkinfoFile		(void);
 EmFileRef		SkinGetSkinFile			(void);
 EmFileRef		SkinGetSkinFile			(ScaleType scale);
 
+EmPoint			SkinGetBareLCDSize		(void);
 EmStream*		SkinGetSkinStream		(void);
 EmStream*		SkinGetSkinStream		(ScaleType scale);
 

@@ -18,6 +18,7 @@
 #include "EmMemory.h"			// CEnableFullAccess
 #include "MetaMemory.h"			// MetaMemory::MarkScreen
 
+using namespace std;
 
 static emuptr	gScreenDirtyLow;
 static emuptr	gScreenDirtyHigh;

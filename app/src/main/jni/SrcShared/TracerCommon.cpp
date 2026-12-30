@@ -16,9 +16,12 @@
 
 #include "PreferenceMgr.h"
 
+#include <string.h>				// strstr, strlen
+
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::TracerBase
+//		ï¿½ TracerBase::TracerBase
 // ---------------------------------------------------------------------------
 
 TracerBase::TracerBase(void)
@@ -27,7 +30,7 @@ TracerBase::TracerBase(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::~TracerBase
+//		ï¿½ TracerBase::~TracerBase
 // ---------------------------------------------------------------------------
 
 TracerBase::~TracerBase(void)
@@ -36,7 +39,7 @@ TracerBase::~TracerBase(void)
 	
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::GetTracerTypeCount
+//		ï¿½ TracerBase::GetTracerTypeCount
 // ---------------------------------------------------------------------------
 
 unsigned short TracerBase::GetTracerTypeCount (void)
@@ -46,7 +49,7 @@ unsigned short TracerBase::GetTracerTypeCount (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::GetTracerTypeInfo
+//		ï¿½ TracerBase::GetTracerTypeInfo
 // ---------------------------------------------------------------------------
 
 TracerTypeInfo* TracerBase::GetTracerTypeInfo (unsigned short index)
@@ -60,7 +63,7 @@ TracerTypeInfo* TracerBase::GetTracerTypeInfo (unsigned short index)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::GetCurrentTracerTypeInfo
+//		ï¿½ TracerBase::GetCurrentTracerTypeInfo
 // ---------------------------------------------------------------------------
 
 TracerTypeInfo* TracerBase::GetCurrentTracerTypeInfo (void)
@@ -70,7 +73,7 @@ TracerTypeInfo* TracerBase::GetCurrentTracerTypeInfo (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::GetCurrentTracerTypeIndex
+//		ï¿½ TracerBase::GetCurrentTracerTypeIndex
 // ---------------------------------------------------------------------------
 
 unsigned short TracerBase::GetCurrentTracerTypeIndex (void)
@@ -80,7 +83,7 @@ unsigned short TracerBase::GetCurrentTracerTypeIndex (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::GetCapsToken
+//		ï¿½ TracerBase::GetCapsToken
 // ---------------------------------------------------------------------------
 
 void TracerBase::GetCapsToken (char* src, char* tag, char* dst, size_t dstSize)
@@ -107,7 +110,7 @@ void TracerBase::GetCapsToken (char* src, char* tag, char* dst, size_t dstSize)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::LoadTracerTypeList
+//		ï¿½ TracerBase::LoadTracerTypeList
 // ---------------------------------------------------------------------------
 
 void TracerBase::LoadTracerTypeList (void)
@@ -175,7 +178,7 @@ void TracerBase::LoadTracerTypeList (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::LoadTracesPrefs
+//		ï¿½ TracerBase::LoadTracesPrefs
 // ---------------------------------------------------------------------------
 
 unsigned short TracerBase::LoadTracerPrefs (void)
@@ -254,7 +257,7 @@ unsigned short TracerBase::LoadTracerPrefs (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::SaveTracerPrefs
+//		ï¿½ TracerBase::SaveTracerPrefs
 // ---------------------------------------------------------------------------
 
 void TracerBase::SaveTracerPrefs (void)
@@ -295,7 +298,7 @@ void TracerBase::SaveTracerPrefs (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ TracerBase::DisposeTracerTypeList
+//		ï¿½ TracerBase::DisposeTracerTypeList
 // ---------------------------------------------------------------------------
 
 void TracerBase::DisposeTracerTypeList (void)

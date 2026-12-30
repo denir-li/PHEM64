@@ -19,6 +19,7 @@
 #include "Platform.h"			// AllocateMemory
 #include "UAE.h"				// MakeSR, uae_s32, etc.
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
 // Glue functions to bridge from UAE-generated code to the implemenations

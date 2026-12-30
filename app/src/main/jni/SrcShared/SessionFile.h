@@ -52,9 +52,15 @@ class SessionFile
 		Bool					ReadHwrDBallType		(HwrM68328Type&);
 		Bool					ReadHwrDBallEZType		(HwrM68EZ328Type&);
 		Bool					ReadHwrDBallVZType		(HwrM68VZ328Type&);
+		Bool					ReadHwrDBallSZType		(HwrM68SZ328Type&);
 		Bool					ReadDBallState			(Chunk& chunk) { return fFile.ReadChunk (kDBState, chunk); }
 		Bool					ReadDBallEZState		(Chunk& chunk) { return fFile.ReadChunk (kDBEZState, chunk); }
 		Bool					ReadDBallVZState		(Chunk& chunk) { return fFile.ReadChunk (kDBEZState, chunk); }
+
+		Bool					ReadDBallSZState		(Chunk& chunk) { return fFile.ReadChunk (kDBSZState, chunk); }
+		Bool					ReadESRAMImage			(void*);
+		Bool					ReadHostFiles			(Chunk&);
+		Bool					ReadUC1611State			(Chunk& chunk) { return fFile.ReadChunk (kUC1611State, chunk); }
 
 		Bool					ReadSED1375RegsType		(SED1375RegsType&);
 		Bool					ReadSED1375Image		(void*);
@@ -100,9 +106,15 @@ class SessionFile
 		void					WriteHwrDBallType		(const HwrM68328Type&);
 		void					WriteHwrDBallEZType		(const HwrM68EZ328Type&);
 		void					WriteHwrDBallVZType		(const HwrM68VZ328Type&);
+		void					WriteHwrDBallSZType		(const HwrM68SZ328Type&);
 		void					WriteDBallState			(const Chunk& chunk) { fFile.WriteChunk (kDBState, chunk); }
 		void					WriteDBallEZState		(const Chunk& chunk) { fFile.WriteChunk (kDBEZState, chunk); }
 		void					WriteDBallVZState		(const Chunk& chunk) { fFile.WriteChunk (kDBEZState, chunk); }
+
+		void					WriteDBallSZState		(const Chunk& chunk) { fFile.WriteChunk (kDBSZState, chunk); }
+		void					WriteESRAMImage			(const void*, uint32);
+		void					WriteHostFiles			(const Chunk&);
+		void					WriteUC1611State		(const Chunk& chunk) { fFile.WriteChunk (kUC1611State, chunk); }
 
 		void					WriteSED1375RegsType	(const SED1375RegsType&);
 		void					WriteSED1375Image		(const void*, uint32);
@@ -141,7 +153,7 @@ class SessionFile
 		// ---------- Other ----------
 
 		Bool					ReadConfiguration		(Configuration&);
-		long					GetRAMImageSize			(void);
+		int32					GetRAMImageSize			(void);
 
 		// As information is saved to the file, certain parts are recorded
 		// here.  That way, this information can be save to the preference
@@ -199,6 +211,13 @@ class SessionFile
 			kDBRegs				= 'DB  ',	// Memory-mapped registers struct.
 			kDBEZRegs			= 'DBEZ',	// Memory-mapped registers struct.
 			kDBVZRegs			= 'DBVZ',	// Memory-mapped registers struct.
+			// The next four are only present for devices with a 68SZ328 (added by PHEM64).
+			// 以下四種區塊只出現在使用 68SZ328 的機種（PHEM64 新增）。
+			kDBSZRegs			= 'DBSZ',	// Memory-mapped registers struct.
+			kDBSZState			= 'SSt8',	// Extra state stored outside of the memory-mapped registers struct.
+			kHostFiles			= 'hfil',	// Files opened with HostFOpen.
+			kESRAMImage			= 'esrm',	// Embedded SRAM of the 68SZ328.
+			kUC1611State		= 'UC16',	// LCD controller state and display memory.
 			kDBState			= 'DSt8',	// Extra state stored outside of the memory-mapped registers struct.
 			kDBEZState			= 'ESt8',	// Extra state stored outside of the memory-mapped registers struct.
 			kDBVZState			= 'VSt8',	// Extra state stored outside of the memory-mapped registers struct.

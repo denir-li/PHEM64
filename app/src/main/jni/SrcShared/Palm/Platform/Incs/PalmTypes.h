@@ -60,14 +60,19 @@
 
 
 // Fixed size data types
-typedef signed char		Int8;
-typedef signed short		Int16;	
-typedef signed long		Int32;
+// 64-BIT FIX: Use fixed-width types instead of 'long'
+// On LP64 (64-bit), sizeof(long)==8, but PalmOS needs 32-bit types
+// 64 位元修正：改用固定寬度型別取代 long。LP64 的 long 為 8 位元組，但 Palm OS 需要 32 位元型別。
+#include <stdint.h>
+
+typedef int8_t			Int8;
+typedef int16_t			Int16;
+typedef int32_t			Int32;
 
 #if __DEFINE_TYPES_
-typedef unsigned char	UInt8;
-typedef unsigned short  UInt16;
-typedef unsigned long   UInt32;
+typedef uint8_t			UInt8;
+typedef uint16_t		UInt16;
+typedef uint32_t		UInt32;
 #endif
 
 

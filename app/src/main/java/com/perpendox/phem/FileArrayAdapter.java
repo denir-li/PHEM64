@@ -12,6 +12,8 @@ import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+// Supplies the rows for the file list of File_Chooser_Fragment.
+// 提供 File_Chooser_Fragment 檔案清單的各列內容。
 public class FileArrayAdapter extends ArrayAdapter<FileChooserItem> {
 
 	private Context c;

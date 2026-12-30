@@ -25,6 +25,8 @@
 #undef NON_PORTABLE
 #include "PalmPackPop.h"
 
+using namespace std;
+
 const int		kNumButtonRows = 3;
 const int		kNumButtonCols = 4;
 
@@ -37,7 +39,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::EmRegsEZPalmV
+//		ï¿½ EmRegsEZPalmV::EmRegsEZPalmV
 // ---------------------------------------------------------------------------
 
 EmRegsEZPalmV::EmRegsEZPalmV (void) :
@@ -48,7 +50,7 @@ EmRegsEZPalmV::EmRegsEZPalmV (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::~EmRegsEZPalmV
+//		ï¿½ EmRegsEZPalmV::~EmRegsEZPalmV
 // ---------------------------------------------------------------------------
 
 EmRegsEZPalmV::~EmRegsEZPalmV (void)
@@ -58,7 +60,7 @@ EmRegsEZPalmV::~EmRegsEZPalmV (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::GetLCDScreenOn
+//		ï¿½ EmRegsEZPalmV::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmV::GetLCDScreenOn (void)
@@ -68,7 +70,7 @@ Bool EmRegsEZPalmV::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::GetLCDBacklightOn
+//		ï¿½ EmRegsEZPalmV::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmV::GetLCDBacklightOn (void)
@@ -78,7 +80,7 @@ Bool EmRegsEZPalmV::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::GetLineDriverState
+//		ï¿½ EmRegsEZPalmV::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -96,7 +98,7 @@ Bool EmRegsEZPalmV::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::GetPortInputValue
+//		ï¿½ EmRegsEZPalmV::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -120,7 +122,7 @@ uint8 EmRegsEZPalmV::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::GetPortInternalValue
+//		ï¿½ EmRegsEZPalmV::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -142,7 +144,7 @@ uint8 EmRegsEZPalmV::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::GetKeyInfo
+//		ï¿½ EmRegsEZPalmV::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsEZPalmV::GetKeyInfo (int* numRows, int* numCols,
@@ -165,7 +167,7 @@ void EmRegsEZPalmV::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmV::GetSPISlave
+//		ï¿½ EmRegsEZPalmV::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsEZPalmV::GetSPISlave (void)

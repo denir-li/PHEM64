@@ -14,6 +14,7 @@
 #include "EmCommon.h"
 #include "EmTRGCFIO.h"
 
+using namespace std;
 
 //-------------------------------------------------------------------------
 //  This file implements card I/O emulation by performing read and write
@@ -30,21 +31,21 @@
 //---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::EmCFIO
+//		ï¿½ EmCFIO::EmCFIO
 // ---------------------------------------------------------------------------
 EmCFIO::EmCFIO (void)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::~EmCFIO
+//		ï¿½ EmCFIO::~EmCFIO
 // ---------------------------------------------------------------------------
 EmCFIO::~EmCFIO (void)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::~EmCFIO
+//		ï¿½ EmCFIO::~EmCFIO
 // ---------------------------------------------------------------------------
 void EmCFIO::Reset(void)
 {
@@ -56,7 +57,7 @@ void EmCFIO::Reset(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::Initialize
+//		ï¿½ EmCFIO::Initialize
 // ---------------------------------------------------------------------------
 void EmCFIO::Initialize (EmDiskTypeID ID)
 {
@@ -66,7 +67,7 @@ void EmCFIO::Initialize (EmDiskTypeID ID)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::Dispose
+//		ï¿½ EmCFIO::Dispose
 // ---------------------------------------------------------------------------
 void EmCFIO::Dispose (void)
 {
@@ -75,7 +76,7 @@ void EmCFIO::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::ReadSector
+//		ï¿½ EmCFIO::ReadSector
 // ---------------------------------------------------------------------------
 DiskIOStatus EmCFIO::ReadSector(void)
 {
@@ -86,7 +87,7 @@ DiskIOStatus EmCFIO::ReadSector(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::WriteSector
+//		ï¿½ EmCFIO::WriteSector
 // ---------------------------------------------------------------------------
 DiskIOStatus EmCFIO::WriteSector(void)
 {
@@ -97,7 +98,7 @@ DiskIOStatus EmCFIO::WriteSector(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::ReadNextDataByte
+//		ï¿½ EmCFIO::ReadNextDataByte
 // ---------------------------------------------------------------------------
 void EmCFIO::ReadNextDataByte(uint8 * val)
 {
@@ -123,7 +124,7 @@ void EmCFIO::ReadNextDataByte(uint8 * val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::WriteNextDataByte
+//		ï¿½ EmCFIO::WriteNextDataByte
 // ---------------------------------------------------------------------------
 void EmCFIO::WriteNextDataByte(uint8 val)
 {
@@ -148,7 +149,7 @@ void EmCFIO::WriteNextDataByte(uint8 val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::GetSectorCount
+//		ï¿½ EmCFIO::GetSectorCount
 // ---------------------------------------------------------------------------
 uint32 EmCFIO::GetSectorCount(void)
 {
@@ -156,7 +157,7 @@ uint32 EmCFIO::GetSectorCount(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::StartDriveID
+//		ï¿½ EmCFIO::StartDriveID
 // ---------------------------------------------------------------------------
 void EmCFIO::StartDriveID(void)
 {
@@ -170,7 +171,7 @@ void EmCFIO::StartDriveID(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::StartRead
+//		ï¿½ EmCFIO::StartRead
 // ---------------------------------------------------------------------------
 void EmCFIO::StartRead(DiskIOParams * params)
 {
@@ -183,7 +184,7 @@ void EmCFIO::StartRead(DiskIOParams * params)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::StartWrite
+//		ï¿½ EmCFIO::StartWrite
 // ---------------------------------------------------------------------------
 void EmCFIO::StartWrite(DiskIOParams * params)
 {
@@ -196,7 +197,7 @@ void EmCFIO::StartWrite(DiskIOParams * params)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::GetStatus
+//		ï¿½ EmCFIO::GetStatus
 // ---------------------------------------------------------------------------
 void EmCFIO::GetStatus(DiskIOStatus *   status,
                          DiskDataStatus * dataStatus)
@@ -209,7 +210,7 @@ void EmCFIO::GetStatus(DiskIOStatus *   status,
 }	
 
 // ---------------------------------------------------------------------------
-//		¥ EmCFIO::GetError
+//		ï¿½ EmCFIO::GetError
 // ---------------------------------------------------------------------------
 DiskIOError EmCFIO::GetError(void)
 {

@@ -25,6 +25,7 @@
 
 /* Update for recent GCC */
 #include <cstddef>
+using namespace std;
 
 EmStream& operator >> (EmStream& inStream, EmStackFrame& outInfo);
 EmStream& operator << (EmStream& inStream, const EmStackFrame& inInfo);
@@ -99,7 +100,7 @@ Err EmPatchState::Reset (void)
 
 
 
-Err EmPatchState::Save (EmStreamChunk &s, long streamFmtVer, PersistencePhase pass)
+Err EmPatchState::Save (EmStreamChunk &s, int32 streamFmtVer, PersistencePhase pass)
 {
 	UNUSED_PARAM (streamFmtVer);
 	
@@ -117,7 +118,7 @@ Err EmPatchState::Save (EmStreamChunk &s, long streamFmtVer, PersistencePhase pa
 
 		s << fgData.fNextAppCardNo;
 		s << fgData.fNextAppDbID;
-		s << (long) 0;	// was gQuitStage;
+		s << (int32) 0;	// was gQuitStage;
 
 		SaveCurAppInfo (s);
 	}
@@ -148,11 +149,11 @@ Err EmPatchState::Save (EmStreamChunk &s, long streamFmtVer, PersistencePhase pa
 }
 	
 
-Err EmPatchState::Load (EmStreamChunk &s, long streamFmtVer, PersistencePhase pass)
+Err EmPatchState::Load (EmStreamChunk &s, int32 streamFmtVer, PersistencePhase pass)
 {
 	if (pass == PSPersistAll || pass == PSPersistStep1)
 	{
-		long unused;
+		int32 unused;
 
 		s >> fgData.fUIInitialized;
 		s >> fgData.fHeapInitialized;
@@ -222,13 +223,13 @@ Err EmPatchState::Load (EmStreamChunk &s, long streamFmtVer, PersistencePhase pa
 
 Err EmPatchState::SaveCurAppInfo (EmStreamChunk &s)
 {
-	s << (long) fgData.fCurAppInfo.size ();
+	s << (int32) fgData.fCurAppInfo.size ();
 
 	EmuAppInfoList::iterator	iter;
 	for (iter = fgData.fCurAppInfo.begin (); iter != fgData.fCurAppInfo.end (); ++iter)
 	{
 		s << iter->fCmd;
-		s << (long) iter->fDB;
+		s << (int32)(intptr_t) iter->fDB;
 		s << iter->fCardNo;
 		s << iter->fDBID;
 		s << iter->fMemOwnerID;
@@ -246,22 +247,22 @@ Err EmPatchState::LoadCurAppInfo (EmStreamChunk &s)
 {
 	fgData.fCurAppInfo.clear ();
 
-	long	numApps;
-	
+	int32	numApps;
+
 	s >> numApps;
 
-	long	ii;
-	
+	int32	ii;
+
 	for (ii = 0; ii < numApps; ++ii)
 	{
 		EmuAppInfo	info;
 
 		s >> info.fCmd;
-		
-		long		temp;
+
+		int32		temp;
 
 		s >> temp;	
-		info.fDB = (DmOpenRef) temp;
+		info.fDB = (DmOpenRef)(uintptr_t) temp;
 		
 		
 		s >> info.fCardNo;
@@ -330,7 +331,7 @@ void EmPatchState::SetTimeToQuit (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmPatchState::MemMgrLeaksPrefsChanged
+//		ï¿½ EmPatchState::MemMgrLeaksPrefsChanged
 // ---------------------------------------------------------------------------
 // Respond to a preference change.
 
@@ -728,9 +729,8 @@ Bool EmPatchState::IsPCInMemMgr (void)
 
 void EmPatchState::EnterMemMgr (const char* fnName)
 {
-	UNUSED_PARAM (fnName)
-
 	++fgData.fMemMgrCount;
+
 	EmAssert (fgData.fMemMgrCount < 10);
 }
 
@@ -749,9 +749,8 @@ void EmPatchState::EnterMemMgr (const char* fnName)
 
 void EmPatchState::ExitMemMgr (const char* fnName)
 {
-	UNUSED_PARAM (fnName)
-
 	--fgData.fMemMgrCount;
+
 	EmAssert (fgData.fMemMgrCount >= 0);
 
 	#if 0	// _DEBUG
@@ -811,9 +810,9 @@ Err EmPatchState::CollectCurrentAppInfo (emuptr appInfoP, EmuAppInfo &newAppInfo
 
 	// Scarf some information out of the app info block.
 
-	newAppInfo.fDB			= (DmOpenRef) EmMemGet32 (appInfoP + offsetof (SysAppInfoType, dbP));
-	newAppInfo.fStackP		= EmMemGet32 (appInfoP + offsetof (SysAppInfoType, stackP));
-	newAppInfo.fMemOwnerID	= EmMemGet16 (appInfoP + offsetof (SysAppInfoType, memOwnerID));
+	newAppInfo.fDB			= (DmOpenRef)(uintptr_t) EmMemGet32 (appInfoP + 16 /* m68k offsetof(SysAppInfoType, dbP) */);
+	newAppInfo.fStackP		= EmMemGet32 (appInfoP + 20 /* m68k offsetof(SysAppInfoType, stackP) */);
+	newAppInfo.fMemOwnerID	= EmMemGet16 (appInfoP + 28 /* m68k offsetof(SysAppInfoType, memOwnerID) */);
 
 	// Determine the current stack range.  Under Palm OS 3.0 and later, this information
 	// is in the DatabaseInfo block.  Under earlier OSes, we only get the low-end of the stack
@@ -825,7 +824,7 @@ Err EmPatchState::CollectCurrentAppInfo (emuptr appInfoP, EmuAppInfo &newAppInfo
 	{
 		if (newAppInfo.fStackP)
 		{
-			UInt32	stackSize = ::MemPtrSize ((MemPtr) newAppInfo.fStackP);
+			UInt32	stackSize = ::MemPtrSize ((MemPtr)(uintptr_t) newAppInfo.fStackP);
 			if (stackSize)
 			{
 				newAppInfo.fStackEndP = newAppInfo.fStackP + stackSize;
@@ -838,7 +837,7 @@ Err EmPatchState::CollectCurrentAppInfo (emuptr appInfoP, EmuAppInfo &newAppInfo
 	}
 	else
 	{
-		newAppInfo.fStackEndP = EmMemGet32 (appInfoP + offsetof (SysAppInfoType, stackEndP));
+		newAppInfo.fStackEndP = EmMemGet32 (appInfoP + 44 /* m68k offsetof(SysAppInfoType, stackEndP) */);
 	}
 
 	newAppInfo.fStackSize = newAppInfo.fStackEndP - newAppInfo.fStackP;
@@ -879,7 +878,7 @@ Err EmPatchState::CollectCurrentAppInfo (emuptr appInfoP, EmuAppInfo &newAppInfo
 		strH = ::DmGet1Resource (ainRsc, ainID);
 		if (strH)
 		{
-			emuptr strP = (emuptr) ::MemHandleLock (strH);
+			emuptr strP = (emuptr)(uintptr_t) ::MemHandleLock (strH);
 			EmMem_strcpy (appName, strP);
 			::MemHandleUnlock (strH);
 			::DmReleaseResource (strH);
@@ -892,7 +891,7 @@ Err EmPatchState::CollectCurrentAppInfo (emuptr appInfoP, EmuAppInfo &newAppInfo
 			strH = ::DmGet1Resource (verRsc, appVersionAlternateID);
 		if (strH)
 		{
-			emuptr strP = (emuptr) ::MemHandleLock (strH);
+			emuptr strP = (emuptr)(uintptr_t) ::MemHandleLock (strH);
 			EmMem_strcpy (appVersion, strP);
 			::MemHandleUnlock (strH);
 			::DmReleaseResource (strH);
@@ -983,7 +982,7 @@ EmuAppInfo EmPatchState::GetRootAppInfo (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ operator >> (EmStream&, EmStackFrame&)
+//		ï¿½ operator >> (EmStream&, EmStackFrame&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator >> (EmStream& inStream, EmStackFrame& outInfo)
@@ -996,7 +995,7 @@ EmStream& operator >> (EmStream& inStream, EmStackFrame& outInfo)
 
 
 // ---------------------------------------------------------------------------
-//		¥ operator << (EmStream&, const EmStackFrame&)
+//		ï¿½ operator << (EmStream&, const EmStackFrame&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator << (EmStream& inStream, const EmStackFrame& inInfo)
@@ -1009,7 +1008,7 @@ EmStream& operator << (EmStream& inStream, const EmStackFrame& inInfo)
 
 
 // ---------------------------------------------------------------------------
-//		¥ operator >> (EmStream&, EmTrackedChunk&)
+//		ï¿½ operator >> (EmStream&, EmTrackedChunk&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator >> (EmStream& inStream, EmTrackedChunk& outInfo)
@@ -1023,7 +1022,7 @@ EmStream& operator >> (EmStream& inStream, EmTrackedChunk& outInfo)
 
 
 // ---------------------------------------------------------------------------
-//		¥ operator << (EmStream&, const EmTrackedChunk&)
+//		ï¿½ operator << (EmStream&, const EmTrackedChunk&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator << (EmStream& inStream, const EmTrackedChunk& inInfo)

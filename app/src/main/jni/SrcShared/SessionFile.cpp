@@ -22,6 +22,7 @@
 #include "Miscellaneous.h"		// StMemory, RunLengthEncode, GzipEncode, etc.
 #include "UAE.h"				// regstruct
 
+using namespace std;
 
 /***********************************************************************
  *
@@ -324,6 +325,27 @@ Bool SessionFile::ReadHwrDBallVZType (HwrM68VZ328Type& hwRegs)
 
 
 
+// Chunks of the 68SZ328: the register block and the embedded SRAM. Return false if the
+// chunk doesn't exist.
+// 68SZ328 的區塊：暫存器區與內建 SRAM。區塊不存在時回傳 false。
+Bool SessionFile::ReadHwrDBallSZType (HwrM68SZ328Type& hwRegs)
+{
+	return this->ReadChunk (kDBSZRegs, &hwRegs, kGzipCompression);
+}
+
+
+Bool SessionFile::ReadESRAMImage (void* image)
+{
+	return this->ReadChunk (kESRAMImage, image, kGzipCompression);
+}
+
+
+Bool SessionFile::ReadHostFiles (Chunk& chunk)
+{
+	return this->ReadChunk (kHostFiles, chunk, kNoCompression);
+}
+
+
 /***********************************************************************
  *
  * FUNCTION:	SessionFile::ReadDBallRegs
@@ -529,9 +551,9 @@ Bool SessionFile::ReadConfiguration (Configuration& cfg)
 }
 
 
-long SessionFile::GetRAMImageSize (void)
+int32 SessionFile::GetRAMImageSize (void)
 {
-	long	numBytes;
+	int32	numBytes;
 
 	Chunk	chunk;
 	if (fFile.ReadChunk (kRAMDataTag, chunk) || fFile.ReadChunk (kRLERAMDataTag, chunk))
@@ -729,6 +751,26 @@ void SessionFile::WriteHwrDBallVZType (const HwrM68VZ328Type& hwRegs)
  *
  ***********************************************************************/
 
+
+
+// The counterparts of ReadHwrDBallSZType and ReadESRAMImage. The data is compressed with gzip.
+// 對應 ReadHwrDBallSZType 與 ReadESRAMImage 的寫入函式，資料以 gzip 壓縮。
+void SessionFile::WriteHwrDBallSZType (const HwrM68SZ328Type& hwRegs)
+{
+	this->WriteChunk (kDBSZRegs, sizeof (hwRegs), &hwRegs, kGzipCompression);
+}
+
+
+void SessionFile::WriteESRAMImage (const void* image, uint32 size)
+{
+	this->WriteChunk (kESRAMImage, size, image, kGzipCompression);
+}
+
+
+void SessionFile::WriteHostFiles (const Chunk& chunk)
+{
+	this->WriteChunk (kHostFiles, chunk, kNoCompression);
+}
 
 
 /***********************************************************************
@@ -950,7 +992,7 @@ Bool SessionFile::ReadChunk (ChunkFile::Tag tag, void* image,
 {
 	// Get the size of the chunk.
 
-	long	chunkSize = fFile.FindChunk (tag);
+	int32	chunkSize = fFile.FindChunk (tag);
 	if (chunkSize == ChunkFile::kChunkNotFound)
 	{
 		return false;
@@ -980,24 +1022,24 @@ Bool SessionFile::ReadChunk (ChunkFile::Tag tag, void* image,
 			// The size of the unpacked image is stored as the first 4 bytes
 			// of the chunk.
 
-			long		unpackedSize = *(long*) packedImage.Get ();
+			int32		unpackedSize = *(int32*) packedImage.Get ();
 			Canonical (unpackedSize);
 
 			// Get pointers to the source (packed) data and
 			// destination (unpacked) data.
 
-			void*	src = packedImage.Get () + sizeof (long);
+			void*	src = packedImage.Get () + sizeof (int32);
 			void*	dest = image;
 
 			// Decompress the data into the dest buffer.
 
 			if (compType == kGzipCompression)
-				::GzipDecode (&src, &dest, chunkSize - sizeof (long), unpackedSize);
+				::GzipDecode (&src, &dest, chunkSize - sizeof (int32), unpackedSize);
 			else
-				::RunLengthDecode (&src, &dest, chunkSize - sizeof (long), unpackedSize);
+				::RunLengthDecode (&src, &dest, chunkSize - sizeof (int32), unpackedSize);
 		}
 	}
-	
+
 	return true;
 }
 
@@ -1007,7 +1049,7 @@ Bool SessionFile::ReadChunk (ChunkFile::Tag tag, Chunk& chunk,
 {
 	// Get the size of the chunk.
 
-	long	chunkSize = fFile.FindChunk (tag);
+	int32	chunkSize = fFile.FindChunk (tag);
 	if (chunkSize == ChunkFile::kChunkNotFound)
 	{
 		return false;
@@ -1038,7 +1080,7 @@ Bool SessionFile::ReadChunk (ChunkFile::Tag tag, Chunk& chunk,
 			// The size of the unpacked image is stored as the first 4 bytes
 			// of the chunk.
 
-			long		unpackedSize = *(long*) packedImage.Get ();
+			int32		unpackedSize = *(int32*) packedImage.Get ();
 			Canonical (unpackedSize);
 
 			chunk.SetLength (unpackedSize);
@@ -1046,15 +1088,15 @@ Bool SessionFile::ReadChunk (ChunkFile::Tag tag, Chunk& chunk,
 			// Get pointers to the source (packed) data and
 			// destination (unpacked) data.
 
-			void*	src = packedImage.Get () + sizeof (long);
+			void*	src = packedImage.Get () + sizeof (int32);
 			void*	dest = chunk.GetPointer ();
 
 			// Decompress the data into the dest buffer.
 
 			if (compType == kGzipCompression)
-				::GzipDecode (&src, &dest, chunkSize - sizeof (long), unpackedSize);
+				::GzipDecode (&src, &dest, chunkSize - sizeof (int32), unpackedSize);
 			else
-				::RunLengthDecode (&src, &dest, chunkSize - sizeof (long), unpackedSize);
+				::RunLengthDecode (&src, &dest, chunkSize - sizeof (int32), unpackedSize);
 		}
 	}
 
@@ -1097,7 +1139,7 @@ void SessionFile::WriteChunk (ChunkFile::Tag tag, uint32 size,
 	{
 		// Get the worst-case size for the compressed data.
 
-		long		worstPackedSize = sizeof (long) +
+		int32		worstPackedSize = sizeof (int32) +
 						((compType == kGzipCompression)
 							? ::GzipWorstSize (size)
 							: ::RunLengthWorstSize (size));
@@ -1110,14 +1152,14 @@ void SessionFile::WriteChunk (ChunkFile::Tag tag, uint32 size,
 		// 4 bytes of the chunk.
 
 		Canonical (size);
-		*(long*) packedImage.Get () = size;
+		*(int32*) packedImage.Get () = size;
 		Canonical (size);
 
 		// Get pointers to the source (unpacked) data and
 		// destination (packed) data.
 
 		void*	src = (void*) image;
-		void*	dest = packedImage.Get () + sizeof (long);
+		void*	dest = packedImage.Get () + sizeof (int32);
 
 		// Compress the data.
 
@@ -1128,7 +1170,7 @@ void SessionFile::WriteChunk (ChunkFile::Tag tag, uint32 size,
 
 		// Calculate the compressed size of the data.
 
-		long	packedSize = (char*) dest - (char*) packedImage;
+		int32	packedSize = (char*) dest - (char*) packedImage;
 
 		// Write the compressed data to the file.
 

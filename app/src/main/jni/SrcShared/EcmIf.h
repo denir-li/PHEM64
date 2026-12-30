@@ -175,8 +175,8 @@ enum EcmErr
 //			to be done once.
 // ===========================================================================
 
-typedef string	EcmIfName;
-typedef string	EcmCompName;
+typedef std::string	EcmIfName;
+typedef std::string	EcmCompName;
 
 
 // ===========================================================================

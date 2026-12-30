@@ -19,11 +19,12 @@
 #include "EmPixMap.h"			// EmPixMap::GetLCDScanlines
 #include "SessionFile.h"		// WriteSED1376RegsType
 
+using namespace std;
 
 // Given a register (specified by its field name), return its address
 // in emulated space.
 
-#define addressof(reg)				\
+#define hwr_addressof(reg)				\
 	(this->GetAddressStart () + fRegs.offsetof_##reg ())
 
 
@@ -32,7 +33,7 @@
 #define INSTALL_HANDLER(read, write, reg)			\
 	this->SetHandler (	(ReadFunction) &EmRegsSED1376::read,		\
 						(WriteFunction) &EmRegsSED1376::write,		\
-						addressof (reg),			\
+						hwr_addressof (reg),			\
 						fRegs.reg.GetSize ())
 
 // Panel type register [10h]
@@ -82,7 +83,7 @@
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::EmRegsSED1376
+//		ï¿½ EmRegsSED1376::EmRegsSED1376
 // ---------------------------------------------------------------------------
 
 EmRegsSED1376::EmRegsSED1376 (emuptr baseRegsAddr, emuptr baseVideoAddr) :
@@ -94,7 +95,7 @@ EmRegsSED1376::EmRegsSED1376 (emuptr baseRegsAddr, emuptr baseVideoAddr) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::~EmRegsSED1376
+//		ï¿½ EmRegsSED1376::~EmRegsSED1376
 // ---------------------------------------------------------------------------
 
 EmRegsSED1376::~EmRegsSED1376 (void)
@@ -103,7 +104,7 @@ EmRegsSED1376::~EmRegsSED1376 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::Initialize
+//		ï¿½ EmRegsSED1376::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::Initialize (void)
@@ -113,7 +114,7 @@ void EmRegsSED1376::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::Reset
+//		ï¿½ EmRegsSED1376::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::Reset (Bool hardwareReset)
@@ -133,7 +134,7 @@ void EmRegsSED1376::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::Save
+//		ï¿½ EmRegsSED1376::Save
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::Save (SessionFile& f)
@@ -146,7 +147,7 @@ void EmRegsSED1376::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::Load
+//		ï¿½ EmRegsSED1376::Load
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::Load (SessionFile& f)
@@ -170,7 +171,7 @@ void EmRegsSED1376::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::Dispose
+//		ï¿½ EmRegsSED1376::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::Dispose (void)
@@ -180,7 +181,7 @@ void EmRegsSED1376::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::SetSubBankHandlers
+//		ï¿½ EmRegsSED1376::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::SetSubBankHandlers (void)
@@ -260,7 +261,7 @@ void EmRegsSED1376::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::GetRealAddress
+//		ï¿½ EmRegsSED1376::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegsSED1376::GetRealAddress (emuptr address)
@@ -270,7 +271,7 @@ uint8* EmRegsSED1376::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::GetAddressStart
+//		ï¿½ EmRegsSED1376::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegsSED1376::GetAddressStart (void)
@@ -280,7 +281,7 @@ emuptr EmRegsSED1376::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::GetAddressRange
+//		ï¿½ EmRegsSED1376::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsSED1376::GetAddressRange (void)
@@ -290,7 +291,7 @@ uint32 EmRegsSED1376::GetAddressRange (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::GetLCDScreenOn
+//		ï¿½ EmRegsSED1376::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsSED1376::GetLCDScreenOn (void)
@@ -301,7 +302,7 @@ Bool EmRegsSED1376::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::GetLCDBacklightOn
+//		ï¿½ EmRegsSED1376::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsSED1376::GetLCDBacklightOn (void)
@@ -311,7 +312,7 @@ Bool EmRegsSED1376::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::GetLCDHasFrame
+//		ï¿½ EmRegsSED1376::GetLCDHasFrame
 // ---------------------------------------------------------------------------
 
 Bool EmRegsSED1376::GetLCDHasFrame (void)
@@ -321,7 +322,7 @@ Bool EmRegsSED1376::GetLCDHasFrame (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::invalidateWrite
+//		ï¿½ EmRegsSED1376::invalidateWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::invalidateWrite (emuptr address, int size, uint32 value)
@@ -332,7 +333,7 @@ void EmRegsSED1376::invalidateWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::powerSaveConfigurationRead
+//		ï¿½ EmRegsSED1376::powerSaveConfigurationRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsSED1376::powerSaveConfigurationRead (emuptr address, int size)
@@ -349,7 +350,7 @@ uint32 EmRegsSED1376::powerSaveConfigurationRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::lutWriteAddressWrite
+//		ï¿½ EmRegsSED1376::lutWriteAddressWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::lutWriteAddressWrite (emuptr address, int size, uint32 value)
@@ -372,7 +373,7 @@ void EmRegsSED1376::lutWriteAddressWrite (emuptr address, int size, uint32 value
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::lutReadAddressWrite
+//		ï¿½ EmRegsSED1376::lutReadAddressWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::lutReadAddressWrite (emuptr address, int size, uint32 value)
@@ -391,7 +392,7 @@ void EmRegsSED1376::lutReadAddressWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376::PrvGetPalette
+//		ï¿½ EmRegsSED1376::PrvGetPalette
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376::PrvGetPalette (RGBList& thePalette)
@@ -422,7 +423,7 @@ void EmRegsSED1376::PrvGetPalette (RGBList& thePalette)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376VisorPrism::EmRegsSED1376VisorPrism
+//		ï¿½ EmRegsSED1376VisorPrism::EmRegsSED1376VisorPrism
 // ---------------------------------------------------------------------------
 
 EmRegsSED1376VisorPrism::EmRegsSED1376VisorPrism (emuptr baseRegsAddr,
@@ -433,7 +434,7 @@ EmRegsSED1376VisorPrism::EmRegsSED1376VisorPrism (emuptr baseRegsAddr,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376VisorPrism::~EmRegsSED1376VisorPrism
+//		ï¿½ EmRegsSED1376VisorPrism::~EmRegsSED1376VisorPrism
 // ---------------------------------------------------------------------------
 
 EmRegsSED1376VisorPrism::~EmRegsSED1376VisorPrism (void)
@@ -442,7 +443,7 @@ EmRegsSED1376VisorPrism::~EmRegsSED1376VisorPrism (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376VisorPrism::SetSubBankHandlers
+//		ï¿½ EmRegsSED1376VisorPrism::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376VisorPrism::SetSubBankHandlers (void)
@@ -457,7 +458,7 @@ void EmRegsSED1376VisorPrism::SetSubBankHandlers (void)
 #define INSTALL_HANDLER(read, write, reg)			\
 	this->SetHandler (	(ReadFunction) &EmRegsSED1376VisorPrism::read,		\
 						(WriteFunction) &EmRegsSED1376VisorPrism::write,		\
-						addressof (reg),			\
+						hwr_addressof (reg),			\
 						fRegs.reg.GetSize ())
 
 	INSTALL_HANDLER (StdReadBE,			reservedWrite,			reserved);
@@ -465,7 +466,7 @@ void EmRegsSED1376VisorPrism::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376VisorPrism::GetLCDBeginEnd
+//		ï¿½ EmRegsSED1376VisorPrism::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376VisorPrism::GetLCDBeginEnd (emuptr& begin, emuptr& end)
@@ -486,7 +487,7 @@ void EmRegsSED1376VisorPrism::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376VisorPrism::GetLCDScanlines
+//		ï¿½ EmRegsSED1376VisorPrism::GetLCDScanlines
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376VisorPrism::GetLCDScanlines (EmScreenUpdateInfo& info)
@@ -529,8 +530,8 @@ void EmRegsSED1376VisorPrism::GetLCDScanlines (EmScreenUpdateInfo& info)
 		info.fFirstLine		= (info.fScreenLow - baseAddr) / rowBytes;
 		info.fLastLine		= (info.fScreenHigh - baseAddr - 1) / rowBytes + 1;
 
-		long	firstLineOffset	= info.fFirstLine * rowBytes;
-		long	lastLineOffset	= info.fLastLine * rowBytes;
+		int32	firstLineOffset	= info.fFirstLine * rowBytes;
+		int32	lastLineOffset	= info.fLastLine * rowBytes;
 
 		EmMem_memcpy (
 			(void*) ((uint8*) info.fImage.GetBits () + firstLineOffset),
@@ -616,7 +617,7 @@ void EmRegsSED1376VisorPrism::GetLCDScanlines (EmScreenUpdateInfo& info)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376VisorPrism::PrvGetLCDDepth
+//		ï¿½ EmRegsSED1376VisorPrism::PrvGetLCDDepth
 // ---------------------------------------------------------------------------
 
 int32 EmRegsSED1376VisorPrism::PrvGetLCDDepth (void)
@@ -640,7 +641,7 @@ int32 EmRegsSED1376VisorPrism::PrvGetLCDDepth (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376VisorPrism::reservedWrite
+//		ï¿½ EmRegsSED1376VisorPrism::reservedWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376VisorPrism::reservedWrite (emuptr address, int size, uint32 value)
@@ -654,7 +655,7 @@ void EmRegsSED1376VisorPrism::reservedWrite (emuptr address, int size, uint32 va
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376PalmGeneric::EmRegsSED1376PalmGeneric
+//		ï¿½ EmRegsSED1376PalmGeneric::EmRegsSED1376PalmGeneric
 // ---------------------------------------------------------------------------
 
 EmRegsSED1376PalmGeneric::EmRegsSED1376PalmGeneric (emuptr baseRegsAddr,
@@ -665,7 +666,7 @@ EmRegsSED1376PalmGeneric::EmRegsSED1376PalmGeneric (emuptr baseRegsAddr,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376PalmGeneric::~EmRegsSED1376PalmGeneric
+//		ï¿½ EmRegsSED1376PalmGeneric::~EmRegsSED1376PalmGeneric
 // ---------------------------------------------------------------------------
 
 EmRegsSED1376PalmGeneric::~EmRegsSED1376PalmGeneric (void)
@@ -674,7 +675,7 @@ EmRegsSED1376PalmGeneric::~EmRegsSED1376PalmGeneric (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376PalmGeneric::GetLCDBeginEnd
+//		ï¿½ EmRegsSED1376PalmGeneric::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376PalmGeneric::GetLCDBeginEnd (emuptr& begin, emuptr& end)
@@ -712,7 +713,7 @@ void EmRegsSED1376PalmGeneric::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1376PalmGeneric::GetLCDScanlines
+//		ï¿½ EmRegsSED1376PalmGeneric::GetLCDScanlines
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1376PalmGeneric::GetLCDScanlines (EmScreenUpdateInfo& info)
@@ -769,8 +770,8 @@ void EmRegsSED1376PalmGeneric::GetLCDScanlines (EmScreenUpdateInfo& info)
 		info.fFirstLine		= (info.fScreenLow - baseAddr) / rowBytes;
 		info.fLastLine		= (info.fScreenHigh - baseAddr - 1) / rowBytes + 1;
 
-		long	firstLineOffset	= info.fFirstLine * rowBytes;
-		long	lastLineOffset	= info.fLastLine * rowBytes;
+		int32	firstLineOffset	= info.fFirstLine * rowBytes;
+		int32	lastLineOffset	= info.fLastLine * rowBytes;
 
 		EmMem_memcpy (
 			(void*) ((uint8*) info.fImage.GetBits () + firstLineOffset),

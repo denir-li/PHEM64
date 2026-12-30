@@ -25,6 +25,8 @@
 #undef NON_PORTABLE
 #include "PalmPackPop.h"
 
+using namespace std;
+
 // As near as I can tell, PalmVIIx uses the same hardware defs as
 // a Sumo, but with this one bit difference.  Actually, there are
 // other Port F and G differences, but they aren't (currently)
@@ -49,7 +51,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::EmRegsEZPalmVIIx
+//		ï¿½ EmRegsEZPalmVIIx::EmRegsEZPalmVIIx
 // ---------------------------------------------------------------------------
 
 EmRegsEZPalmVIIx::EmRegsEZPalmVIIx (void) :
@@ -60,7 +62,7 @@ EmRegsEZPalmVIIx::EmRegsEZPalmVIIx (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::~EmRegsEZPalmVIIx
+//		ï¿½ EmRegsEZPalmVIIx::~EmRegsEZPalmVIIx
 // ---------------------------------------------------------------------------
 
 EmRegsEZPalmVIIx::~EmRegsEZPalmVIIx (void)
@@ -70,7 +72,7 @@ EmRegsEZPalmVIIx::~EmRegsEZPalmVIIx (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::GetLCDScreenOn
+//		ï¿½ EmRegsEZPalmVIIx::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmVIIx::GetLCDScreenOn (void)
@@ -80,7 +82,7 @@ Bool EmRegsEZPalmVIIx::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::GetLCDBacklightOn
+//		ï¿½ EmRegsEZPalmVIIx::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmVIIx::GetLCDBacklightOn (void)
@@ -90,7 +92,7 @@ Bool EmRegsEZPalmVIIx::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::GetLineDriverState
+//		ï¿½ EmRegsEZPalmVIIx::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -109,7 +111,7 @@ Bool EmRegsEZPalmVIIx::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::GetPortInputValue
+//		ï¿½ EmRegsEZPalmVIIx::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -133,7 +135,7 @@ uint8 EmRegsEZPalmVIIx::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::GetPortInternalValue
+//		ï¿½ EmRegsEZPalmVIIx::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -155,7 +157,7 @@ uint8 EmRegsEZPalmVIIx::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::GetKeyInfo
+//		ï¿½ EmRegsEZPalmVIIx::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsEZPalmVIIx::GetKeyInfo (int* numRows, int* numCols,
@@ -178,7 +180,7 @@ void EmRegsEZPalmVIIx::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVIIx::GetSPISlave
+//		ï¿½ EmRegsEZPalmVIIx::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsEZPalmVIIx::GetSPISlave (void)

@@ -19,9 +19,13 @@
 #include "EmThreadSafeQueue.h"	// EmThreadSafeQueue
 #include "Skins.h"				// SkinElementType
 
+#include <atomic>				// std::atomic
+
 #if HAS_OMNI_THREAD
 #include "omnithread.h" 		// omni_thread, omni_mutex, omni_condition
 #endif
+
+class EmAction;					// forward-declared; pointer used for identity only
 
 /*
 **	EmSession is the class used to manage an emulation session.  Its
@@ -157,31 +161,6 @@ enum EmStopMethod
 
 
 // ---------------------------------------------------------------------------
-#pragma mark EmButtonEvent
-// ---------------------------------------------------------------------------
-
-/*
-**	Struct containing all data for a button event (that is, when the user
-**	clicks the mouse on a hard button, or presses an FKEY bound to one of
-**	the hard buttons).
-*/
-
-struct EmButtonEvent
-{
-	EmButtonEvent (SkinElementType button, Bool isDown) :
-		fButton (button),
-		fButtonIsDown (isDown)
-	{
-	}
-
-	SkinElementType	fButton;
-	Bool			fButtonIsDown;
-};
-
-typedef EmThreadSafeQueue<EmButtonEvent>	EmButtonQueue;
-
-
-// ---------------------------------------------------------------------------
 #pragma mark EmKeyEvent
 // ---------------------------------------------------------------------------
 
@@ -272,7 +251,7 @@ struct InstructionBreakFuncs
 	InstructionBreakReacher		fReacher;
 };
 
-typedef vector<InstructionBreakFuncs>	InstructionBreakFuncList;
+typedef std::vector<InstructionBreakFuncs>	InstructionBreakFuncList;
 
 
 typedef void	(*DataBreakInstaller)	(void);
@@ -286,7 +265,7 @@ struct DataBreakFuncs
 	DataBreakReacher			fReacher;
 };
 
-typedef vector<DataBreakFuncs>	DataBreakFuncList;
+typedef std::vector<DataBreakFuncs>	DataBreakFuncList;
 
 
 // ---------------------------------------------------------------------------
@@ -298,10 +277,22 @@ class EmDeferredErr;
 class SessionFile;
 struct Configuration;
 
-typedef vector<EmDeferredErr*>	EmDeferredErrList;
+typedef std::vector<EmDeferredErr*>	EmDeferredErrList;
 
 class EmSession;
 extern EmSession*	gSession;
+
+// Result of posting host input toward the guest.  Anything but kInputPosted
+// means the event was NOT queued — callers that promised honesty (ReControl)
+// must surface it (recovery-plan task 2.4).
+enum EmPostInputResult
+{
+	kInputPosted,
+	kInputDroppedGremlins,
+	kInputDroppedReplay,
+	kInputDroppedMinimize,
+	kInputDroppedDuplicate		// pen-down identical to the previous one
+};
 
 class EmSession
 {
@@ -364,13 +355,20 @@ class EmSession
 		// normally called directly by clients.  Instead, clients should use
 		// a stack-based EmSessionStopper object.
 
-		Bool					SuspendThread		(EmStopMethod how);
+		Bool					SuspendThread		(EmStopMethod how, int timeoutMs = 0);
 		void					ResumeThread		(void);
 
 #if HAS_OMNI_THREAD
 		// Pause the thread by the given number of milliseconds.
 
 		void					Sleep				(unsigned long msecs);
+
+		// Sleep for up to the given number of microseconds, but wake
+		// immediately if SuspendThread broadcasts fSleepCondition.
+		// Used by ExecuteStoppedLoop so that kStopNow can interrupt
+		// the wait without blocking the caller for the full duration.
+
+		void					SleepInterruptible	(unsigned long usecs);
 
 		// Return whether or not the calling function is executing in the context of
 		// the CPU thread or not.  If not, it's most likely executing in the UI
@@ -446,13 +444,12 @@ class EmSession
 													 const void* parameters);
 
 #if HAS_OMNI_THREAD
-		// Called by the UI thread when the dialog has been dismissed, or
-		// if a thread blocked on the UI needs to be stopped.  In the
-		// former case, dialogResult should be set to the button that
-		// dismissed the dialog.  In the latter case, dialogResult should
-		// be set to -1.
-
-		void					UnblockDialog		(void);
+		// Dialog-action lifetime handshake (see BlockOnDialog).  Called by
+		// EmActionDialog::Do on the UI thread.  BeginDialogAction returns
+		// false if the request was cancelled (the CPU stack the action's
+		// parameters point into is gone) -- the action must then do nothing.
+		Bool					BeginDialogAction	(EmAction* self);
+		void					EndDialogAction		(void);
 #endif
 
 		// Methods for interacting with the UI:
@@ -476,22 +473,56 @@ class EmSession
 		// These methods are protected by their own mutex, and can be called
 		// by any thread.
 
-		void					PostButtonEvent		(const EmButtonEvent&, Bool postNow = false);
-		Bool					HasButtonEvent		(void);
-		EmButtonEvent			PeekButtonEvent		(void);
-		EmButtonEvent			GetButtonEvent		(void);
+		// State-based button input (replaces event queue).
+		// UI thread writes, CPU thread reads in CycleSlowly.
+		struct ButtonChanges {
+			uint32 pressed;		// bits that transitioned 0 → 1
+			uint32 released;	// bits that transitioned 1 → 0
+		};
 
-		void					PostKeyEvent		(const EmKeyEvent&);
+		Bool					SetButtonDown		(SkinElementType);
+		void					SetButtonUp			(SkinElementType);
+		Bool					SetButtonTap		(SkinElementType);
+		ButtonChanges			PollButtonChanges	(void);
+		Bool					HasButtonActivity	(void);
+		void					ClearButtonState	(void);
+
+		EmPostInputResult		PostKeyEvent		(const EmKeyEvent&);
 		Bool					HasKeyEvent			(void);
+
+		// Keys of devices with a built-in keyboard, as codes of its matrix: row << 4 | column.
+		// 內建鍵盤機種的按鍵，以矩陣碼表示：列 << 4 | 行。
+		enum { kMatrixKeyUp = 0x100 };
+		void					PostMatrixKey		(int code, Bool down);
+		Bool					HasMatrixKey		(void);
+		uint16					GetMatrixKey		(void);
 		EmKeyEvent				PeekKeyEvent		(void);
 		EmKeyEvent				GetKeyEvent			(void);
 
-		void					PostPenEvent		(const EmPenEvent&);
+		EmPostInputResult		PostPenEvent		(const EmPenEvent&);
 		Bool					HasPenEvent			(void);
 		EmPenEvent				PeekPenEvent		(void);
 		EmPenEvent				GetPenEvent			(void);
 
+		// Phase 2 delivery accounting (handoff §10 Q-SYNC).  "Delivered" =
+		// PuppetString handed the event to the Palm OS event queue
+		// (StubAppEnqueueKey/Pt returned) — the same guarantee real hardware
+		// gives.  Per-queue counters: keys and pens are separate FIFOs in
+		// PuppetString, and a shared counter could be satisfied by the other
+		// queue's traffic.
+		void					NotifyKeyEventDelivered	(void);	// CPU thread
+		void					NotifyPenEventDelivered	(void);	// CPU thread
+		uint64					KeyEventsPosted		(void);
+		uint64					PenEventsPosted		(void);
+		Bool					WaitForKeyDelivery	(uint64 targetSeq, int timeoutMs);
+		Bool					WaitForPenDelivery	(uint64 targetSeq, int timeoutMs);
+
 		void					ReleaseBootKeys		(void);
+
+		// Called by devices that change their clock rate while running.
+		// Makes the speed limiter pick up the new rate.
+		// 供執行期間會變更時脈的裝置呼叫，讓速度限制器改用新的時脈。
+		void					ClockChanged		(void) { fEffectiveClockFreq = 0; }
 
 		// Method for getting information on the device we're emulating.
 		// Callable at any time from any thread.
@@ -534,6 +565,7 @@ class EmSession
 		// cycle.  Called inside the CPU thread.
 
 		void					ScheduleReset							(EmResetType);
+		void					ForceReset								(EmResetType);
 		void					ScheduleResetBanks						(void);
 		void					ScheduleAutoSaveState					(void);
 		void					ScheduleSaveRootState					(void);
@@ -545,6 +577,13 @@ class EmSession
 		void					ScheduleDeferredError					(EmDeferredErr*);
 
 		void					ClearDeferredErrors						(void);
+
+		// True while the deferred-error queue is being iterated (a deferred-
+		// error dialog is up and the CPU thread is parked in it).  Used to
+		// avoid re-entrant ScheduleDeferredError, which would push onto the
+		// list mid-walk.
+
+		static Bool				AreDeferredErrorsBeingHandled			(void);
 
 		// Provide routines that get called when it's appropriate to install an
 		// instruction break, when it's appropriate to remove an instruction break,
@@ -573,7 +612,6 @@ class EmSession
 		void					InstallDataBreaks			(void);
 		void					RemoveDataBreaks			(void);
 		void					HandleDataBreak				(emuptr, int size, Bool forRead);
-                int  fstop_count; //AndroidTODO: remove
 
 	private:
 		// Initialize the state of the session and all of it's sub-systems based
@@ -592,7 +630,7 @@ class EmSession
 		// omni_thread overrides
 		// -----------------------------------------------------------------------------
 
-		static void				RunStatic			(void* arg);
+		static void*			RunStatic			(void* arg);
 		void					Run					(void);
 #endif
 
@@ -620,6 +658,17 @@ class EmSession
 
 		omni_mutex				fSleepLock;
 		omni_condition			fSleepCondition;
+
+		// Delivery accounting (Phase 2 honest ACK).  Dedicated lock — do NOT
+		// fold into fSharedLock (lock-ordering risk vs. the suspend machinery).
+		// "Delivered" = PuppetString handed the event to the Palm OS event
+		// queue.  Keys and pens are separate FIFOs → separate counters.
+		omni_mutex				fDeliveryLock;
+		omni_condition			fDeliveryCondition;
+		uint64					fKeyPostedSeq{0};
+		uint64					fKeyDeliveredSeq{0};
+		uint64					fPenPostedSeq{0};
+		uint64					fPenDeliveredSeq{0};
 #endif
 
 		// ----------------------------------------------------------------------
@@ -634,6 +683,18 @@ class EmSession
 		// regs.spcflags in order for it to get noticed.
 
 		Bool					fStop;
+
+		enum EmDialogActionState
+		{
+			kDlgActionNone,			// no dialog action outstanding
+			kDlgActionQueued,		// posted, not yet picked up by the UI thread
+			kDlgActionRunning,		// UI thread is inside RunDialog
+			kDlgActionDone,			// UI thread finished; result written
+			kDlgActionCancelled		// CPU thread gave up while still queued
+		};
+
+		EmDialogActionState		fDialogActionState;	// guarded by fSharedLock
+		EmAction*				fDialogAction;		// identity only -- never dereferenced
 #endif
 
 		// Set to non-zero if the thread should pause.  If set by an external
@@ -682,12 +743,26 @@ class EmSession
 		EmResetType				fResetType;
 
 	private:
-		EmButtonQueue			fButtonQueue;
+		std::atomic<uint32>		fButtonState{0};		// pressed buttons (UI writes)
+		std::atomic<uint32>		fButtonTaps{0};			// tap requests (auto-release)
+		std::atomic<uint32>		fButtonReleaseRequests{0}; // pending releases (UI writes)
+		uint32					fButtonPrevState = 0;	// CPU-thread only
+		uint32					fButtonAutoRelease = 0;	// CPU-thread only
+		uint32					fButtonCooldown = 0;	// CPU-thread only
+
 		EmKeyQueue				fKeyQueue;
+		EmThreadSafeQueue<uint16>	fMatrixQueue;
 		EmPenQueue				fPenQueue;
+		omni_mutex				fPenEventLock;	// guards fLastPenEvent across writer threads
 
 		EmPenEvent				fLastPenEvent;
 		uint32					fBootKeys;
+
+	public:
+		std::atomic<int>			fEmulationSpeed{1};		// percent: 100=1x, 200=2x, 400=4x, 0=max
+																	// (ctor loads kPrefKeyEmulationSpeed, migrating the
+																	//  legacy 1/2/4/8 multiplier encoding to percent)
+		std::atomic<int32>			fEffectiveClockFreq{0};	// 0 = lazy-init on first throttle call
 
 	private:
 		InstructionBreakFuncList	fInstructionBreakFuncs;
@@ -706,7 +781,7 @@ class EmSession
 class EmSessionStopper
 {
 	public:
-								EmSessionStopper	(EmSession*, EmStopMethod how);
+								EmSessionStopper	(EmSession*, EmStopMethod how, int timeoutMs = 0);
 								~EmSessionStopper 	(void);
 
 		Bool					Stopped				(void);
@@ -715,6 +790,7 @@ class EmSessionStopper
 	private:
 		EmSession*				fSession;
 		int						fHow;
+		int						fTimeoutMs;
 		Bool					fStopped;
 };
 

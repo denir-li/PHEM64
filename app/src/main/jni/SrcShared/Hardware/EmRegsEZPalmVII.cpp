@@ -21,9 +21,10 @@
 #undef NON_PORTABLE
 #include "PalmPackPop.h"
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmVII::GetLineDriverState
+//		ï¿½ EmRegsEZPalmVII::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.

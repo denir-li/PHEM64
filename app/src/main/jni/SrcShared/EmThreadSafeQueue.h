@@ -40,7 +40,7 @@ class EmThreadSafeQueue
 #if HAS_OMNI_THREAD
 		omni_condition			fAvailable;
 #endif
-		deque<T>				fContainer;
+		std::deque<T>			fContainer;
 		int						fMaxSize;
 };
 

@@ -158,9 +158,9 @@ struct EmEventInfo
 {
 	EmRecordedEvent			event;
 
-	string					newFormText;
+	std::string					newFormText;
 	StringList				stackCrawl;
-	string					text;
+	std::string					text;
 	FormObjectKind			objKind;
 	UInt16					objID;
 	Int16					rank;
@@ -174,7 +174,7 @@ struct EmEventInfo
 	UInt16					modifiers;
 };
 
-typedef vector<EmEventInfo>	EmEventInfoList;
+typedef std::vector<EmEventInfo>	EmEventInfoList;
 
 class EmEventOutput
 {
@@ -197,7 +197,7 @@ class EmEventOutput
 		// Called by Errors::HandleDialog to report that an error occurred
 		// and report the text.
 
-		static void				ErrorOccurred			(const string&);
+		static void				ErrorOccurred			(const std::string&);
 
 	private:
 		static void				GetAwaitedEventInfo		(void);
@@ -210,20 +210,20 @@ class EmEventOutput
 		// Called by Minimization when minimization is done and the accumulated
 		// information needs to be written out.
 
-		static void				OutputEvents			(strstream&);
+		static void				OutputEvents			(std::strstream&);
 
 		// Utility routine to list a stack crawl.  Exported here so that we
 		// can share it with EmMinimize, which uses it when reporting that
 		// it failed to produce an error on the last run.
 
-		static void				OutputStack				(strstream&, const StringList&);
+		static void				OutputStack				(std::strstream&, const StringList&);
 
 	private:
-		static void				OutputStartStep			(strstream&);
-		static void				OutputKeyEventStep		(EmEventInfoList::iterator&, strstream&);
-		static void				OutputPenEventStep		(const EmEventInfo&, strstream&);
-		static void				OutputAppSwitchEventStep(const EmEventInfo&, strstream&);
-		static void				OutputErrorEvent		(const EmEventInfo&, strstream&);
+		static void				OutputStartStep			(std::strstream&);
+		static void				OutputKeyEventStep		(EmEventInfoList::iterator&, std::strstream&);
+		static void				OutputPenEventStep		(const EmEventInfo&, std::strstream&);
+		static void				OutputAppSwitchEventStep(const EmEventInfo&, std::strstream&);
+		static void				OutputErrorEvent		(const EmEventInfo&, std::strstream&);
 
 	// Globals:
 

@@ -37,11 +37,12 @@
 #include "SessionFile.h"		// SessionFile
 #include "UAE.h"				// gRegs, m68k_dreg, etc.
 
+using namespace std;
 
 #pragma mark -
 
 // ===========================================================================
-//		� EmPatchMgr
+//		� EmPatchMgr
 // ===========================================================================
 
 // ======================================================================
@@ -164,7 +165,7 @@ void EmPatchMgr::Reset (void)
 
 void EmPatchMgr::Save (SessionFile& f)
 {
-	const long	kCurrentVersion = 5;
+	const int32	kCurrentVersion = 5;
 
 	Chunk			chunk;
 	EmStreamChunk	s (chunk);
@@ -177,7 +178,7 @@ void EmPatchMgr::Save (SessionFile& f)
 //	s << gNetLibPatchModule;
 //	s << gPatchedLibs;
 
-	s << (long) gInstalledTailpatches.size ();
+	s << (int32) gInstalledTailpatches.size ();
 
 	TailPatchIndex::iterator	iter2;
 	for (iter2 = gInstalledTailpatches.begin (); iter2 != gInstalledTailpatches.end (); ++iter2)
@@ -216,7 +217,7 @@ void EmPatchMgr::Load (SessionFile& f)
 	Chunk	chunk;
 	if (f.ReadPatchInfo (chunk))
 	{
-		long			version;
+		int32			version;
 		EmStreamChunk	s (chunk);
 
 		s >> version;
@@ -229,7 +230,7 @@ void EmPatchMgr::Load (SessionFile& f)
 			gInstalledTailpatches.clear ();
 
 
-			long	numTailpatches;
+			int32	numTailpatches;
 			s >> numTailpatches;
 
 			int ii;
@@ -641,7 +642,8 @@ void EmPatchMgr::HandleInstructionBreak (void)
 	// Get the address of the tailpatch to call.  May return NULL if
 	// there is no tailpatch for this memory location.
 
-	TailpatchProc	tp = RecoverFromTailpatch (gCPU->GetPC ());
+	emuptr breakPC = gCPU->GetPC ();
+	TailpatchProc	tp = RecoverFromTailpatch (breakPC);
 
 	// Call the tailpatch handler for the trap that just returned.
 
@@ -1021,6 +1023,13 @@ void EmPatchMgr::PuppetString (CallROMType& callROM, Bool& clearTimeout)
 
 		else if (gSession->HasKeyEvent ())
 		{
+			// These go through the emulated keyboard controller; see EmSPISlaveSTMicro.
+			// 這些按鍵由模擬的鍵盤控制器處理，參見 EmSPISlaveSTMicro。
+
+			if (gSession->GetDevice ().HasDanaKeyboard () &&
+				!gSession->PeekKeyEvent ().fControlDown)
+				return;
+
 			EmKeyEvent	event = gSession->GetKeyEvent ();
 
 			UInt16	modifiers = 0;
@@ -1052,6 +1061,8 @@ void EmPatchMgr::PuppetString (CallROMType& callROM, Bool& clearTimeout)
 				modifiers |= 0;	// no bit defined for this
 
 			::StubAppEnqueueKey (event.fKey, 0, modifiers);
+
+			gSession->NotifyKeyEventDelivered ();
 		}
 
 		// No key events, let's see if there are pen events.
@@ -1067,6 +1078,8 @@ void EmPatchMgr::PuppetString (CallROMType& callROM, Bool& clearTimeout)
 
 			PointType	palmPen = pen;
 			StubAppEnqueuePt (&palmPen);
+
+			gSession->NotifyPenEventDelivered ();
 		}
 
 		// E. None of the above.  Let's see if there's an app
@@ -1078,7 +1091,7 @@ void EmPatchMgr::PuppetString (CallROMType& callROM, Bool& clearTimeout)
 
 			EmPatchState::SetNextAppCardNo (0);
 			EmPatchState::SetNextAppDbID (0);
-			
+
 			clearTimeout = true;
 		}
 	}
@@ -1182,19 +1195,19 @@ Err EmPatchMgr::SwitchToApp (UInt16 cardNo, LocalID dbID)
 
 		// Create the param block
 
-		emuptr cmdPBP = (emuptr) ::MemPtrNew (sizeof (SysAppLaunchCmdOpenDBType));
+		emuptr cmdPBP = (emuptr)(uintptr_t) ::MemPtrNew (sizeof (SysAppLaunchCmdOpenDBType));
 		if (cmdPBP == EmMemNULL)
 			return memErrNotEnoughSpace;
 
 		// Fill it in
 
-		::MemPtrSetOwner ((MemPtr) cmdPBP, 0);
+		::MemPtrSetOwner ((MemPtr)(uintptr_t) cmdPBP, 0);
 		EmMemPut16 (cmdPBP + offsetof (SysAppLaunchCmdOpenDBType, cardNo), cardNo);
 		EmMemPut32 (cmdPBP + offsetof (SysAppLaunchCmdOpenDBType, dbID), dbID);
 
 		// Switch now
 
-		err = ::SysUIAppSwitch (appCardNo, appDbID, sysAppLaunchCmdOpenDB, (MemPtr) cmdPBP);
+		err = ::SysUIAppSwitch (appCardNo, appDbID, sysAppLaunchCmdOpenDB, (MemPtr)(uintptr_t) cmdPBP);
 		if (err)
 			return err;
 	}

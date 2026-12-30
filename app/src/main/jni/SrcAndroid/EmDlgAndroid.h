@@ -63,6 +63,10 @@ class Fl_Push_Button : public Fl_Return_Button
 
 #endif
 
+// State of one button or text of a dialog. The core works on these through EmDlg::SetItemText and
+// so on; PHEM_Do_Common_Dialog and PHEM_Do_Reset_Dialog pass them on to Java.
+// 對話框中單一按鈕或文字的狀態。模擬核心透過 EmDlg::SetItemText 等函式操作，再由
+// PHEM_Do_Common_Dialog 與 PHEM_Do_Reset_Dialog 傳給 Java。
 class PHEM_Widget_Info {
   public:
   EmDlgItemID item_id;
@@ -74,6 +78,8 @@ class PHEM_Widget_Info {
   char *label;
 };
 
+// A dialog and its widgets
+// 對話框與其中的元件
 class PHEM_Dialog {
   public:
   PHEM_Widget_Info widgets[5];

@@ -23,6 +23,8 @@
 #undef NON_PORTABLE
 #include "PalmPackPop.h"
 
+using namespace std;
+
 const int		kNumButtonRows = 3;
 const int		kNumButtonCols = 4;
 
@@ -35,7 +37,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::EmRegsEZPalmIIIc
+//		ï¿½ EmRegsEZPalmIIIc::EmRegsEZPalmIIIc
 // ---------------------------------------------------------------------------
 
 EmRegsEZPalmIIIc::EmRegsEZPalmIIIc (void) :
@@ -46,7 +48,7 @@ EmRegsEZPalmIIIc::EmRegsEZPalmIIIc (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::~EmRegsEZPalmIIIc
+//		ï¿½ EmRegsEZPalmIIIc::~EmRegsEZPalmIIIc
 // ---------------------------------------------------------------------------
 
 EmRegsEZPalmIIIc::~EmRegsEZPalmIIIc (void)
@@ -56,7 +58,7 @@ EmRegsEZPalmIIIc::~EmRegsEZPalmIIIc (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetLCDScreenOn
+//		ï¿½ EmRegsEZPalmIIIc::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmIIIc::GetLCDScreenOn (void)
@@ -68,7 +70,7 @@ Bool EmRegsEZPalmIIIc::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetLCDBacklightOn
+//		ï¿½ EmRegsEZPalmIIIc::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmIIIc::GetLCDBacklightOn (void)
@@ -80,7 +82,7 @@ Bool EmRegsEZPalmIIIc::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetLCDHasFrame
+//		ï¿½ EmRegsEZPalmIIIc::GetLCDHasFrame
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmIIIc::GetLCDHasFrame (void)
@@ -92,7 +94,7 @@ Bool EmRegsEZPalmIIIc::GetLCDHasFrame (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetLCDBeginEnd
+//		ï¿½ EmRegsEZPalmIIIc::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 
 void EmRegsEZPalmIIIc::GetLCDBeginEnd (emuptr& begin, emuptr& end)
@@ -104,7 +106,7 @@ void EmRegsEZPalmIIIc::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetLCDScanlines
+//		ï¿½ EmRegsEZPalmIIIc::GetLCDScanlines
 // ---------------------------------------------------------------------------
 
 void EmRegsEZPalmIIIc::GetLCDScanlines (EmScreenUpdateInfo& info)
@@ -116,7 +118,7 @@ void EmRegsEZPalmIIIc::GetLCDScanlines (EmScreenUpdateInfo& info)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetLineDriverState
+//		ï¿½ EmRegsEZPalmIIIc::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -134,7 +136,7 @@ Bool EmRegsEZPalmIIIc::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetPortInputValue
+//		ï¿½ EmRegsEZPalmIIIc::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -158,7 +160,7 @@ uint8 EmRegsEZPalmIIIc::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetPortInternalValue
+//		ï¿½ EmRegsEZPalmIIIc::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -185,7 +187,7 @@ uint8 EmRegsEZPalmIIIc::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetKeyInfo
+//		ï¿½ EmRegsEZPalmIIIc::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsEZPalmIIIc::GetKeyInfo (int* numRows, int* numCols,
@@ -208,7 +210,7 @@ void EmRegsEZPalmIIIc::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmIIIc::GetSPISlave
+//		ï¿½ EmRegsEZPalmIIIc::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsEZPalmIIIc::GetSPISlave (void)

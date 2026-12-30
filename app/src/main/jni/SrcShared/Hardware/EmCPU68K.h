@@ -177,14 +177,14 @@ typedef Bool (*Hook68KRTS)			(emuptr dest);
 typedef void (*Hook68KNewPC)		(emuptr dest);
 typedef void (*Hook68KNewSP)		(EmStackChangeType);
 
-typedef vector<Hook68KException>	Hook68KExceptionList;
-typedef vector<Hook68KJSR>			Hook68KJSRList;
-typedef vector<Hook68KJSR_Ind>		Hook68KJSR_IndList;
-typedef vector<Hook68KLINK>			Hook68KLINKList;
-typedef vector<Hook68KRTE>			Hook68KRTEList;
-typedef vector<Hook68KRTS>			Hook68KRTSList;
-typedef vector<Hook68KNewPC>		Hook68KNewPCList;
-typedef vector<Hook68KNewSP>		Hook68KNewSPList;
+typedef std::vector<Hook68KException>	Hook68KExceptionList;
+typedef std::vector<Hook68KJSR>			Hook68KJSRList;
+typedef std::vector<Hook68KJSR_Ind>		Hook68KJSR_IndList;
+typedef std::vector<Hook68KLINK>			Hook68KLINKList;
+typedef std::vector<Hook68KRTE>			Hook68KRTEList;
+typedef std::vector<Hook68KRTS>			Hook68KRTSList;
+typedef std::vector<Hook68KNewPC>		Hook68KNewPCList;
+typedef std::vector<Hook68KNewSP>		Hook68KNewSPList;
 
 class EmCPU68K;
 extern EmCPU68K*	gCPU68K;
@@ -309,6 +309,7 @@ class EmCPU68K : public EmCPU
 	private:
 		emuptr					fLastTraceAddress;
 		uint32					fCycleCount;
+		int32					fStoppedCycles;		// Cycles spent in STOP since the last CycleSlowly
 		Hook68KExceptionList	fExceptionHandlers[kException_LastException];
 		Hook68KJSRList			fHookJSR;
 		Hook68KJSR_IndList		fHookJSR_Ind;
@@ -317,6 +318,10 @@ class EmCPU68K : public EmCPU
 		Hook68KRTSList			fHookRTS;
 		Hook68KNewPCList		fHookNewPC;
 		Hook68KNewSPList		fHookNewSP;
+
+		int			fThrottlePrevSpeed = 0;
+		uint32		fThrottleBaseCycles = 0;
+		int64_t		fThrottleBaseTimeUs = 0;
 
 #if REGISTER_HISTORY
 		#define kRegHistorySize	512

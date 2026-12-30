@@ -1,6 +1,6 @@
 /* -*- mode: C++; tab-width: 4 -*- */
 // ===========================================================================
-//	EmStream.h				   �1993-1998 Metrowerks Inc. All rights reserved.
+//	EmStream.h				   �1993-1998 Metrowerks Inc. All rights reserved.
 // ===========================================================================
 //
 //	Abstract class for reading/writing an ordered sequence of bytes
@@ -50,7 +50,7 @@ class EmStream
 												 int32			ioByteCount);
 
 		EmStream&				operator <<		(const char* inString);
-		EmStream&				operator <<		(const string& inString);
+		EmStream&				operator <<		(const std::string& inString);
 		EmStream&				operator <<		(int8 inNum);
 		EmStream&				operator <<		(uint8 inNum);
 		EmStream&				operator <<		(char inChar);
@@ -70,7 +70,7 @@ class EmStream
 												 int32	inByteCount);
 
 		EmStream&				operator >>		(char* outString);
-		EmStream&				operator >>		(string& outString);
+		EmStream&				operator >>		(std::string& outString);
 		EmStream&				operator >>		(int8 &outNum);
 		EmStream&				operator >>		(uint8 &outNum);
 		EmStream&				operator >>		(char &outChar);
@@ -83,14 +83,14 @@ class EmStream
 		EmStream&				operator >>		(bool &outBool);
 
 		template <class T>
-		EmStream&				operator >>		(deque<T>& container)
+		EmStream&				operator >>		(std::deque<T>& container)
 								{
 									Int32	numElements;
 									*this >> numElements;
 
 									container.resize (numElements);
 
-									typename deque<T>::iterator	iter = container.begin ();
+									typename std::deque<T>::iterator	iter = container.begin ();
 									while (iter != container.end ())
 									{
 										*this >> *iter;
@@ -101,14 +101,14 @@ class EmStream
 								}
 
 		template <class T>
-		EmStream&				operator >>		(list<T>& container)
+		EmStream&				operator >>		(std::list<T>& container)
 								{
 									Int32	numElements;
 									*this >> numElements;
 
 									container.resize (numElements);
 
-									typename list<T>::iterator	iter = container.begin ();
+									typename std::list<T>::iterator	iter = container.begin ();
 									while (iter != container.end ())
 									{
 										*this >> *iter;
@@ -119,14 +119,14 @@ class EmStream
 								}
 
 		template <class T>
-		EmStream&				operator >>		(vector<T>& container)
+		EmStream&				operator >>		(std::vector<T>& container)
 								{
 									Int32	numElements;
 									*this >> numElements;
 
 									container.resize (numElements);
 
-									typename vector<T>::iterator	iter = container.begin ();
+									typename std::vector<T>::iterator	iter = container.begin ();
 									while (iter != container.end ())
 									{
 										*this >> *iter;
@@ -137,13 +137,13 @@ class EmStream
 								}
 
 		template <class T>
-		EmStream&				operator <<		(const deque<T>& container)
+		EmStream&				operator <<		(const std::deque<T>& container)
 								{
 									Int32	numElements = container.size ();
 
 									*this << numElements;
 
-									typename deque<T>::const_iterator	iter = container.begin ();
+									typename std::deque<T>::const_iterator	iter = container.begin ();
 									while (iter != container.end ())
 									{
 										*this << *iter;
@@ -154,13 +154,13 @@ class EmStream
 								}
 
 		template <class T>
-		EmStream&				operator <<		(const list<T>& container)
+		EmStream&				operator <<		(const std::list<T>& container)
 								{
 									Int32	numElements = container.size ();
 
 									*this << numElements;
 
-									typename list<T>::const_iterator	iter = container.begin ();
+									typename std::list<T>::const_iterator	iter = container.begin ();
 									while (iter != container.end ())
 									{
 										*this << *iter;
@@ -171,13 +171,13 @@ class EmStream
 								}
 
 		template <class T>
-		EmStream&				operator <<		(const vector<T>& container)
+		EmStream&				operator <<		(const std::vector<T>& container)
 								{
 									Int32	numElements = container.size ();
 
 									*this << numElements;
 
-									typename vector<T>::const_iterator	iter = container.begin ();
+									typename std::vector<T>::const_iterator	iter = container.begin ();
 									while (iter != container.end ())
 									{
 										*this << *iter;
@@ -196,8 +196,8 @@ class EmStream
 		int32					WriteCString	(const char*	inString);
 		int32					ReadCString		(char*			outString);
 
-		int32					WriteString		(const string&	inString);
-		int32					ReadString		(string&		outString);
+		int32					WriteString		(const std::string&	inString);
+		int32					ReadString		(std::string&		outString);
 
 		int						PrintF			(const char* fmt, ...);
 		int						ScanF			(const char* fmt, ...);
@@ -218,7 +218,12 @@ class EmStream
 
 inline EmStream& operator << (EmStream& s, const MemPtr& p)
 {
-	s << (emuptr) p;
+	// 64-BIT FIX: Casting pointer to 32-bit emuptr loses high bits!
+	// This is conceptually broken - MemPtr should be emulated addresses, not host pointers
+	// TODO: Fix serialization logic to properly handle emulated vs. host addresses
+	// 64 位元修正：將指標轉成 32 位元 emuptr 會遺失高位元。這個設計在概念上就有問題：MemPtr 應為模
+	// 擬端位址，而非主機指標。待辦：修正序列化邏輯，正確區分兩者。
+	s << (emuptr) reinterpret_cast<uintptr_t>(p);
 
 	return s;
 }
@@ -228,14 +233,18 @@ inline EmStream& operator >> (EmStream& s, MemPtr& p)
 	emuptr	t;
 	s >> t;
 
-	p = (MemPtr) t;
+	// 64-BIT FIX: This is unsafe on 64-bit! Upper bits are zero.
+	// 在 64 位元主機上並不安全：高位元會全為零。
+	p = reinterpret_cast<MemPtr>(static_cast<uintptr_t>(t));
 
 	return s;
 }
 
 inline EmStream& operator << (EmStream& s, const MemHandle& h)
 {
-	s << (emuptr) h;
+	// 64-BIT FIX: Same issue as MemPtr above
+	// 與上方 MemPtr 相同的問題。
+	s << (emuptr) reinterpret_cast<uintptr_t>(h);
 
 	return s;
 }
@@ -245,7 +254,9 @@ inline EmStream& operator >> (EmStream& s, MemHandle& h)
 	emuptr	t;
 	s >> t;
 
-	h = (MemHandle) t;
+	// 64-BIT FIX: Same issue as MemPtr above
+	// 與上方 MemPtr 相同的問題。
+	h = reinterpret_cast<MemHandle>(static_cast<uintptr_t>(t));
 
 	return s;
 }
@@ -258,7 +269,7 @@ inline EmStream& operator >> (EmStream& s, MemHandle& h)
 	// for now, the definitions are in-line.
 
 template <class T>
-EmStream& EmStream::operator>> (deque<T>& container)
+EmStream& EmStream::operator>> (std::deque<T>& container)
 {
 	Int32	numElements;
 	*this >> numElements;
@@ -277,7 +288,7 @@ EmStream& EmStream::operator>> (deque<T>& container)
 
 
 template <class T>
-EmStream& EmStream::operator<T> >> (list<T>& container)
+EmStream& EmStream::operator<T> >> (std::list<T>& container)
 {
 	Int32	numElements;
 	*this >> numElements;
@@ -296,7 +307,7 @@ EmStream& EmStream::operator<T> >> (list<T>& container)
 
 
 template <class T>
-EmStream& EmStream::operator<T> >> (vector<T>& container)
+EmStream& EmStream::operator<T> >> (std::vector<T>& container)
 {
 	Int32	numElements;
 	*this >> numElements;
@@ -315,13 +326,13 @@ EmStream& EmStream::operator<T> >> (vector<T>& container)
 
 
 template <class T>
-EmStream& EmStream::operator<T> << (const deque<T>& container)
+EmStream& EmStream::operator<T> << (const std::deque<T>& container)
 {
 	Int32	numElements = container.size ();
 
 	*this << numElements;
 
-	const deque<T>::const_iterator	iter = container.begin ();
+	const typename std::deque<T>::const_iterator	iter = container.begin ();
 	while (iter != container.end ())
 	{
 		*this << *iter;
@@ -332,13 +343,13 @@ EmStream& EmStream::operator<T> << (const deque<T>& container)
 
 
 template <class T>
-EmStream& EmStream::operator<T> << (const list<T>& container)
+EmStream& EmStream::operator<T> << (const std::list<T>& container)
 {
 	Int32	numElements = container.size ();
 
 	*this << numElements;
 
-	const list<T>::const_iterator	iter = container.begin ();
+	const typename std::list<T>::const_iterator	iter = container.begin ();
 	while (iter != container.end ())
 	{
 		*this << *iter;
@@ -349,13 +360,13 @@ EmStream& EmStream::operator<T> << (const list<T>& container)
 
 
 template <class T>
-EmStream& EmStream::operator<T> << (const vector<T>& container)
+EmStream& EmStream::operator<T> << (const std::vector<T>& container)
 {
 	Int32	numElements = container.size ();
 
 	*this << numElements;
 
-	const vector<T>::const_iterator	iter = container.begin ();
+	const typename std::vector<T>::const_iterator	iter = container.begin ();
 	while (iter != container.end ())
 	{
 		*this << *iter;

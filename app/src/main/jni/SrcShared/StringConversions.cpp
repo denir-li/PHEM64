@@ -24,6 +24,8 @@
 /* Update for GCC 4 */
 #include <string.h>
 
+using namespace std;
+
 // Handy macro for performing some common unsigned string compares.
 
 #define CHECK_STRING(s1, s2, v) 		\

@@ -18,9 +18,10 @@
 #include "EmBankRegs.h"			// EmBankRegs::DisableSubBank
 #include "EmRegsSED1376.h"		// sed1376RegsAddr
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM505::EmRegsVZPalmM505
+//		ï¿½ EmRegsVZPalmM505::EmRegsVZPalmM505
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmM505::EmRegsVZPalmM505 (void) :
@@ -30,7 +31,7 @@ EmRegsVZPalmM505::EmRegsVZPalmM505 (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM505::~EmRegsVZPalmM505
+//		ï¿½ EmRegsVZPalmM505::~EmRegsVZPalmM505
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmM505::~EmRegsVZPalmM505 (void)
@@ -39,7 +40,7 @@ EmRegsVZPalmM505::~EmRegsVZPalmM505 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM505::SetSubBankHandlers
+//		ï¿½ EmRegsVZPalmM505::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsVZPalmM505::SetSubBankHandlers (void)
@@ -52,12 +53,12 @@ void EmRegsVZPalmM505::SetSubBankHandlers (void)
 
 	this->SetHandler ((ReadFunction) &EmRegsVZPalmM505::StdRead,
 		(WriteFunction) &EmRegsVZPalmM505::portFSelectWrite,
-		addressof (portFSelect), sizeof (f68VZ328Regs.portFSelect));
+		hwr_addressof (portFSelect), sizeof (f68VZ328Regs.portFSelect));
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZ::portFSelectWrite
+//		ï¿½ EmRegsVZ::portFSelectWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsVZPalmM505::portFSelectWrite (emuptr address, int size, uint32 value)
@@ -89,7 +90,7 @@ void EmRegsVZPalmM505::portFSelectWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM505::GetLCDScreenOn
+//		ï¿½ EmRegsVZPalmM505::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM505::GetLCDScreenOn (void)
@@ -101,7 +102,7 @@ Bool EmRegsVZPalmM505::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM505::GetLCDBacklightOn
+//		ï¿½ EmRegsVZPalmM505::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM505::GetLCDBacklightOn (void)
@@ -113,7 +114,7 @@ Bool EmRegsVZPalmM505::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM505::GetLCDHasFrame
+//		ï¿½ EmRegsVZPalmM505::GetLCDHasFrame
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM505::GetLCDHasFrame (void)
@@ -125,7 +126,7 @@ Bool EmRegsVZPalmM505::GetLCDHasFrame (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM505::GetLCDBeginEnd
+//		ï¿½ EmRegsVZPalmM505::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 
 void EmRegsVZPalmM505::GetLCDBeginEnd (emuptr& begin, emuptr& end)
@@ -137,7 +138,7 @@ void EmRegsVZPalmM505::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM505::GetLCDScanlines
+//		ï¿½ EmRegsVZPalmM505::GetLCDScanlines
 // ---------------------------------------------------------------------------
 
 void EmRegsVZPalmM505::GetLCDScanlines (EmScreenUpdateInfo& info)

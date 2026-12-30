@@ -14,8 +14,10 @@
 #include <EmCommon.h>
 #include <EmROMReader.h>
 
+using namespace std;
+
 // ---------------------------------------------------------------------------
-//		¥ ChunkType::ChunkType
+//		ï¿½ ChunkType::ChunkType
 // ---------------------------------------------------------------------------
 
 EmROMReader::ChunkType::ChunkType(void)
@@ -36,7 +38,7 @@ EmROMReader::ChunkType::ChunkType(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ ChunkType::ChunkType
+//		ï¿½ ChunkType::ChunkType
 // ---------------------------------------------------------------------------
 
 EmROMReader::ChunkType::ChunkType(const EmAliasROMHeapChunkHdr2Type<A>& chunk, UInt32 addr)
@@ -71,7 +73,7 @@ EmROMReader::ChunkType::ChunkType(const EmAliasROMHeapChunkHdr2Type<A>& chunk, U
 
 
 // ---------------------------------------------------------------------------
-//		¥ ChunkType::ChunkType
+//		ï¿½ ChunkType::ChunkType
 // ---------------------------------------------------------------------------
 
 EmROMReader::ChunkType::ChunkType(const EmAliasROMHeapChunkHdr1Type<A>& chunk, UInt32 addr)
@@ -108,7 +110,7 @@ EmROMReader::ChunkType::ChunkType(const EmAliasROMHeapChunkHdr1Type<A>& chunk, U
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ DatabaseItemType::DatabaseItemType
+//		ï¿½ DatabaseItemType::DatabaseItemType
 // ---------------------------------------------------------------------------
 
 EmROMReader::DatabaseItemType::DatabaseItemType(void)
@@ -121,7 +123,7 @@ EmROMReader::DatabaseItemType::DatabaseItemType(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ DatabaseItemType::DatabaseItemType
+//		ï¿½ DatabaseItemType::DatabaseItemType
 // ---------------------------------------------------------------------------
 
 EmROMReader::DatabaseItemType::DatabaseItemType(const EmAliasROMDBRecordHeader1Type<A> record, EmROMReader* rom)
@@ -151,7 +153,7 @@ EmROMReader::DatabaseItemType::DatabaseItemType(const EmAliasROMDBRecordHeader1T
 
 
 // ---------------------------------------------------------------------------
-//		¥ DatabaseItemType::DatabaseItemType
+//		ï¿½ DatabaseItemType::DatabaseItemType
 // ---------------------------------------------------------------------------
 
 EmROMReader::DatabaseItemType::DatabaseItemType(const EmAliasROMDBResourceHeader1Type<A> resource, EmROMReader* rom)
@@ -177,7 +179,7 @@ EmROMReader::DatabaseItemType::DatabaseItemType(const EmAliasROMDBResourceHeader
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ DatabaseType::DatabaseType
+//		ï¿½ DatabaseType::DatabaseType
 // ---------------------------------------------------------------------------
 
 EmROMReader::DatabaseType::DatabaseType(void)
@@ -187,7 +189,7 @@ EmROMReader::DatabaseType::DatabaseType(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ DatabaseType::DatabaseType
+//		ï¿½ DatabaseType::DatabaseType
 // ---------------------------------------------------------------------------
 
 EmROMReader::DatabaseType::DatabaseType(ChunkType* hdr, EmROMReader* rom)
@@ -243,7 +245,7 @@ EmROMReader::DatabaseType::DatabaseType(ChunkType* hdr, EmROMReader* rom)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::EmROMReader
+//		ï¿½ EmROMReader::EmROMReader
 // ---------------------------------------------------------------------------
 
 EmROMReader::EmROMReader(ptr_type arenaPtr, size_t arenaSize) :
@@ -272,7 +274,7 @@ EmROMReader::EmROMReader(ptr_type arenaPtr, size_t arenaSize) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::~EmROMReader
+//		ï¿½ EmROMReader::~EmROMReader
 // ---------------------------------------------------------------------------
 
 EmROMReader::~EmROMReader(void)
@@ -281,7 +283,7 @@ EmROMReader::~EmROMReader(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::AcquireCardHeader
+//		ï¿½ EmROMReader::AcquireCardHeader
 // ---------------------------------------------------------------------------
 
 bool EmROMReader::AcquireCardHeader(void)
@@ -356,7 +358,7 @@ bool EmROMReader::AcquireCardHeader(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::GuessCardAddress
+//		ï¿½ EmROMReader::GuessCardAddress
 // ---------------------------------------------------------------------------
 
 UInt32 EmROMReader::GuessCardAddress(void)
@@ -368,7 +370,7 @@ UInt32 EmROMReader::GuessCardAddress(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::SetCardAddress
+//		ï¿½ EmROMReader::SetCardAddress
 // ---------------------------------------------------------------------------
 
 void EmROMReader::SetCardAddress(UInt32 address)
@@ -378,7 +380,7 @@ void EmROMReader::SetCardAddress(UInt32 address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::AcquireROMHeap
+//		ï¿½ EmROMReader::AcquireROMHeap
 // ---------------------------------------------------------------------------
 
 bool EmROMReader::AcquireROMHeap(void)
@@ -622,7 +624,7 @@ fail:
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::AcquireDatabases
+//		ï¿½ EmROMReader::AcquireDatabases
 // ---------------------------------------------------------------------------
 
 bool EmROMReader::AcquireDatabases(void)
@@ -695,7 +697,7 @@ bool EmROMReader::AcquireDatabases(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::AcquireFeatures
+//		ï¿½ EmROMReader::AcquireFeatures
 // ---------------------------------------------------------------------------
 
 bool EmROMReader::AcquireFeatures(void)
@@ -744,7 +746,7 @@ bool EmROMReader::AcquireFeatures(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::AcquireSplashDB
+//		ï¿½ EmROMReader::AcquireSplashDB
 // ---------------------------------------------------------------------------
 
 bool EmROMReader::AcquireSplashDB(void)
@@ -776,7 +778,7 @@ bool EmROMReader::AcquireSplashDB(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::ContainsDB
+//		ï¿½ EmROMReader::ContainsDB
 // ---------------------------------------------------------------------------
 
 bool EmROMReader::ContainsDB(string	dbName)	const
@@ -794,7 +796,7 @@ bool EmROMReader::ContainsDB(string	dbName)	const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::Version
+//		ï¿½ EmROMReader::Version
 // ---------------------------------------------------------------------------
 
 void EmROMReader::Version(	int& major,
@@ -823,7 +825,7 @@ void EmROMReader::Version(	int& major,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::Version
+//		ï¿½ EmROMReader::Version
 // ---------------------------------------------------------------------------
 
 unsigned long EmROMReader::Version(void) const
@@ -836,7 +838,7 @@ unsigned long EmROMReader::Version(void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmROMReader::IsBitmapColor
+//		ï¿½ EmROMReader::IsBitmapColor
 // ---------------------------------------------------------------------------
 
 int EmROMReader::IsBitmapColor (ChunkType& chunk, bool bootScreen)

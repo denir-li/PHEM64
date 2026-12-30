@@ -24,6 +24,8 @@
 #include "Profiling.h"			// ProfileCanStart, etc.
 #include "Strings.r.h"			// kStr_Menu...
 
+using namespace std;
+
 // ---------------------------------------------------------------------------
 
 #pragma mark Forward Declarations
@@ -34,6 +36,7 @@ static void		PrvSetSubMenu		(EmMenuItemList&, EmCommandID, EmMenuItemList&);
 static void		PrvUpdateMruMenus	(const EmFileRefList&, EmCommandID, EmMenuItemList&);
 static void		PrvCollectFiles		(EmFileRefList&, EmFileRefList&);
 static Bool		PrvGetItemStatus	(const EmMenuItem& item);
+static Bool		PrvGetItemChecked	(const EmMenuItem& item);
 static void		PrvPrefsChanged		(PrefKeyType key, void*);
 static EmMenuID	PrvPreferredMenuID	(EmMenuID);
 
@@ -73,7 +76,7 @@ struct EmPrvMenuItem
 
 	Mac OS X reserves certain keyboard combinations as equivalents to menu
 	commands; these shortcuts affect all applications. Even if your application
-	doesnÕt support all the combinations shown in Table 8-3, donÕt use any of
+	doesnï¿½t support all the combinations shown in Table 8-3, donï¿½t use any of
 	them for another function.
 
 		Table 8-3 Reserved and recommended keyboard equivalents
@@ -244,7 +247,19 @@ EmPrvMenuItem	kPrvMenuItems[] =
 	{ kCommandSkins,			kStr_MenuSkins },
 	{ kCommandHostFS,			kStr_MenuHostFS },
 	{ kCommandBreakpoints,		kStr_MenuBreakpoints },
+	{ kCommandEmulationSpeed,	kStr_MenuEmulationSpeed },
 
+	{ kCommandTimerAccurate,	kStr_MenuTimerAccurate },
+	{ kCommandTimerLegacy,		kStr_MenuTimerLegacy },
+
+	{ kCommandSpeedQuarter,		kStr_MenuSpeedQuarter },
+	{ kCommandSpeedHalf,		kStr_MenuSpeedHalf },
+	{ kCommandSpeed1x,			kStr_MenuSpeed1x },
+	{ kCommandSpeed2x,			kStr_MenuSpeed2x },
+	{ kCommandSpeed4x,			kStr_MenuSpeed4x },
+	{ kCommandSpeed8x,			kStr_MenuSpeed8x },
+	{ kCommandSpeedMax,			kStr_MenuSpeedMax },
+	{ kCommandSpeedManual,		kStr_MenuSpeedManual },
 	{ kCommandGremlinsNew,		kStr_MenuGremlinsNew },
 	{ kCommandGremlinsSuspend,	kStr_MenuGremlinsSuspend },
 	{ kCommandGremlinsStep,		kStr_MenuGremlinsStep },
@@ -280,7 +295,7 @@ EmPrvMenuItem	kPrvMenuItems[] =
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ MenuInitialize
+//		ï¿½ MenuInitialize
 // ---------------------------------------------------------------------------
 // Create all of our menu hierarchies.
 
@@ -296,7 +311,7 @@ void MenuInitialize (Bool alternateLayout)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MenuFindMenu
+//		ï¿½ MenuFindMenu
 // ---------------------------------------------------------------------------
 // Find the top-level menu with the given menu ID and return a pointer to it.
 // If the menu ID is unknown, this function returns NULL.
@@ -326,7 +341,7 @@ EmMenu* MenuFindMenu (EmMenuID menuID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MenuFindMenuItemByCommandID
+//		ï¿½ MenuFindMenuItemByCommandID
 // ---------------------------------------------------------------------------
 // Find the menu item in the given menu (or menu hierarchy if recurse is true)
 // that has the given command ID.  If more than one menu item has that ID, the
@@ -362,7 +377,7 @@ EmMenuItem* MenuFindMenuItemByCommandID (EmMenuItemList& menu,
 
 
 // ---------------------------------------------------------------------------
-//		¥ MenuFindMenuContainingCommandID
+//		ï¿½ MenuFindMenuContainingCommandID
 // ---------------------------------------------------------------------------
 // Return the menu containing the menu item that has the given command ID.
 // If no such menu item can be found, return NULL.
@@ -398,7 +413,7 @@ EmMenuItemList* MenuFindMenuContainingCommandID (EmMenuItemList& menu, EmCommand
 
 
 // ---------------------------------------------------------------------------
-//		¥ MenuUpdateMruMenus
+//		ï¿½ MenuUpdateMruMenus
 // ---------------------------------------------------------------------------
 // Update the MRU menu items according to the current preferences.
 
@@ -418,7 +433,7 @@ void MenuUpdateMruMenus (EmMenu& menu)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MenuUpdateMenuItemStatus
+//		ï¿½ MenuUpdateMenuItemStatus
 // ---------------------------------------------------------------------------
 
 void MenuUpdateMenuItemStatus (EmMenuItemList& menu)
@@ -436,6 +451,7 @@ void MenuUpdateMenuItemStatus (EmMenuItemList& menu)
 		else
 		{
 			iter->SetIsActive (::PrvGetItemStatus (*iter));
+			iter->SetIsChecked (::PrvGetItemChecked (*iter));
 		}
 
 		++iter;
@@ -446,7 +462,7 @@ void MenuUpdateMenuItemStatus (EmMenuItemList& menu)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ PrvInitializeMenus
+//		ï¿½ PrvInitializeMenus
 // ---------------------------------------------------------------------------
 // Create all of our menu hierarchies.
 
@@ -586,6 +602,22 @@ void PrvInitializeMenus (Bool alternateLayout)
 	::PrvAddMenuItem (subMenuSettings, kCommandHostFS);
 	::PrvAddMenuItem (subMenuSettings, kCommandBreakpoints);
 
+	// Create the "Emulation Speed" sub-menu.
+
+	EmMenuItemList	subMenuSpeed;
+	::PrvAddMenuItem (subMenuSpeed, kCommandTimerAccurate);
+	::PrvAddMenuItem (subMenuSpeed, kCommandTimerLegacy);
+	::PrvAddMenuItem (subMenuSpeed, __________);
+	::PrvAddMenuItem (subMenuSpeed, kCommandSpeedQuarter);
+	::PrvAddMenuItem (subMenuSpeed, kCommandSpeedHalf);
+	::PrvAddMenuItem (subMenuSpeed, kCommandSpeed1x);
+	::PrvAddMenuItem (subMenuSpeed, kCommandSpeed2x);
+	::PrvAddMenuItem (subMenuSpeed, kCommandSpeed4x);
+	::PrvAddMenuItem (subMenuSpeed, kCommandSpeed8x);
+	::PrvAddMenuItem (subMenuSpeed, kCommandSpeedMax);
+	::PrvAddMenuItem (subMenuSpeed, __________);
+	::PrvAddMenuItem (subMenuSpeed, kCommandSpeedManual);
+
 	// Create the Full menubar.
 
 	::PrvAddMenuItem (gMenuMenubar, kCommandFile);
@@ -615,6 +647,7 @@ void PrvInitializeMenus (Bool alternateLayout)
 	::PrvAddMenuItem (gMenuPopupMenu, kCommandReset);
 	::PrvAddMenuItem (gMenuPopupMenu, kCommandDownloadROM);
 	::PrvAddMenuItem (gMenuPopupMenu, __________);
+	::PrvAddMenuItem (gMenuPopupMenu, kCommandEmulationSpeed);
 	::PrvAddMenuItem (gMenuPopupMenu, kCommandGremlins);
 #if HAS_PROFILING
 	::PrvAddMenuItem (gMenuPopupMenu, kCommandProfile);
@@ -693,6 +726,7 @@ void PrvInitializeMenus (Bool alternateLayout)
 	::PrvSetSubMenu (gMenuPopupMenu, kCommandProfile, subMenuProfile);
 #endif
 	::PrvSetSubMenu (gMenuPopupMenu, kCommandSettings, subMenuSettings);
+	::PrvSetSubMenu (gMenuPopupMenu, kCommandEmulationSpeed, subMenuSpeed);
 
 	::PrvSetSubMenu (gMenuPartiallyBoundPopupMenu, kCommandOpen, subMenuOpen);
 	::PrvSetSubMenu (gMenuPartiallyBoundPopupMenu, kCommandImport, subMenuImport);
@@ -702,7 +736,7 @@ void PrvInitializeMenus (Bool alternateLayout)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAddMenuItem
+//		ï¿½ PrvAddMenuItem
 // ---------------------------------------------------------------------------
 // Look up the template for the given command ID and use it to create a new
 // menu item, adding it to the given menu.
@@ -735,7 +769,7 @@ void PrvAddMenuItem (EmMenuItemList& menu, EmCommandID cmd)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvSetSubMenu
+//		ï¿½ PrvSetSubMenu
 // ---------------------------------------------------------------------------
 // Find the menu item with the given command and set its children.
 
@@ -756,7 +790,7 @@ void PrvSetSubMenu (EmMenuItemList& menu, EmCommandID cmd, EmMenuItemList& subMe
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvUpdateMruMenus
+//		ï¿½ PrvUpdateMruMenus
 // ---------------------------------------------------------------------------
 // Update the MRU menu items according to the current preferences.
 
@@ -816,7 +850,7 @@ void PrvUpdateMruMenus (const EmFileRefList& files,
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvCollectFiles
+//		ï¿½ PrvCollectFiles
 // ---------------------------------------------------------------------------
 // Collect the MRU files from the preferences system.
 
@@ -851,7 +885,7 @@ void PrvCollectFiles (EmFileRefList& session, EmFileRefList& database)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetItemStatus
+//		ï¿½ PrvGetItemStatus
 // ---------------------------------------------------------------------------
 // Return whether the given menu item should be enabled or not.
 
@@ -920,7 +954,19 @@ Bool PrvGetItemStatus (const EmMenuItem& item)
 		case kCommandSkins:				return true;
 		case kCommandHostFS:			return true;
 		case kCommandBreakpoints:		return true;
+		case kCommandEmulationSpeed:	return true;
 
+		case kCommandTimerAccurate:		return true;
+		case kCommandTimerLegacy:		return true;
+
+		case kCommandSpeedQuarter:		return true;
+		case kCommandSpeedHalf:			return true;
+		case kCommandSpeed1x:			return true;
+		case kCommandSpeed2x:			return true;
+		case kCommandSpeed4x:			return true;
+		case kCommandSpeed8x:			return true;
+		case kCommandSpeedMax:			return true;
+		case kCommandSpeedManual:		return true;
 		case kCommandGremlinsNew:		return gSession != NULL && Hordes::CanNew ();
 		case kCommandGremlinsSuspend:	return gSession != NULL && Hordes::CanSuspend ();
 		case kCommandGremlinsStep:		return gSession != NULL && Hordes::CanStep ();
@@ -960,7 +1006,53 @@ Bool PrvGetItemStatus (const EmMenuItem& item)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetItemStatus
+//		PrvGetItemChecked
+// ---------------------------------------------------------------------------
+// Return whether the given menu item should be checked.
+
+Bool PrvGetItemChecked (const EmMenuItem& item)
+{
+	EmCommandID	id = item.GetCommand ();
+
+	// Timer mode radio buttons
+	if (id == kCommandTimerAccurate || id == kCommandTimerLegacy)
+	{
+		Preference<long> prefAccuracy (kPrefKeyTimerAccuracy);
+		long accuracy = *prefAccuracy;
+
+		if (id == kCommandTimerAccurate)	return accuracy != 0;
+		if (id == kCommandTimerLegacy)		return accuracy == 0;
+	}
+
+	if (id < kCommandSpeedQuarter || id > kCommandSpeedMax)
+		return false;
+
+	Preference<long> prefSpeed (kPrefKeyEmulationSpeed);
+	long speed = *prefSpeed;
+
+	switch (id)
+	{
+		case kCommandSpeedQuarter:	return speed == 25;
+		case kCommandSpeedHalf:		return speed == 50;
+		case kCommandSpeed1x:		return speed == 100;
+		case kCommandSpeed2x:		return speed == 200;
+		case kCommandSpeed4x:		return speed == 400;
+		case kCommandSpeed8x:		return speed == 800;
+
+		// Maximum is checked for speed == 0 and for any unrecognized
+		// value (e.g. stale preferences from an earlier encoding).
+		case kCommandSpeedMax:		return speed != 25 && speed != 50
+											&& speed != 100 && speed != 200
+											&& speed != 400 && speed != 800;
+		default: break;
+	}
+
+	return false;
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ PrvPrefsChanged
 // ---------------------------------------------------------------------------
 // Respond to the preference change by invalidating one of our flags.  This
 // flag will be inspected later when getting a menu to display.
@@ -979,7 +1071,7 @@ void PrvPrefsChanged (PrefKeyType key, void*)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvPreferredMenuID
+//		ï¿½ PrvPreferredMenuID
 // ---------------------------------------------------------------------------
 // Translate the given menu ID into the one we really should use.  For the
 // most cases, that merely means returning the given ID.  However, for
@@ -1016,7 +1108,7 @@ EmMenuID PrvPreferredMenuID (EmMenuID id)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::EmMenuItem
+//		ï¿½ EmMenuItem::EmMenuItem
 // ---------------------------------------------------------------------------
 
 EmMenuItem::EmMenuItem (void) :
@@ -1032,7 +1124,7 @@ EmMenuItem::EmMenuItem (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::EmMenuItem
+//		ï¿½ EmMenuItem::EmMenuItem
 // ---------------------------------------------------------------------------
 
 EmMenuItem::EmMenuItem (const EmMenuItem& other) :
@@ -1048,7 +1140,7 @@ EmMenuItem::EmMenuItem (const EmMenuItem& other) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::EmMenuItem
+//		ï¿½ EmMenuItem::EmMenuItem
 // ---------------------------------------------------------------------------
 
 EmMenuItem::EmMenuItem (StrCode str, EmCommandID cmd) :
@@ -1064,7 +1156,7 @@ EmMenuItem::EmMenuItem (StrCode str, EmCommandID cmd) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::EmMenuItem
+//		ï¿½ EmMenuItem::EmMenuItem
 // ---------------------------------------------------------------------------
 
 EmMenuItem::EmMenuItem (const string& title, EmCommandID cmd) :
@@ -1080,7 +1172,7 @@ EmMenuItem::EmMenuItem (const string& title, EmCommandID cmd) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::~EmMenuItem
+//		ï¿½ EmMenuItem::~EmMenuItem
 // ---------------------------------------------------------------------------
 
 EmMenuItem::~EmMenuItem (void)
@@ -1089,7 +1181,7 @@ EmMenuItem::~EmMenuItem (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::GetTitle
+//		ï¿½ EmMenuItem::GetTitle
 // ---------------------------------------------------------------------------
 
 string EmMenuItem::GetTitle (void) const
@@ -1099,7 +1191,7 @@ string EmMenuItem::GetTitle (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::GetShortcut
+//		ï¿½ EmMenuItem::GetShortcut
 // ---------------------------------------------------------------------------
 
 char EmMenuItem::GetShortcut (void) const
@@ -1109,7 +1201,7 @@ char EmMenuItem::GetShortcut (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::GetCommand
+//		ï¿½ EmMenuItem::GetCommand
 // ---------------------------------------------------------------------------
 
 EmCommandID EmMenuItem::GetCommand (void) const
@@ -1119,7 +1211,7 @@ EmCommandID EmMenuItem::GetCommand (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::GetChildren
+//		ï¿½ EmMenuItem::GetChildren
 // ---------------------------------------------------------------------------
 
 EmMenuItemList& EmMenuItem::GetChildren (void)
@@ -1134,7 +1226,7 @@ const EmMenuItemList& EmMenuItem::GetChildren (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::GetIsActive
+//		ï¿½ EmMenuItem::GetIsActive
 // ---------------------------------------------------------------------------
 
 Bool EmMenuItem::GetIsActive (void) const
@@ -1144,7 +1236,7 @@ Bool EmMenuItem::GetIsActive (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::GetIsChecked
+//		ï¿½ EmMenuItem::GetIsChecked
 // ---------------------------------------------------------------------------
 
 Bool EmMenuItem::GetIsChecked (void) const
@@ -1154,7 +1246,7 @@ Bool EmMenuItem::GetIsChecked (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::GetIsDivider
+//		ï¿½ EmMenuItem::GetIsDivider
 // ---------------------------------------------------------------------------
 
 Bool EmMenuItem::GetIsDivider (void) const
@@ -1164,7 +1256,7 @@ Bool EmMenuItem::GetIsDivider (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::SetTitle
+//		ï¿½ EmMenuItem::SetTitle
 // ---------------------------------------------------------------------------
 
 void EmMenuItem::SetTitle (const string& title)
@@ -1175,7 +1267,7 @@ void EmMenuItem::SetTitle (const string& title)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::SetShortcut
+//		ï¿½ EmMenuItem::SetShortcut
 // ---------------------------------------------------------------------------
 
 void EmMenuItem::SetShortcut (char shortcut)
@@ -1185,7 +1277,7 @@ void EmMenuItem::SetShortcut (char shortcut)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::SetCommand
+//		ï¿½ EmMenuItem::SetCommand
 // ---------------------------------------------------------------------------
 
 void EmMenuItem::SetCommand (EmCommandID command)
@@ -1195,7 +1287,7 @@ void EmMenuItem::SetCommand (EmCommandID command)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::SetChildren
+//		ï¿½ EmMenuItem::SetChildren
 // ---------------------------------------------------------------------------
 
 void EmMenuItem::SetChildren (const EmMenuItemList& children)
@@ -1205,7 +1297,7 @@ void EmMenuItem::SetChildren (const EmMenuItemList& children)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::SetIsActive
+//		ï¿½ EmMenuItem::SetIsActive
 // ---------------------------------------------------------------------------
 
 void EmMenuItem::SetIsActive (Bool active)
@@ -1215,7 +1307,7 @@ void EmMenuItem::SetIsActive (Bool active)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::SetIsChecked
+//		ï¿½ EmMenuItem::SetIsChecked
 // ---------------------------------------------------------------------------
 
 void EmMenuItem::SetIsChecked (Bool checked)
@@ -1225,7 +1317,7 @@ void EmMenuItem::SetIsChecked (Bool checked)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::SetIsDivider
+//		ï¿½ EmMenuItem::SetIsDivider
 // ---------------------------------------------------------------------------
 
 void EmMenuItem::SetIsDivider (Bool divider)
@@ -1235,7 +1327,7 @@ void EmMenuItem::SetIsDivider (Bool divider)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::ExtractTitle
+//		ï¿½ EmMenuItem::ExtractTitle
 // ---------------------------------------------------------------------------
 
 string EmMenuItem::ExtractTitle (const string& title) const
@@ -1255,7 +1347,7 @@ string EmMenuItem::ExtractTitle (const string& title) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMenuItem::ExtractShortcut
+//		ï¿½ EmMenuItem::ExtractShortcut
 // ---------------------------------------------------------------------------
 
 char EmMenuItem::ExtractShortcut (const string& title) const

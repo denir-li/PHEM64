@@ -55,7 +55,7 @@ ecm_interface IEmPatchLoader : ecm_extends IEcmComponent
 	virtual Err LoadPL			(void) = 0;
 
 	virtual Err LoadAllModules	(void) = 0;
-	virtual Err LoadModule		(const string& url) = 0;
+	virtual Err LoadModule		(const std::string& url) = 0;
 };
 
 // ==============================================================================
@@ -116,7 +116,7 @@ ecm_interface IEmPatchModule : ecm_extends IEcmComponent
 	virtual Err Clear () = 0;
 	virtual Err Load () = 0;
 
-	virtual const string &GetName() = 0;
+	virtual const std::string&GetName() = 0;
 
 	virtual Err GetHeadpatch (uint16 index, HeadpatchProc &procP) = 0;
 	virtual Err GetTailpatch (uint16 index, TailpatchProc &procP) = 0;
@@ -144,7 +144,7 @@ ecm_interface IEmPatchModuleMap : ecm_extends IEcmComponent
 
 	virtual Err AddModule (IEmPatchModule *moduleIP) = 0;
 	
-	virtual Err GetModuleByName (const string &nameStr, IEmPatchModule *& moduleIP) = 0;
+	virtual Err GetModuleByName (const std::string&nameStr, IEmPatchModule *& moduleIP) = 0;
 };
 
 #endif // EmPatchIf_h

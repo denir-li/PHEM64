@@ -20,6 +20,7 @@
 #include "Preferences.h"		// gEmuPrefs
 #include "ErrorHandling.h"		// ReportErrCommPort
 
+using namespace std;
 
 /*
 	This module contains the routines for handling serial I/O.  It

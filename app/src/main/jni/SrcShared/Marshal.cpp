@@ -13,6 +13,7 @@
 
 #include "EmCommon.h"
 #include "Marshal.h"
+#include "EmSession.h"
 
 #include "EmPalmStructs.h"		// EmAliasHostGremlinInfoType, etc.
 #include "EmPatchState.h"		// EmPatchState::OSMajorVersion
@@ -22,6 +23,8 @@
 #if PLATFORM_UNIX || PLATFORM_MAC
 #include <netinet/in.h>			// ntohl, ntohs
 #endif
+
+using namespace std;
 
 // -------------------------
 // ----- Binary buffer -----
@@ -50,8 +53,8 @@ void Marshal::PutBuffer (emuptr p, const T*& buf, long len)
 {
 	if (p)
 	{
-		EmMem_memcpy (p, (void*) buf, len);
-		Platform::DisposeMemory ((void*) buf);
+		EmMem_memcpy (p, (void*)(uintptr_t) buf, len);
+		Platform::DisposeMemory ((void*)(uintptr_t) buf);
 	}
 }
 #endif
@@ -73,14 +76,14 @@ void Marshal::GetDlkServerSessionType (emuptr p, DlkServerSessionType& dest)
 
 		dest.htalLibRefNum		= src.htalLibRefNum;
 		dest.maxHtalXferSize	= src.maxHtalXferSize;
-		dest.eventProcP			= (DlkEventProcPtr) (emuptr) src.eventProcP;
+		dest.eventProcP			= (DlkEventProcPtr)(uintptr_t) (emuptr)(uintptr_t) src.eventProcP;
 		dest.eventRef			= src.eventRef;
-		dest.canProcP			= (DlkUserCanProcPtr) (emuptr) src.canProcP;
+		dest.canProcP			= (DlkUserCanProcPtr)(uintptr_t) (emuptr)(uintptr_t) src.canProcP;
 		dest.canRef				= src.canRef;
-		dest.condFilterH		= (MemHandle) (emuptr) src.condFilterH;
+		dest.condFilterH		= (MemHandle)(uintptr_t) (emuptr)(uintptr_t) src.condFilterH;
 		dest.dlkDBID			= src.dlkDBID;
 		dest.reserved1			= src.reserved1;
-		dest.dbR				= (DmOpenRef) (emuptr) src.dbR;
+		dest.dbR				= (DmOpenRef)(uintptr_t) (emuptr)(uintptr_t) src.dbR;
 		dest.cardNo				= src.cardNo;
 		dest.dbCreator			= src.dbCreator;
 	//	dest.dbName				= src.dbName;
@@ -102,8 +105,8 @@ void Marshal::GetDlkServerSessionType (emuptr p, DlkServerSessionType& dest)
 		dest.cmdTID				= src.cmdTID;
 		dest.reserved2			= src.reserved2;
 		dest.cmdLen				= src.cmdLen;
-		dest.cmdP				= (void *) (emuptr) src.cmdP;
-		dest.cmdH				= (MemHandle) (emuptr) src.cmdH;
+		dest.cmdP				= (void *)(uintptr_t) (emuptr)(uintptr_t) src.cmdP;
+		dest.cmdH				= (MemHandle)(uintptr_t) (emuptr)(uintptr_t) src.cmdH;
 		dest.wStateFlags		= src.wStateFlags;
 	//	dest.dbSearchState		= src.dbSearchState;
 	}
@@ -118,14 +121,14 @@ void Marshal::PutDlkServerSessionType (emuptr p, const DlkServerSessionType& src
 
 		dest.htalLibRefNum		= src.htalLibRefNum;
 		dest.maxHtalXferSize	= src.maxHtalXferSize;
-		dest.eventProcP			= (emuptr) (DlkEventProcPtr) src.eventProcP;
+		dest.eventProcP			= (emuptr)(uintptr_t) (DlkEventProcPtr) src.eventProcP;
 		dest.eventRef			= src.eventRef;
-		dest.canProcP			= (emuptr) (DlkUserCanProcPtr) src.canProcP;
+		dest.canProcP			= (emuptr)(uintptr_t) (DlkUserCanProcPtr) src.canProcP;
 		dest.canRef				= src.canRef;
-		dest.condFilterH		= (emuptr) (MemHandle) src.condFilterH;
+		dest.condFilterH		= (emuptr)(uintptr_t) (MemHandle) src.condFilterH;
 		dest.dlkDBID			= src.dlkDBID;
 		dest.reserved1			= src.reserved1;
-		dest.dbR				= (emuptr) (DmOpenRef) src.dbR;
+		dest.dbR				= (emuptr)(uintptr_t) (DmOpenRef) src.dbR;
 		dest.cardNo				= src.cardNo;
 		dest.dbCreator			= src.dbCreator;
 	//	dest.dbName				= src.dbName;
@@ -147,8 +150,8 @@ void Marshal::PutDlkServerSessionType (emuptr p, const DlkServerSessionType& src
 		dest.cmdTID				= src.cmdTID;
 		dest.reserved2			= src.reserved2;
 		dest.cmdLen				= src.cmdLen;
-		dest.cmdP				= (emuptr) (void *) src.cmdP;
-		dest.cmdH				= (emuptr) (MemHandle) src.cmdH;
+		dest.cmdP				= (emuptr)(uintptr_t) (void *)(uintptr_t) src.cmdP;
+		dest.cmdH				= (emuptr)(uintptr_t) (MemHandle) src.cmdH;
 		dest.wStateFlags		= src.wStateFlags;
 	//	dest.dbSearchState		= src.dbSearchState;
 	}
@@ -192,6 +195,13 @@ void Marshal::PutDmSearchStateType (emuptr p, const DmSearchStateType& src)
 
 
 #pragma mark -
+
+// Events defined in WideTallAppChars.h of the Dana SDK
+// Dana SDK 的 WideTallAppChars.h 所定義的事件
+static inline Bool PrvIsDanaEvent (int eType)
+{
+	return eType >= 0x4000 && eType < 0x4008 && gSession->GetDevice ().HasDanaKeyboard ();
+}
 
 // ---------------------
 // ----- EventType -----
@@ -243,96 +253,96 @@ void Marshal::GetEventType (emuptr p, EventType& dest)
 				break;
 
 			case winEnterEvent:
-				dest.data.winEnter.enterWindow	= (WinHandle) (emuptr) src.data.winEnter.enterWindow;
-				dest.data.winEnter.exitWindow	= (WinHandle) (emuptr) src.data.winEnter.exitWindow;
+				dest.data.winEnter.enterWindow	= (WinHandle)(uintptr_t) (emuptr)(uintptr_t) src.data.winEnter.enterWindow;
+				dest.data.winEnter.exitWindow	= (WinHandle)(uintptr_t) (emuptr)(uintptr_t) src.data.winEnter.exitWindow;
 				break;
 
 			case winExitEvent:
-				dest.data.winExit.enterWindow	= (WinHandle) (emuptr) src.data.winExit.enterWindow;
-				dest.data.winExit.exitWindow	= (WinHandle) (emuptr) src.data.winExit.exitWindow;
+				dest.data.winExit.enterWindow	= (WinHandle)(uintptr_t) (emuptr)(uintptr_t) src.data.winExit.enterWindow;
+				dest.data.winExit.exitWindow	= (WinHandle)(uintptr_t) (emuptr)(uintptr_t) src.data.winExit.exitWindow;
 				break;
 
 			case ctlEnterEvent:
 				dest.data.ctlEnter.controlID	= src.data.ctlEnter.controlID;
-				dest.data.ctlEnter.pControl		= (struct ControlType*) (emuptr) src.data.ctlEnter.pControl;
+				dest.data.ctlEnter.pControl		= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.ctlEnter.pControl;
 				break;
 
 			case ctlExitEvent:
 				dest.data.ctlExit.controlID		= src.data.ctlExit.controlID;
-				dest.data.ctlExit.pControl		= (struct ControlType*) (emuptr) src.data.ctlExit.pControl;
+				dest.data.ctlExit.pControl		= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.ctlExit.pControl;
 				break;
 
 			case ctlSelectEvent:
 				dest.data.ctlSelect.controlID	= src.data.ctlSelect.controlID;
-				dest.data.ctlSelect.pControl	= (struct ControlType*) (emuptr) src.data.ctlSelect.pControl;
+				dest.data.ctlSelect.pControl	= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.ctlSelect.pControl;
 				dest.data.ctlSelect.on			= src.data.ctlSelect.on;
 				break;
 
 			case ctlRepeatEvent:
 				dest.data.ctlRepeat.controlID	= src.data.ctlRepeat.controlID;
-				dest.data.ctlRepeat.pControl	= (struct ControlType*) (emuptr) src.data.ctlRepeat.pControl;
+				dest.data.ctlRepeat.pControl	= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.ctlRepeat.pControl;
 				dest.data.ctlRepeat.time		= src.data.ctlRepeat.time;
 				break;
 
 			case lstEnterEvent:
 				dest.data.lstEnter.listID		= src.data.lstEnter.listID;
-				dest.data.lstEnter.pList		= (struct ListType*) (emuptr) src.data.lstEnter.pList;
+				dest.data.lstEnter.pList		= (struct ListType*)(uintptr_t) (emuptr)(uintptr_t) src.data.lstEnter.pList;
 				dest.data.lstEnter.selection	= src.data.lstEnter.selection;
 				break;
 
 			case lstSelectEvent:
 				dest.data.lstSelect.listID		= src.data.lstSelect.listID;
-				dest.data.lstSelect.pList		= (struct ListType*) (emuptr) src.data.lstSelect.pList;
+				dest.data.lstSelect.pList		= (struct ListType*)(uintptr_t) (emuptr)(uintptr_t) src.data.lstSelect.pList;
 				dest.data.lstSelect.selection	= src.data.lstSelect.selection;
 				break;
 
 			case lstExitEvent:
 				dest.data.lstExit.listID		= src.data.lstExit.listID;
-				dest.data.lstExit.pList			= (struct ListType*) (emuptr) src.data.lstExit.pList;
+				dest.data.lstExit.pList			= (struct ListType*)(uintptr_t) (emuptr)(uintptr_t) src.data.lstExit.pList;
 				break;
 
 			case popSelectEvent:
 				dest.data.popSelect.controlID			= src.data.popSelect.controlID;
-				dest.data.popSelect.controlP			= (struct ControlType*) (emuptr) src.data.popSelect.controlP;
+				dest.data.popSelect.controlP			= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.popSelect.controlP;
 				dest.data.popSelect.listID				= src.data.popSelect.listID;
-				dest.data.popSelect.listP				= (struct ListType*) (emuptr) src.data.popSelect.listP;
+				dest.data.popSelect.listP				= (struct ListType*)(uintptr_t) (emuptr)(uintptr_t) src.data.popSelect.listP;
 				dest.data.popSelect.selection			= src.data.popSelect.selection;
 				dest.data.popSelect.priorSelection		= src.data.popSelect.priorSelection;
 				break;
 
 			case fldEnterEvent:
 				dest.data.fldEnter.fieldID				= src.data.fldEnter.fieldID;
-				dest.data.fldEnter.pField				= (struct FieldType*) (emuptr) src.data.fldEnter.pField;
+				dest.data.fldEnter.pField				= (struct FieldType*)(uintptr_t) (emuptr)(uintptr_t) src.data.fldEnter.pField;
 				break;
 
 			case fldHeightChangedEvent:
 				dest.data.fldHeightChanged.fieldID		= src.data.fldHeightChanged.fieldID;
-				dest.data.fldHeightChanged.pField		= (struct FieldType*) (emuptr) src.data.fldHeightChanged.pField;
+				dest.data.fldHeightChanged.pField		= (struct FieldType*)(uintptr_t) (emuptr)(uintptr_t) src.data.fldHeightChanged.pField;
 				dest.data.fldHeightChanged.newHeight	= src.data.fldHeightChanged.newHeight;
 				dest.data.fldHeightChanged.currentPos	= src.data.fldHeightChanged.currentPos;
 				break;
 
 			case fldChangedEvent:
 				dest.data.fldChanged.fieldID	= src.data.fldChanged.fieldID;
-				dest.data.fldChanged.pField		= (struct FieldType*) (emuptr) src.data.fldChanged.pField;
+				dest.data.fldChanged.pField		= (struct FieldType*)(uintptr_t) (emuptr)(uintptr_t) src.data.fldChanged.pField;
 				break;
 
 			case tblEnterEvent:
 				dest.data.tblEnter.tableID		= src.data.tblEnter.tableID;
-				dest.data.tblEnter.pTable		= (struct TableType*) (emuptr) src.data.tblEnter.pTable;
+				dest.data.tblEnter.pTable		= (struct TableType*)(uintptr_t) (emuptr)(uintptr_t) src.data.tblEnter.pTable;
 				dest.data.tblEnter.row			= src.data.tblEnter.row;
 				dest.data.tblEnter.column		= src.data.tblEnter.column;
 				break;
 
 			case tblSelectEvent:
 				dest.data.tblEnter.tableID		= src.data.tblEnter.tableID;
-				dest.data.tblEnter.pTable		= (struct TableType*) (emuptr) src.data.tblEnter.pTable;
+				dest.data.tblEnter.pTable		= (struct TableType*)(uintptr_t) (emuptr)(uintptr_t) src.data.tblEnter.pTable;
 				dest.data.tblEnter.row			= src.data.tblEnter.row;
 				dest.data.tblEnter.column		= src.data.tblEnter.column;
 				break;
 
 			case daySelectEvent:
-				dest.data.daySelect.pSelector	= (struct DaySelectorType*) (emuptr) src.data.daySelect.pSelector;
+				dest.data.daySelect.pSelector	= (struct DaySelectorType*)(uintptr_t) (emuptr)(uintptr_t) src.data.daySelect.pSelector;
 				dest.data.daySelect.selection	= src.data.daySelect.selection;
 				dest.data.daySelect.useThisDate	= src.data.daySelect.useThisDate;
 				break;
@@ -383,33 +393,33 @@ void Marshal::GetEventType (emuptr p, EventType& dest)
 
 			case tblExitEvent:
 				dest.data.tblExit.tableID		= src.data.tblExit.tableID;
-				dest.data.tblExit.pTable		= (struct TableType*) (emuptr) src.data.tblExit.pTable;
+				dest.data.tblExit.pTable		= (struct TableType*)(uintptr_t) (emuptr)(uintptr_t) src.data.tblExit.pTable;
 				dest.data.tblExit.row			= src.data.tblExit.row;
 				dest.data.tblExit.column		= src.data.tblExit.column;
 				break;
 
 			case sclEnterEvent:
 				dest.data.sclEnter.scrollBarID	= src.data.sclEnter.scrollBarID;
-				dest.data.sclEnter.pScrollBar	= (struct ScrollBarType*) (emuptr) src.data.sclEnter.pScrollBar;
+				dest.data.sclEnter.pScrollBar	= (struct ScrollBarType*)(uintptr_t) (emuptr)(uintptr_t) src.data.sclEnter.pScrollBar;
 				break;
 
 			case sclExitEvent:
 				dest.data.sclExit.scrollBarID	= src.data.sclExit.scrollBarID;
-				dest.data.sclExit.pScrollBar	= (struct ScrollBarType*) (emuptr) src.data.sclExit.pScrollBar;
+				dest.data.sclExit.pScrollBar	= (struct ScrollBarType*)(uintptr_t) (emuptr)(uintptr_t) src.data.sclExit.pScrollBar;
 				dest.data.sclExit.value			= src.data.sclExit.value;
 				dest.data.sclExit.newValue		= src.data.sclExit.newValue;
 				break;
 
 			case sclRepeatEvent:
 				dest.data.sclRepeat.scrollBarID	= src.data.sclRepeat.scrollBarID;
-				dest.data.sclRepeat.pScrollBar	= (struct ScrollBarType*) (emuptr) src.data.sclRepeat.pScrollBar;
+				dest.data.sclRepeat.pScrollBar	= (struct ScrollBarType*)(uintptr_t) (emuptr)(uintptr_t) src.data.sclRepeat.pScrollBar;
 				dest.data.sclRepeat.value		= src.data.sclRepeat.value;
 				dest.data.sclRepeat.newValue	= src.data.sclRepeat.newValue;
 				dest.data.sclRepeat.time		= src.data.sclRepeat.time;
 				break;
 
 			case tsmConfirmEvent:
-				dest.data.tsmConfirm.yomiText	= (Char*) (emuptr) src.data.tsmConfirm.yomiText;
+				dest.data.tsmConfirm.yomiText	= (Char*)(uintptr_t) (emuptr)(uintptr_t) src.data.tsmConfirm.yomiText;
 				dest.data.tsmConfirm.formID		= src.data.tsmConfirm.formID;
 				break;
 
@@ -445,24 +455,25 @@ void Marshal::GetEventType (emuptr p, EventType& dest)
 
 			case frmGadgetEnterEvent:
 				dest.data.gadgetEnter.gadgetID	= src.data.gadgetEnter.gadgetID;
-				dest.data.gadgetEnter.gadgetP	= (struct FormGadgetType*) (emuptr) src.data.gadgetEnter.gadgetP;
+				dest.data.gadgetEnter.gadgetP	= (struct FormGadgetType*)(uintptr_t) (emuptr)(uintptr_t) src.data.gadgetEnter.gadgetP;
 				break;
 
 			case frmGadgetMiscEvent:
 				dest.data.gadgetMisc.gadgetID	= src.data.gadgetMisc.gadgetID;
-				dest.data.gadgetMisc.gadgetP	= (struct FormGadgetType*) (emuptr) src.data.gadgetMisc.gadgetP;
+				dest.data.gadgetMisc.gadgetP	= (struct FormGadgetType*)(uintptr_t) (emuptr)(uintptr_t) src.data.gadgetMisc.gadgetP;
 				dest.data.gadgetMisc.selector	= src.data.gadgetMisc.selector;
-				dest.data.gadgetMisc.dataP		= (void*) (emuptr) src.data.gadgetMisc.dataP;
+				dest.data.gadgetMisc.dataP		= (void*)(uintptr_t) (emuptr)(uintptr_t) src.data.gadgetMisc.dataP;
 				break;
 
 			default:
 				if ((dest.eType >= firstINetLibEvent &&
 					 dest.eType < firstWebLibEvent + 0x100) ||
-					dest.eType >= firstUserEvent)
+					dest.eType >= firstUserEvent ||
+					::PrvIsDanaEvent (dest.eType))
 				{
 					// We don't know what's in here, so let's just blockmove it.
 
-					EmMem_memcpy (	(void*) dest.data.generic.datum,
+					EmMem_memcpy (	(void*)(uintptr_t) dest.data.generic.datum,
 									src.data.generic.datum.GetPtr (),
 									16);
 				}
@@ -519,96 +530,96 @@ void Marshal::PutEventType (emuptr p, const EventType& src)
 				break;
 
 			case winEnterEvent:
-				dest.data.winEnter.enterWindow	= (WinHandle) (emuptr) src.data.winEnter.enterWindow;
-				dest.data.winEnter.exitWindow	= (WinHandle) (emuptr) src.data.winEnter.exitWindow;
+				dest.data.winEnter.enterWindow	= (WinHandle)(uintptr_t) (emuptr)(uintptr_t) src.data.winEnter.enterWindow;
+				dest.data.winEnter.exitWindow	= (WinHandle)(uintptr_t) (emuptr)(uintptr_t) src.data.winEnter.exitWindow;
 				break;
 
 			case winExitEvent:
-				dest.data.winExit.enterWindow	= (WinHandle) (emuptr) src.data.winExit.enterWindow;
-				dest.data.winExit.exitWindow	= (WinHandle) (emuptr) src.data.winExit.exitWindow;
+				dest.data.winExit.enterWindow	= (WinHandle)(uintptr_t) (emuptr)(uintptr_t) src.data.winExit.enterWindow;
+				dest.data.winExit.exitWindow	= (WinHandle)(uintptr_t) (emuptr)(uintptr_t) src.data.winExit.exitWindow;
 				break;
 
 			case ctlEnterEvent:
 				dest.data.ctlEnter.controlID	= src.data.ctlEnter.controlID;
-				dest.data.ctlEnter.pControl		= (struct ControlType*) (emuptr) src.data.ctlEnter.pControl;
+				dest.data.ctlEnter.pControl		= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.ctlEnter.pControl;
 				break;
 
 			case ctlExitEvent:
 				dest.data.ctlExit.controlID		= src.data.ctlExit.controlID;
-				dest.data.ctlExit.pControl		= (struct ControlType*) (emuptr) src.data.ctlExit.pControl;
+				dest.data.ctlExit.pControl		= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.ctlExit.pControl;
 				break;
 
 			case ctlSelectEvent:
 				dest.data.ctlSelect.controlID	= src.data.ctlSelect.controlID;
-				dest.data.ctlSelect.pControl	= (struct ControlType*) (emuptr) src.data.ctlSelect.pControl;
+				dest.data.ctlSelect.pControl	= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.ctlSelect.pControl;
 				dest.data.ctlSelect.on			= src.data.ctlSelect.on;
 				break;
 
 			case ctlRepeatEvent:
 				dest.data.ctlRepeat.controlID	= src.data.ctlRepeat.controlID;
-				dest.data.ctlRepeat.pControl	= (struct ControlType*) (emuptr) src.data.ctlRepeat.pControl;
+				dest.data.ctlRepeat.pControl	= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.ctlRepeat.pControl;
 				dest.data.ctlRepeat.time		= src.data.ctlRepeat.time;
 				break;
 
 			case lstEnterEvent:
 				dest.data.lstEnter.listID		= src.data.lstEnter.listID;
-				dest.data.lstEnter.pList		= (struct ListType*) (emuptr) src.data.lstEnter.pList;
+				dest.data.lstEnter.pList		= (struct ListType*)(uintptr_t) (emuptr)(uintptr_t) src.data.lstEnter.pList;
 				dest.data.lstEnter.selection	= src.data.lstEnter.selection;
 				break;
 
 			case lstSelectEvent:
 				dest.data.lstSelect.listID		= src.data.lstSelect.listID;
-				dest.data.lstSelect.pList		= (struct ListType*) (emuptr) src.data.lstSelect.pList;
+				dest.data.lstSelect.pList		= (struct ListType*)(uintptr_t) (emuptr)(uintptr_t) src.data.lstSelect.pList;
 				dest.data.lstSelect.selection	= src.data.lstSelect.selection;
 				break;
 
 			case lstExitEvent:
 				dest.data.lstExit.listID		= src.data.lstExit.listID;
-				dest.data.lstExit.pList			= (struct ListType*) (emuptr) src.data.lstExit.pList;
+				dest.data.lstExit.pList			= (struct ListType*)(uintptr_t) (emuptr)(uintptr_t) src.data.lstExit.pList;
 				break;
 
 			case popSelectEvent:
 				dest.data.popSelect.controlID			= src.data.popSelect.controlID;
-				dest.data.popSelect.controlP			= (struct ControlType*) (emuptr) src.data.popSelect.controlP;
+				dest.data.popSelect.controlP			= (struct ControlType*)(uintptr_t) (emuptr)(uintptr_t) src.data.popSelect.controlP;
 				dest.data.popSelect.listID				= src.data.popSelect.listID;
-				dest.data.popSelect.listP				= (struct ListType*) (emuptr) src.data.popSelect.listP;
+				dest.data.popSelect.listP				= (struct ListType*)(uintptr_t) (emuptr)(uintptr_t) src.data.popSelect.listP;
 				dest.data.popSelect.selection			= src.data.popSelect.selection;
 				dest.data.popSelect.priorSelection		= src.data.popSelect.priorSelection;
 				break;
 
 			case fldEnterEvent:
 				dest.data.fldEnter.fieldID				= src.data.fldEnter.fieldID;
-				dest.data.fldEnter.pField				= (struct FieldType*) (emuptr) src.data.fldEnter.pField;
+				dest.data.fldEnter.pField				= (struct FieldType*)(uintptr_t) (emuptr)(uintptr_t) src.data.fldEnter.pField;
 				break;
 
 			case fldHeightChangedEvent:
 				dest.data.fldHeightChanged.fieldID		= src.data.fldHeightChanged.fieldID;
-				dest.data.fldHeightChanged.pField		= (struct FieldType*) (emuptr) src.data.fldHeightChanged.pField;
+				dest.data.fldHeightChanged.pField		= (struct FieldType*)(uintptr_t) (emuptr)(uintptr_t) src.data.fldHeightChanged.pField;
 				dest.data.fldHeightChanged.newHeight	= src.data.fldHeightChanged.newHeight;
 				dest.data.fldHeightChanged.currentPos	= src.data.fldHeightChanged.currentPos;
 				break;
 
 			case fldChangedEvent:
 				dest.data.fldChanged.fieldID	= src.data.fldChanged.fieldID;
-				dest.data.fldChanged.pField		= (struct FieldType*) (emuptr) src.data.fldChanged.pField;
+				dest.data.fldChanged.pField		= (struct FieldType*)(uintptr_t) (emuptr)(uintptr_t) src.data.fldChanged.pField;
 				break;
 
 			case tblEnterEvent:
 				dest.data.tblEnter.tableID		= src.data.tblEnter.tableID;
-				dest.data.tblEnter.pTable		= (struct TableType*) (emuptr) src.data.tblEnter.pTable;
+				dest.data.tblEnter.pTable		= (struct TableType*)(uintptr_t) (emuptr)(uintptr_t) src.data.tblEnter.pTable;
 				dest.data.tblEnter.row			= src.data.tblEnter.row;
 				dest.data.tblEnter.column		= src.data.tblEnter.column;
 				break;
 
 			case tblSelectEvent:
 				dest.data.tblEnter.tableID		= src.data.tblEnter.tableID;
-				dest.data.tblEnter.pTable		= (struct TableType*) (emuptr) src.data.tblEnter.pTable;
+				dest.data.tblEnter.pTable		= (struct TableType*)(uintptr_t) (emuptr)(uintptr_t) src.data.tblEnter.pTable;
 				dest.data.tblEnter.row			= src.data.tblEnter.row;
 				dest.data.tblEnter.column		= src.data.tblEnter.column;
 				break;
 
 			case daySelectEvent:
-				dest.data.daySelect.pSelector	= (struct DaySelectorType*) (emuptr) src.data.daySelect.pSelector;
+				dest.data.daySelect.pSelector	= (struct DaySelectorType*)(uintptr_t) (emuptr)(uintptr_t) src.data.daySelect.pSelector;
 				dest.data.daySelect.selection	= src.data.daySelect.selection;
 				dest.data.daySelect.useThisDate	= src.data.daySelect.useThisDate;
 				break;
@@ -659,33 +670,33 @@ void Marshal::PutEventType (emuptr p, const EventType& src)
 
 			case tblExitEvent:
 				dest.data.tblExit.tableID		= src.data.tblExit.tableID;
-				dest.data.tblExit.pTable		= (struct TableType*) (emuptr) src.data.tblExit.pTable;
+				dest.data.tblExit.pTable		= (struct TableType*)(uintptr_t) (emuptr)(uintptr_t) src.data.tblExit.pTable;
 				dest.data.tblExit.row			= src.data.tblExit.row;
 				dest.data.tblExit.column		= src.data.tblExit.column;
 				break;
 
 			case sclEnterEvent:
 				dest.data.sclEnter.scrollBarID	= src.data.sclEnter.scrollBarID;
-				dest.data.sclEnter.pScrollBar	= (struct ScrollBarType*) (emuptr) src.data.sclEnter.pScrollBar;
+				dest.data.sclEnter.pScrollBar	= (struct ScrollBarType*)(uintptr_t) (emuptr)(uintptr_t) src.data.sclEnter.pScrollBar;
 				break;
 
 			case sclExitEvent:
 				dest.data.sclExit.scrollBarID	= src.data.sclExit.scrollBarID;
-				dest.data.sclExit.pScrollBar	= (struct ScrollBarType*) (emuptr) src.data.sclExit.pScrollBar;
+				dest.data.sclExit.pScrollBar	= (struct ScrollBarType*)(uintptr_t) (emuptr)(uintptr_t) src.data.sclExit.pScrollBar;
 				dest.data.sclExit.value			= src.data.sclExit.value;
 				dest.data.sclExit.newValue		= src.data.sclExit.newValue;
 				break;
 
 			case sclRepeatEvent:
 				dest.data.sclRepeat.scrollBarID	= src.data.sclRepeat.scrollBarID;
-				dest.data.sclRepeat.pScrollBar	= (struct ScrollBarType*) (emuptr) src.data.sclRepeat.pScrollBar;
+				dest.data.sclRepeat.pScrollBar	= (struct ScrollBarType*)(uintptr_t) (emuptr)(uintptr_t) src.data.sclRepeat.pScrollBar;
 				dest.data.sclRepeat.value		= src.data.sclRepeat.value;
 				dest.data.sclRepeat.newValue	= src.data.sclRepeat.newValue;
 				dest.data.sclRepeat.time		= src.data.sclRepeat.time;
 				break;
 
 			case tsmConfirmEvent:
-				dest.data.tsmConfirm.yomiText	= (Char*) (emuptr) src.data.tsmConfirm.yomiText;
+				dest.data.tsmConfirm.yomiText	= (Char*)(uintptr_t) (emuptr)(uintptr_t) src.data.tsmConfirm.yomiText;
 				dest.data.tsmConfirm.formID		= src.data.tsmConfirm.formID;
 				break;
 
@@ -721,25 +732,26 @@ void Marshal::PutEventType (emuptr p, const EventType& src)
 
 			case frmGadgetEnterEvent:
 				dest.data.gadgetEnter.gadgetID	= src.data.gadgetEnter.gadgetID;
-				dest.data.gadgetEnter.gadgetP	= (struct FormGadgetType*) (emuptr) src.data.gadgetEnter.gadgetP;
+				dest.data.gadgetEnter.gadgetP	= (struct FormGadgetType*)(uintptr_t) (emuptr)(uintptr_t) src.data.gadgetEnter.gadgetP;
 				break;
 
 			case frmGadgetMiscEvent:
 				dest.data.gadgetMisc.gadgetID	= src.data.gadgetMisc.gadgetID;
-				dest.data.gadgetMisc.gadgetP	= (struct FormGadgetType*) (emuptr) src.data.gadgetMisc.gadgetP;
+				dest.data.gadgetMisc.gadgetP	= (struct FormGadgetType*)(uintptr_t) (emuptr)(uintptr_t) src.data.gadgetMisc.gadgetP;
 				dest.data.gadgetMisc.selector	= src.data.gadgetMisc.selector;
-				dest.data.gadgetMisc.dataP		= (void*) (emuptr) src.data.gadgetMisc.dataP;
+				dest.data.gadgetMisc.dataP		= (void*)(uintptr_t) (emuptr)(uintptr_t) src.data.gadgetMisc.dataP;
 				break;
 
 			default:
 				if ((src.eType >= firstINetLibEvent &&
 					 src.eType < firstWebLibEvent + 0x100) ||
-					src.eType >= firstUserEvent)
+					src.eType >= firstUserEvent ||
+					::PrvIsDanaEvent (src.eType))
 				{
 					// We don't know what's in here, so let's just blockmove it.
 
 					EmMem_memcpy (	dest.data.generic.datum.GetPtr (),
-									(void*) src.data.generic.datum,
+									(void*)(uintptr_t) src.data.generic.datum,
 									16);
 				}
 				else
@@ -1133,7 +1145,7 @@ void Marshal::GetNetSocketAddrType (emuptr p, NetSocketAddrType& d)
 
 				dest.family		= src.family;		// In HBO
 				dest.port		= htons (NetNToHS ((UInt16) src.port));	// In NBO
-				dest.addr		= htonl (NetNToHL ((UInt32) src.addr));	// In NBO
+				dest.addr		= htonl (NetNToHL ((UInt32)(uintptr_t) src.addr));	// In NBO
 
 				break;
 			}
@@ -1146,7 +1158,7 @@ void Marshal::GetNetSocketAddrType (emuptr p, NetSocketAddrType& d)
 
 				dest.family		= src.family;		// In HBO
 
-				EmMem_memcpy ((void*) &dest.data[0], src.data.GetPtr (), 14);
+				EmMem_memcpy ((void*)(uintptr_t) &dest.data[0], src.data.GetPtr (), 14);
 				break;
 			}
 		}
@@ -1192,7 +1204,7 @@ void Marshal::PutNetSocketAddrType (emuptr p, const NetSocketAddrType& s)
 
 				dest.family		= src.family;	// In HBO
 
-				EmMem_memcpy (dest.data.GetPtr (), (void*) &src.data[0], 14);
+				EmMem_memcpy (dest.data.GetPtr (), (void*)(uintptr_t) &src.data[0], 14);
 				break;
 			}
 		}
@@ -1353,7 +1365,7 @@ void Marshal::PutNetHostInfoBufType (emuptr p, const NetHostInfoBufType& src)
 		// Copy the host name.
 
 		dest.hostInfo.nameP = dest.name.GetPtr ();
-		EmMem_strcpy ((emuptr) dest.hostInfo.nameP, src.name);
+		EmMem_strcpy ((emuptr)(uintptr_t) dest.hostInfo.nameP, src.name);
 
 		// Copy the aliases.
 
@@ -1441,7 +1453,7 @@ void Marshal::PutNetServInfoBufType (emuptr p, const NetServInfoBufType& src)
 		// Copy the server name.
 
 		dest.servInfo.nameP = dest.name.GetPtr ();
-		EmMem_strcpy ((emuptr) dest.servInfo.nameP, src.name);
+		EmMem_strcpy ((emuptr)(uintptr_t) dest.servInfo.nameP, src.name);
 
 		// Copy the aliases.
 
@@ -1473,7 +1485,7 @@ void Marshal::PutNetServInfoBufType (emuptr p, const NetServInfoBufType& src)
 		// Copy the proto name.
 
 		dest.servInfo.protoP = dest.protoName.GetPtr ();
-		EmMem_strcpy ((emuptr) dest.servInfo.protoP, src.protoName);
+		EmMem_strcpy ((emuptr)(uintptr_t) dest.servInfo.protoP, src.protoName);
 	}
 }
 
@@ -1599,27 +1611,27 @@ void Marshal::GetSysAppInfoType (emuptr p, SysAppInfoType& dest)
 		EmAliasSysAppInfoType<PAS>	src(p);
 
 		dest.cmd			= src.cmd;
-		dest.cmdPBP			= (MemPtr) (emuptr) src.cmdPBP;
+		dest.cmdPBP			= (MemPtr)(uintptr_t) (emuptr)(uintptr_t) src.cmdPBP;
 		dest.launchFlags	= src.launchFlags;
 		dest.taskID			= src.taskID;
-		dest.codeH			= (MemHandle) (emuptr) src.codeH;
-		dest.dbP			= (DmOpenRef) (emuptr) src.dbP;
-		dest.stackP			= (UInt8*) (emuptr) src.stackP;
-		dest.globalsChunkP	= (UInt8*) (emuptr) src.globalsChunkP;
+		dest.codeH			= (MemHandle)(uintptr_t) (emuptr)(uintptr_t) src.codeH;
+		dest.dbP			= (DmOpenRef)(uintptr_t) (emuptr)(uintptr_t) src.dbP;
+		dest.stackP			= (UInt8*)(uintptr_t) (emuptr)(uintptr_t) src.stackP;
+		dest.globalsChunkP	= (UInt8*)(uintptr_t) (emuptr)(uintptr_t) src.globalsChunkP;
 		dest.memOwnerID		= src.memOwnerID;
-		dest.dmAccessP		= (MemPtr) (emuptr) src.dmAccessP;
+		dest.dmAccessP		= (MemPtr)(uintptr_t) (emuptr)(uintptr_t) src.dmAccessP;
 		dest.dmLastErr		= src.dmLastErr;
-		dest.errExceptionP	= (MemPtr) (emuptr) src.errExceptionP;
+		dest.errExceptionP	= (MemPtr)(uintptr_t) (emuptr)(uintptr_t) src.errExceptionP;
 
 		// PalmOS v3.0 fields begin here
 
 		if (EmPatchState::OSMajorVersion () >= 3)
 		{
-			dest.a5Ptr			= (UInt8*) (emuptr) src.a5Ptr;
-			dest.stackEndP		= (UInt8*) (emuptr) src.stackEndP;
-			dest.globalEndP		= (UInt8*) (emuptr) src.globalEndP;
-			dest.rootP			= (struct SysAppInfoType*) (emuptr) src.rootP;
-			dest.extraP			= (MemPtr) (emuptr) src.extraP;
+			dest.a5Ptr			= (UInt8*)(uintptr_t) (emuptr)(uintptr_t) src.a5Ptr;
+			dest.stackEndP		= (UInt8*)(uintptr_t) (emuptr)(uintptr_t) src.stackEndP;
+			dest.globalEndP		= (UInt8*)(uintptr_t) (emuptr)(uintptr_t) src.globalEndP;
+			dest.rootP			= (struct SysAppInfoType*)(uintptr_t) (emuptr)(uintptr_t) src.rootP;
+			dest.extraP			= (MemPtr)(uintptr_t) (emuptr)(uintptr_t) src.extraP;
 		}
 	}
 }
@@ -1632,27 +1644,27 @@ void Marshal::PutSysAppInfoType (emuptr p, const SysAppInfoType& src)
 		EmAliasSysAppInfoType<PAS>	dest(p);
 
 		dest.cmd			= src.cmd;
-		dest.cmdPBP			= (emuptr) src.cmdPBP;
+		dest.cmdPBP			= (emuptr)(uintptr_t) src.cmdPBP;
 		dest.launchFlags	= src.launchFlags;
 		dest.taskID			= src.taskID;
-		dest.codeH			= (emuptr) src.codeH;
-		dest.dbP			= (emuptr) src.dbP;
-		dest.stackP			= (emuptr) src.stackP;
-		dest.globalsChunkP	= (emuptr) src.globalsChunkP;
+		dest.codeH			= (emuptr)(uintptr_t) src.codeH;
+		dest.dbP			= (emuptr)(uintptr_t) src.dbP;
+		dest.stackP			= (emuptr)(uintptr_t) src.stackP;
+		dest.globalsChunkP	= (emuptr)(uintptr_t) src.globalsChunkP;
 		dest.memOwnerID		= src.memOwnerID;
-		dest.dmAccessP		= (emuptr) src.dmAccessP;
+		dest.dmAccessP		= (emuptr)(uintptr_t) src.dmAccessP;
 		dest.dmLastErr		= src.dmLastErr;
-		dest.errExceptionP	= (emuptr) src.errExceptionP;
+		dest.errExceptionP	= (emuptr)(uintptr_t) src.errExceptionP;
 
 		// PalmOS v3.0 fields begin here
 
 		if (EmPatchState::OSMajorVersion () >= 3)
 		{
-			dest.a5Ptr			= (emuptr) src.a5Ptr;
-			dest.stackEndP		= (emuptr) src.stackEndP;
-			dest.globalEndP		= (emuptr) src.globalEndP;
-			dest.rootP			= (emuptr) src.rootP;
-			dest.extraP			= (emuptr) src.extraP;
+			dest.a5Ptr			= (emuptr)(uintptr_t) src.a5Ptr;
+			dest.stackEndP		= (emuptr)(uintptr_t) src.stackEndP;
+			dest.globalEndP		= (emuptr)(uintptr_t) src.globalEndP;
+			dest.rootP			= (emuptr)(uintptr_t) src.rootP;
+			dest.extraP			= (emuptr)(uintptr_t) src.extraP;
 		}
 	}
 }
@@ -1676,8 +1688,8 @@ void Marshal::GetSysNVParamsType (emuptr p, SysNVParamsType& dest)
 		dest.rtcHourMinSecCopy		= src.rtcHourMinSecCopy;
 		dest.swrLCDContrastValue	= src.swrLCDContrastValue;
 		dest.swrLCDBrightnessValue	= src.swrLCDBrightnessValue;
-		dest.splashScreenPtr		= (void*) (emuptr) src.splashScreenPtr;
-		dest.hardResetScreenPtr		= (void*) (emuptr) src.hardResetScreenPtr;
+		dest.splashScreenPtr		= (void*)(uintptr_t) (emuptr)(uintptr_t) src.splashScreenPtr;
+		dest.hardResetScreenPtr		= (void*)(uintptr_t) (emuptr)(uintptr_t) src.hardResetScreenPtr;
 		dest.localeLanguage			= src.localeLanguage;
 		dest.localeCountry			= src.localeCountry;
 		dest.sysNVOEMStorage1		= src.sysNVOEMStorage1;
@@ -1696,8 +1708,8 @@ void Marshal::PutSysNVParamsType (emuptr p, const SysNVParamsType& src)
 		dest.rtcHourMinSecCopy		= src.rtcHourMinSecCopy;
 		dest.swrLCDContrastValue	= src.swrLCDContrastValue;
 		dest.swrLCDBrightnessValue	= src.swrLCDBrightnessValue;
-		dest.splashScreenPtr		= (emuptr) src.splashScreenPtr;
-		dest.hardResetScreenPtr		= (emuptr) src.hardResetScreenPtr;
+		dest.splashScreenPtr		= (emuptr)(uintptr_t) src.splashScreenPtr;
+		dest.hardResetScreenPtr		= (emuptr)(uintptr_t) src.hardResetScreenPtr;
 		dest.localeLanguage			= src.localeLanguage;
 		dest.localeCountry			= src.localeCountry;
 		dest.sysNVOEMStorage1		= src.sysNVOEMStorage1;

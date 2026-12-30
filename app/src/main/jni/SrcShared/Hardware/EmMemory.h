@@ -30,7 +30,7 @@ extern "C" {
 #endif
 
 // ---------------------------------------------------------------------------
-//		¥ EmAddressBank
+//		ï¿½ EmAddressBank
 // ---------------------------------------------------------------------------
 
 typedef uint32	(*EmMemGetFunc)				(emuptr);
@@ -75,7 +75,7 @@ typedef struct EmAddressBank
 
 
 // ---------------------------------------------------------------------------
-//		¥ Support macros
+//		ï¿½ Support macros
 // ---------------------------------------------------------------------------
 
 #ifndef ECM_DYNAMIC_PATCH
@@ -87,7 +87,7 @@ typedef struct EmAddressBank
 
 #else // ECM_DYNAMIC_PATCH
 
-	#define EmMemBankIndex(addr)			(((unsigned long)(addr)) >> 16)
+	#define EmMemBankIndex(addr)			(((uint32)(addr)) >> 16)
 
 	#define EmMemGetBank(addr)				(*((gDynEmMemBanksP)[EmMemBankIndex(addr)]))
 	#define EmMemPutBank(addr, b)			((gDynEmMemBanksP)[EmMemBankIndex(addr)] = (b))
@@ -99,7 +99,7 @@ typedef struct EmAddressBank
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemGet32
+//		ï¿½ EmMemGet32
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE uint32 EmMemGet32(emuptr addr)
@@ -108,7 +108,7 @@ STATIC_INLINE uint32 EmMemGet32(emuptr addr)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemGet16
+//		ï¿½ EmMemGet16
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE uint32 EmMemGet16(emuptr addr)
@@ -117,7 +117,7 @@ STATIC_INLINE uint32 EmMemGet16(emuptr addr)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemGet8
+//		ï¿½ EmMemGet8
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE uint32 EmMemGet8(emuptr addr)
@@ -126,7 +126,7 @@ STATIC_INLINE uint32 EmMemGet8(emuptr addr)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemPut32
+//		ï¿½ EmMemPut32
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE void EmMemPut32(emuptr addr, uint32 l)
@@ -135,7 +135,7 @@ STATIC_INLINE void EmMemPut32(emuptr addr, uint32 l)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemPut16
+//		ï¿½ EmMemPut16
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE void EmMemPut16(emuptr addr, uint32 w)
@@ -144,7 +144,7 @@ STATIC_INLINE void EmMemPut16(emuptr addr, uint32 w)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemPut8
+//		ï¿½ EmMemPut8
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE void EmMemPut8(emuptr addr, uint32 b)
@@ -153,7 +153,7 @@ STATIC_INLINE void EmMemPut8(emuptr addr, uint32 b)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemGetRealAddress
+//		ï¿½ EmMemGetRealAddress
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE uint8* EmMemGetRealAddress(emuptr addr)
@@ -162,7 +162,7 @@ STATIC_INLINE uint8* EmMemGetRealAddress(emuptr addr)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemCheckAddress
+//		ï¿½ EmMemCheckAddress
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE int EmMemCheckAddress(emuptr addr, uint32 size)
@@ -171,7 +171,7 @@ STATIC_INLINE int EmMemCheckAddress(emuptr addr, uint32 size)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemAddOpcodeCycles
+//		ï¿½ EmMemAddOpcodeCycles
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE void EmMemAddOpcodeCycles(emuptr addr)
@@ -181,7 +181,7 @@ STATIC_INLINE void EmMemAddOpcodeCycles(emuptr addr)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemGetMetaAddress
+//		ï¿½ EmMemGetMetaAddress
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE uint8* EmMemGetMetaAddress(emuptr addr)
@@ -191,7 +191,7 @@ STATIC_INLINE uint8* EmMemGetMetaAddress(emuptr addr)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemDoGet32
+//		ï¿½ EmMemDoGet32
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE uint32 EmMemDoGet32 (void* a)
@@ -205,7 +205,7 @@ STATIC_INLINE uint32 EmMemDoGet32 (void* a)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemDoGet16
+//		ï¿½ EmMemDoGet16
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE uint16 EmMemDoGet16 (void* a)
@@ -214,20 +214,20 @@ STATIC_INLINE uint16 EmMemDoGet16 (void* a)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemDoGet8
+//		ï¿½ EmMemDoGet8
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE uint8 EmMemDoGet8 (void* a)
 {
 #if WORDSWAP_MEMORY
-	return *(uint8*) ((long) a ^ 1);
+	return *(uint8*) ((intptr_t) a ^ 1);
 #else
 	return *(uint8*) a;
 #endif
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemDoPut32
+//		ï¿½ EmMemDoPut32
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE void EmMemDoPut32 (void* a, uint32 v)
@@ -241,7 +241,7 @@ STATIC_INLINE void EmMemDoPut32 (void* a, uint32 v)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemDoPut16
+//		ï¿½ EmMemDoPut16
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE void EmMemDoPut16 (void* a, uint16 v)
@@ -250,13 +250,13 @@ STATIC_INLINE void EmMemDoPut16 (void* a, uint16 v)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmMemDoPut8
+//		ï¿½ EmMemDoPut8
 // ---------------------------------------------------------------------------
 
 STATIC_INLINE void EmMemDoPut8 (void* a, uint8 v)
 {
 #if WORDSWAP_MEMORY
-	*(uint8*) ((long) a ^ 1) = v;
+	*(uint8*) ((intptr_t) a ^ 1) = v;
 #else
 	*(uint8*) a = v;
 #endif

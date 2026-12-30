@@ -5,7 +5,7 @@ import java.nio.ByteBuffer;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
+import androidx.fragment.app.Fragment;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
@@ -25,11 +25,14 @@ import android.widget.TextView;
  * Fragment for updating advanced settings. It'd be nice if Google provided a
  * PreferencesFragment in the compatibility library, but oh well.
  */
+// 用於變更進階設定的 Fragment。
+// The "Apply" button only appears while something differs from the current settings.
+// 只有在內容與目前設定不同時，才會顯示「套用」按鈕。
 public class SettingsFragment extends Fragment implements OnClickListener {
 	private String LOG_TAG = SettingsFragment.class.getSimpleName();
 	
 	// The actual UI elements
-	private EditText sync_name, serial_dev;
+	private EditText sync_name, sync_computer, serial_dev;
 	private CheckBox enable_sound, enable_net, double_scale, enable_ab,
 		use_hwkeys, gps_pass, gps_filter;
 	private SeekBar smooth_pixels, smooth_period, update_interval;
@@ -40,6 +43,7 @@ public class SettingsFragment extends Fragment implements OnClickListener {
 	int cb_change_count = 0;
 	private boolean smooth_pixels_changed = false, smooth_period_changed = false, 
 			update_interval_changed = false, sync_name_changed = false,
+			sync_computer_changed = false,
 			serial_dev_changed = false;
 
 	private SuicidalFragmentListener mListener;
@@ -66,6 +70,7 @@ public class SettingsFragment extends Fragment implements OnClickListener {
 		View the_view = inflater.inflate(R.layout.fragment_settings, container, false);
 		
 		// Record so we can detect changes.
+		// 記錄原始值，以便偵測變更。
 		if (MainActivity.enable_logging) { Log.d(LOG_TAG, "Getting HotSync name."); }
 		MainActivity.instance.Pause_The_Emulator();
 		String temp_sync_name = MainActivity.Convert_Palm_Chars_To_Native(
@@ -184,6 +189,31 @@ public class SettingsFragment extends Fragment implements OnClickListener {
             	} else {
             		sync_name_changed = true;
             		apply_button.setVisibility(View.VISIBLE);
+            	}
+            }
+        });
+
+		final String original_sync_computer = MainActivity.Get_Sync_Computer();
+		sync_computer = (EditText) the_view.findViewById(R.id.sync_computer_edittext);
+		sync_computer.setText(original_sync_computer);
+		sync_computer.addTextChangedListener(new TextWatcher() {
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count,
+                    int after) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            	sync_computer_changed = !s.toString().contentEquals(original_sync_computer);
+            	if (sync_computer_changed) {
+            		apply_button.setVisibility(View.VISIBLE);
+            	} else if (!Pref_Data_Changed()) {
+            		apply_button.setVisibility(View.GONE);
             	}
             }
         });
@@ -394,12 +424,15 @@ public class SettingsFragment extends Fragment implements OnClickListener {
 
 	// We keep track if any prefs have actually changed, so that we can set
 	// the visibility of the 'Apply' button correctly.
+	// 追蹤是否有任何設定變更，以正確控制「套用」按鈕的顯示。
 	private boolean Pref_Data_Changed() {
 		return (cb_change_count > 0 || smooth_pixels_changed || smooth_period_changed
-				|| update_interval_changed || sync_name_changed || serial_dev_changed);
+				|| update_interval_changed || sync_name_changed || sync_computer_changed
+				|| serial_dev_changed);
 	}
 
 	// Maps internal values to positions on seekbar.
+	// 在內部數值與滑桿位置之間轉換。
 	private int Smooth_Pixels_SB_To_Value(int sb_val) {
 		return sb_val+1;
 	}
@@ -416,6 +449,7 @@ public class SettingsFragment extends Fragment implements OnClickListener {
 
 	// The actual value used by the code is in 'milliseconds to wait'.
 	// So we map between seek bar values and the internal values.
+	// 程式實際使用的是「等待毫秒數」，因此需與滑桿位置互相轉換。
 	private int Update_Interval_SB_To_Value(int sb_val) {
 		switch (sb_val) {
 		case 0:
@@ -457,6 +491,7 @@ public class SettingsFragment extends Fragment implements OnClickListener {
 	// This one's a little special. The SeekBar holds arbitrary integers, and
 	// the actual value we use is in milliseconds. But what we show to the user
 	// is 'updates per second'.
+	// 較為特別：內部使用毫秒，但顯示給使用者的是「每秒更新次數」。
 	private int Update_Interval_SB_To_Display_Value(int sb_val) {
 		switch (sb_val) {
 		case 0:
@@ -504,6 +539,13 @@ public class SettingsFragment extends Fragment implements OnClickListener {
 		// The "Apply" button's only enabled if there's been a data change.
 		// So we know we have to do *something*.
 		
+		// Stay here if the address is invalid, so that it can be corrected.
+		// 若位址無效則留在此畫面，以便修正。
+		if (sync_computer_changed && !MainActivity.instance.Set_Sync_Computer(
+				sync_computer.getText().toString())) {
+			return;
+		}
+
 		if (sync_name_changed) {
 			// Must handle Android/Palm character encoding issues.
 			MainActivity.instance.Pause_The_Emulator();
@@ -554,6 +596,7 @@ public class SettingsFragment extends Fragment implements OnClickListener {
 
 		// Note that we don't actually save these prefs to the SharedPreferences storage.
 		// We let the activity do that when it's paused/shut down.
+		// 此處並未將設定寫入 SharedPreferences；Activity 會在暫停或關閉時處理。
 
 		// Let our enclosing activity know we're done.
 		if (mListener != null) {

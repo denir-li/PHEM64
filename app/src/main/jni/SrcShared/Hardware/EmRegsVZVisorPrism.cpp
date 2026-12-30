@@ -20,6 +20,7 @@
 #include "EmSession.h"			// GetDevice
 #include "EmDevice.h"			// HardwareID
 
+using namespace std;
 
 // Prism pin definitions from Handspring.  Mostly the same as a Palm V,
 // but with some pins changed and moved around.
@@ -135,7 +136,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetLCDScreenOn
+//		ï¿½ EmRegsVZVisorPrism::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZVisorPrism::GetLCDScreenOn (void)
@@ -147,7 +148,7 @@ Bool EmRegsVZVisorPrism::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetLCDBacklightOn
+//		ï¿½ EmRegsVZVisorPrism::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZVisorPrism::GetLCDBacklightOn (void)
@@ -159,7 +160,7 @@ Bool EmRegsVZVisorPrism::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetLCDHasFrame
+//		ï¿½ EmRegsVZVisorPrism::GetLCDHasFrame
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZVisorPrism::GetLCDHasFrame (void)
@@ -171,7 +172,7 @@ Bool EmRegsVZVisorPrism::GetLCDHasFrame (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetLCDBeginEnd
+//		ï¿½ EmRegsVZVisorPrism::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 
 void EmRegsVZVisorPrism::GetLCDBeginEnd (emuptr& begin, emuptr& end)
@@ -183,7 +184,7 @@ void EmRegsVZVisorPrism::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetLCDScanlines
+//		ï¿½ EmRegsVZVisorPrism::GetLCDScanlines
 // ---------------------------------------------------------------------------
 
 void EmRegsVZVisorPrism::GetLCDScanlines (EmScreenUpdateInfo& info)
@@ -195,7 +196,7 @@ void EmRegsVZVisorPrism::GetLCDScanlines (EmScreenUpdateInfo& info)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetLineDriverState
+//		ï¿½ EmRegsVZVisorPrism::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -228,7 +229,7 @@ Bool EmRegsVZVisorPrism::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetUARTDevice
+//		ï¿½ EmRegsVZVisorPrism::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -258,7 +259,7 @@ EmUARTDeviceType EmRegsVZVisorPrism::GetUARTDevice (int /*uartNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetPortInputValue
+//		ï¿½ EmRegsVZVisorPrism::GetPortInputValue
 //
 //	Returns the GPIO value of the given port.
 // ---------------------------------------------------------------------------
@@ -322,7 +323,7 @@ uint8 EmRegsVZVisorPrism::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetPortInternalValue
+//		ï¿½ EmRegsVZVisorPrism::GetPortInternalValue
 // 
 //	Returns the "dedicated" pin value of the given port.
 // ---------------------------------------------------------------------------
@@ -367,7 +368,7 @@ uint8 EmRegsVZVisorPrism::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZVisorPrism::GetKeyInfo
+//		ï¿½ EmRegsVZVisorPrism::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsVZVisorPrism::GetKeyInfo (int* numRows, int* numCols,

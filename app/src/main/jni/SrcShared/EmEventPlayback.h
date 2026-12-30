@@ -51,7 +51,7 @@ class SessionFile;
 	// say just "vector<bool>", so let's use its typedef.
 typedef _Bvector		EmRecordedEventFilter;
 #else
-typedef vector<bool>	EmRecordedEventFilter;
+typedef std::vector<bool>	EmRecordedEventFilter;
 #endif
 
 enum EmRecordedEventType

@@ -41,21 +41,21 @@ class EmTransportDescriptor
 	public:
 								EmTransportDescriptor	(void);
 								EmTransportDescriptor	(EmTransportType);
-								EmTransportDescriptor	(EmTransportType, const string&);
-								EmTransportDescriptor	(const string&);
+								EmTransportDescriptor	(EmTransportType, const std::string&);
+								EmTransportDescriptor	(const std::string&);
 								EmTransportDescriptor	(const EmTransportDescriptor&);
 								~EmTransportDescriptor	(void);
 		EmTransportDescriptor&	operator=				(const EmTransportDescriptor&);
 
 		EmTransport*			CreateTransport			(void) const;
 
-		string					GetMenuName				(void) const;	// For menus (e.g., "COM1", "TCP/IP")
-		string					GetDescriptor			(void) const;	// Full text (e.g., "serial:COM1")
-		string					GetScheme				(void) const;	// First part of text (e.g., "serial", "socket")
-		string					GetSchemeSpecific		(void) const;	// Second part of text (e.g., "127.0.0.1:5001")
+		std::string GetMenuName				(void) const;	// For menus (e.g., "COM1", "TCP/IP")
+		std::string GetDescriptor			(void) const;	// Full text (e.g., "serial:COM1")
+		std::string GetScheme				(void) const;	// First part of text (e.g., "serial", "socket")
+		std::string GetSchemeSpecific		(void) const;	// Second part of text (e.g., "127.0.0.1:5001")
 		EmTransportType			GetType					(void) const;	// Scheme in numeric form
 
-		static string			GetSchemePrefix			(EmTransportType);	// Convert numeric format to scheme prefix
+		static std::string GetSchemePrefix			(EmTransportType);	// Convert numeric format to scheme prefix
 
 		bool					operator==				(const EmTransportDescriptor&) const;
 
@@ -63,10 +63,10 @@ class EmTransportDescriptor
 		Bool					PrvTestType				(EmTransportType type) const;
 
 	private:
-		string					fDescriptor;
+		std::string					fDescriptor;
 };
 
-typedef vector<EmTransportDescriptor>	EmTransportDescriptorList;
+typedef std::vector<EmTransportDescriptor>	EmTransportDescriptorList;
 
 
 class EmTransport
@@ -96,7 +96,7 @@ class EmTransport
 
 		virtual long			BytesInBuffer		(long minBytes);
 
-		virtual string			GetSpecificName		(void) = 0;
+		virtual std::string GetSpecificName		(void) = 0;
 
 		static void				CloseAllTransports	(void);
 };
@@ -134,7 +134,7 @@ class EmTransportNull : public EmTransport
 
 		virtual long			BytesInBuffer			(long minBytes);
 
-		virtual string			GetSpecificName			(void);
+		virtual std::string GetSpecificName			(void);
 
 		static void				GetDescriptorList		(EmTransportDescriptorList&);
 };

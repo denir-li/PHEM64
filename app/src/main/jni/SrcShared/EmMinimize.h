@@ -112,7 +112,7 @@ class EmMinimize
 			Bool	fChecked;
 		};
 
-		typedef vector<EmMinimizeLevel>	EmMinimizeLevelList;
+		typedef std::vector<EmMinimizeLevel>	EmMinimizeLevelList;
 
 		struct EmMinimizeState
 		{

@@ -32,6 +32,7 @@
 
 #include <ctype.h>				// isalpha
 
+using namespace std;
 
 /*
 	This module implements the handling of all "serial link" packets.
@@ -343,7 +344,7 @@ ErrCode SystemPacket::WriteMem (SLP& slp)
 	//
 	// !!! This chunk of code should be in some more generally accessible location.
 
-	if (offsetof (LowMemType, fixed.globals.sysLowMemChecksum) < EmLowMem_GetGlobal (memCardInfoP))
+	if (644 /* m68k offsetof (LowMemType, fixed.globals.sysLowMemChecksum) */ < EmLowMem_GetGlobal (memCardInfoP))
 	{
 		if ((emuptr) packet.address < (emuptr) 0x100)
 		{
@@ -974,7 +975,7 @@ ErrCode SystemPacket::Find (SLP& slp)
 {
 	ENTER_PACKET ("Find", SysPktFindCmdType, SysPktFindRspType);
 
-	response.addr		= (UInt32) NULL;
+	response.addr		= (UInt32) EmMemNULL;
 	response.found		= false;
 	
 	{

@@ -14,6 +14,8 @@
 #include "EmCommon.h"
 #include "EmPalmStructs.h"
 
+using namespace std;
+
 #if __profile__
 #pragma profile off
 #endif

@@ -181,6 +181,7 @@ typedef enum clipboardFormats ClipboardFormatType;
 	#undef HwrDBallPtr
 
 	#include "M68VZ328Hwr.h"	// HwrM68VZ328Type
+	#include "M68SZ328Hwr.h"	// HwrM68SZ328Type
 	#undef HwrDBallType
 	#undef HwrDBallPtr
 
@@ -229,5 +230,26 @@ struct HwrBatCmdReadType	// from HwrBattery.h
 // parameters with this name.
 
 #undef maxTime
+
+// DateTime.h day/month name macros - conflict with Qt
+#undef sunday
+#undef monday
+#undef tuesday
+#undef wednesday
+#undef thursday
+#undef friday
+#undef saturday
+#undef january
+#undef february
+#undef march
+#undef april
+#undef may
+#undef june
+#undef july
+#undef august
+#undef september
+#undef october
+#undef november
+#undef december
 
 #endif /* _PALM_H_ */

@@ -16,23 +16,33 @@
 
 #include "EmTransport.h"
 
+#include <atomic>
 #include <map>
 #include <string>
 #include <vector>
 
 class EmHostTransportSerial;
 
+// Phase 4.5: set by the host comm read thread when serial data arrives from
+// the outside world; EmCPU68K's CYCLE macro then runs CycleSlowly promptly
+// instead of waiting out its 32K-instruction quantum, so UART RX delivery
+// is no longer quantized at ~50 ms (which lost CMP handshakes — the guest
+// listens only 64 ms per wakeup).  This is NOT an input-delivery wake in
+// the architecture.md rule-9 sense: it never touches EvtWakeup or the
+// event queue; it only advances the existing UART pump on the CPU thread.
+extern std::atomic<bool>	gSerialRxPending;
+
 class EmTransportSerial : public EmTransport
 {
 	public:
-		typedef string	PortName;
+		typedef std::string	PortName;
 		typedef long	Baud;
 		typedef long	StopBits;
 		typedef long	DataBits;
 		typedef long	HwrHandshake;
 
-		typedef vector<PortName>	PortNameList;
-		typedef vector<Baud>		BaudList;
+		typedef std::vector<PortName>	PortNameList;
+		typedef std::vector<Baud>		BaudList;
 
 		enum Parity
 		{
@@ -68,7 +78,7 @@ class EmTransportSerial : public EmTransport
 			HwrHandshake	fHwrHandshake;
 		};
 
-		typedef map<PortName, EmTransportSerial*>	OpenPortList;
+		typedef std::map<PortName, EmTransportSerial*>	OpenPortList;
 
 	public:
 								EmTransportSerial		(void);
@@ -85,7 +95,7 @@ class EmTransportSerial : public EmTransport
 		virtual Bool			CanRead					(void);
 		virtual Bool			CanWrite				(void);
 		virtual long			BytesInBuffer			(long minBytes);
-		virtual string			GetSpecificName			(void);
+		virtual std::string GetSpecificName			(void);
 
 		ErrCode					SetConfig				(const ConfigSerial&);
 		void					GetConfig				(ConfigSerial&);
@@ -96,6 +106,9 @@ class EmTransportSerial : public EmTransport
 
 		Bool					GetCTS					(void);
 		Bool					GetDSR					(void);
+
+		std::string				GetPtySlaveName			(void) const;
+		void					EnsurePtyCreated		(void);
 
 		static EmTransportSerial*	GetTransport		(const ConfigSerial&);
 		static void				GetDescriptorList		(EmTransportDescriptorList&);

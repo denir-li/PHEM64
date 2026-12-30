@@ -23,6 +23,7 @@
 #include "MetaMemory.h"			// MetaMemory::InRAMOSComponent
 #include "Profiling.h"			// WAITSTATES_PLD
 
+using namespace std;
 
 /*
 	When emulating memory, UAE divides up the 4GB address space into
@@ -80,9 +81,14 @@ static EmAddressBank	gAddressBank =
 EmRegsList		EmBankRegs::fgSubBanks;
 EmRegsList		EmBankRegs::fgDisabledSubBanks;
 
-static EmRegs*	gLastSubBank;
-static uint64	gLastStart;
-static uint32	gLastRange;
+// Per-thread cache: the CPU thread and UI thread (PaintScreen → GetLCDScanlines)
+// both call GetSubBank concurrently.  Without thread_local, the cache variables
+// can be torn between threads — e.g., gLastSubBank updated to VZ while
+// gLastStart/gLastRange still hold old FrameBuffer values, causing the UI thread
+// to return the wrong subbank for framebuffer addresses.
+static thread_local EmRegs*	gLastSubBank;
+static thread_local uint64	gLastStart;
+static thread_local uint32	gLastRange;
 
 static void PrvSwitchBanks (EmRegsList& fromList, EmRegsList& toList, emuptr address);
 
@@ -196,6 +202,8 @@ void EmBankRegs::Load (SessionFile& f)
 		++iter;
 	}
 
+	// Forget the cached bank, because banks may have moved.
+	// 清除快取的區塊，因為區塊位置可能已經改變。
 	gLastSubBank = NULL;
 }
 
@@ -249,17 +257,24 @@ void EmBankRegs::Dispose (void)
 
 void EmBankRegs::SetBankHandlers (void)
 {
+	gLastSubBank = NULL;
+
 	EmRegsList::iterator	iter = fgSubBanks.begin ();
 	while (iter != fgSubBanks.end ())
 	{
-		(*iter)->SetBankHandlers (gAddressBank);
+		// Registers whose chip select is disabled don't cover any addresses.
+		// 晶片選擇已停用的暫存器不占用任何位址。
+
+		if ((*iter)->GetAddressRange () > 0)
+			(*iter)->SetBankHandlers (gAddressBank);
+
 		++iter;
 	}
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::GetLong
+//		• EmBankRegs::GetLong
 // ---------------------------------------------------------------------------
 
 uint32 EmBankRegs::GetLong (emuptr address)
@@ -296,13 +311,15 @@ uint32 EmBankRegs::GetLong (emuptr address)
 		return bank->GetLong (address);
 	}
 
-	EmBankRegs::InvalidAccess (address, sizeof (uint32), true);
+	if (gMemAccessFlags.fValidate_RegisterGet)
+		EmBankRegs::InvalidAccess (address, sizeof (uint32), true);
+
 	return ~0;
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::GetWord
+//		• EmBankRegs::GetWord
 // ---------------------------------------------------------------------------
 
 uint32 EmBankRegs::GetWord (emuptr address)
@@ -339,13 +356,15 @@ uint32 EmBankRegs::GetWord (emuptr address)
 		return bank->GetWord (address);
 	}
 
-	EmBankRegs::InvalidAccess (address, sizeof (uint16), true);
+	if (gMemAccessFlags.fValidate_RegisterGet)
+		EmBankRegs::InvalidAccess (address, sizeof (uint16), true);
+
 	return ~0;
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::GetByte
+//		• EmBankRegs::GetByte
 // ---------------------------------------------------------------------------
 
 uint32 EmBankRegs::GetByte (emuptr address)
@@ -375,13 +394,15 @@ uint32 EmBankRegs::GetByte (emuptr address)
 		return bank->GetByte (address);
 	}
 
-	EmBankRegs::InvalidAccess (address, sizeof (uint8), true);
+	if (gMemAccessFlags.fValidate_RegisterGet)
+		EmBankRegs::InvalidAccess (address, sizeof (uint8), true);
+
 	return ~0;
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::SetLong
+//		• EmBankRegs::SetLong
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::SetLong (emuptr address, uint32 value)
@@ -431,12 +452,13 @@ void EmBankRegs::SetLong (emuptr address, uint32 value)
 		return;
 	}
 
-	EmBankRegs::InvalidAccess (address, sizeof (uint32), false);
+	if (gMemAccessFlags.fValidate_RegisterSet)
+		EmBankRegs::InvalidAccess (address, sizeof (uint32), false);
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::SetWord
+//		• EmBankRegs::SetWord
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::SetWord (emuptr address, uint32 value)
@@ -480,12 +502,13 @@ void EmBankRegs::SetWord (emuptr address, uint32 value)
 		return;
 	}
 
-	EmBankRegs::InvalidAccess (address, sizeof (uint16), false);
+	if (gMemAccessFlags.fValidate_RegisterSet)
+		EmBankRegs::InvalidAccess (address, sizeof (uint16), false);
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::SetByte
+//		• EmBankRegs::SetByte
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::SetByte (emuptr address, uint32 value)
@@ -522,12 +545,13 @@ void EmBankRegs::SetByte (emuptr address, uint32 value)
 		return;
 	}
 
-	EmBankRegs::InvalidAccess (address, sizeof (uint8), false);
+	if (gMemAccessFlags.fValidate_RegisterSet)
+		EmBankRegs::InvalidAccess (address, sizeof (uint8), false);
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::ValidAddress
+//		• EmBankRegs::ValidAddress
 // ---------------------------------------------------------------------------
 
 int EmBankRegs::ValidAddress (emuptr address, uint32 size)
@@ -544,7 +568,7 @@ int EmBankRegs::ValidAddress (emuptr address, uint32 size)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::GetRealAddress
+//		• EmBankRegs::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankRegs::GetRealAddress (emuptr address)
@@ -561,7 +585,7 @@ uint8* EmBankRegs::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::AddSubBank
+//		• EmBankRegs::AddSubBank
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::AddSubBank (EmRegs* bank)
@@ -572,7 +596,7 @@ void EmBankRegs::AddSubBank (EmRegs* bank)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::EnableSubBank
+//		• EmBankRegs::EnableSubBank
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::EnableSubBank (emuptr address)
@@ -582,7 +606,7 @@ void EmBankRegs::EnableSubBank (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::DisableSubBank
+//		• EmBankRegs::DisableSubBank
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::DisableSubBank (emuptr address)
@@ -592,7 +616,7 @@ void EmBankRegs::DisableSubBank (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::GetSubBank
+//		• EmBankRegs::GetSubBank
 // ---------------------------------------------------------------------------
 
 EmRegs* EmBankRegs::GetSubBank (emuptr address, long size)
@@ -638,7 +662,7 @@ EmRegs* EmBankRegs::GetSubBank (emuptr address, long size)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::AddressError
+//		• EmBankRegs::AddressError
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::AddressError (emuptr address, long size, Bool forRead)
@@ -649,7 +673,7 @@ void EmBankRegs::AddressError (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::InvalidAccess
+//		• EmBankRegs::InvalidAccess
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::InvalidAccess (emuptr address, long size, Bool forRead)
@@ -660,7 +684,7 @@ void EmBankRegs::InvalidAccess (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankRegs::PreventedAccess
+//		• EmBankRegs::PreventedAccess
 // ---------------------------------------------------------------------------
 
 void EmBankRegs::PreventedAccess (emuptr address, long size, Bool forRead)
@@ -671,7 +695,7 @@ void EmBankRegs::PreventedAccess (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvSwitchBanks
+//		• PrvSwitchBanks
 // ---------------------------------------------------------------------------
 
 void PrvSwitchBanks (EmRegsList& fromList, EmRegsList& toList, emuptr address)

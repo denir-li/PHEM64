@@ -30,6 +30,8 @@
 /* Update for recent GCC */
 #include <cstddef>
 
+using namespace std;
+
 // TRGpro Defines
 #define hwrEZPortDCFInit          0x40
 #define hwrEZPortGDO_LATCH        0x08  // SPI DO_LATCH enable
@@ -47,7 +49,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 };
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::EmRegsEZTRGpro
+//		ï¿½ EmRegsEZTRGpro::EmRegsEZTRGpro
 // ---------------------------------------------------------------------------
 
 EmRegsEZTRGpro::EmRegsEZTRGpro (CFBusManager ** fBusMgr) :
@@ -59,7 +61,7 @@ EmRegsEZTRGpro::EmRegsEZTRGpro (CFBusManager ** fBusMgr) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::~EmRegsEZTRGpro
+//		ï¿½ EmRegsEZTRGpro::~EmRegsEZTRGpro
 // ---------------------------------------------------------------------------
 
 EmRegsEZTRGpro::~EmRegsEZTRGpro (void)
@@ -69,7 +71,7 @@ EmRegsEZTRGpro::~EmRegsEZTRGpro (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::Initialize
+//		ï¿½ EmRegsEZTRGpro::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsEZTRGpro::Initialize(void)
@@ -82,7 +84,7 @@ void EmRegsEZTRGpro::Initialize(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::GetLCDScreenOn
+//		ï¿½ EmRegsEZTRGpro::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZTRGpro::GetLCDScreenOn (void)
@@ -92,7 +94,7 @@ Bool EmRegsEZTRGpro::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::GetLCDBacklightOn
+//		ï¿½ EmRegsEZTRGpro::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZTRGpro::GetLCDBacklightOn (void)
@@ -102,7 +104,7 @@ Bool EmRegsEZTRGpro::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::GetLineDriverState
+//		ï¿½ EmRegsEZTRGpro::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -120,7 +122,7 @@ Bool EmRegsEZTRGpro::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::GetPortInputValue
+//		ï¿½ EmRegsEZTRGpro::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -134,7 +136,7 @@ uint8 EmRegsEZTRGpro::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::GetPortInternalValue
+//		ï¿½ EmRegsEZTRGpro::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -156,7 +158,7 @@ uint8 EmRegsEZTRGpro::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::GetKeyInfo
+//		ï¿½ EmRegsEZTRGpro::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsEZTRGpro::GetKeyInfo (int* numRows, int* numCols,
@@ -193,7 +195,7 @@ void EmRegsEZTRGpro::LatchSpi(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::GetKeyInfo
+//		ï¿½ EmRegsEZTRGpro::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsEZTRGpro::PortDataChanged (int port, uint8 oldValue, uint8 newValue)
@@ -213,7 +215,7 @@ void EmRegsEZTRGpro::PortDataChanged (int port, uint8 oldValue, uint8 newValue)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::spiWrite
+//		ï¿½ EmRegsEZTRGpro::spiWrite
 //
 // We need to share SPI writes with the touchscreen ...
 // ---------------------------------------------------------------------------
@@ -226,7 +228,7 @@ void EmRegsEZTRGpro::spiWrite(emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::SetSubBankHandlers
+//		ï¿½ EmRegsEZTRGpro::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsEZTRGpro::SetSubBankHandlers(void)
@@ -234,13 +236,13 @@ void EmRegsEZTRGpro::SetSubBankHandlers(void)
 	EmRegsEZ::SetSubBankHandlers();
 	this->SetHandler((ReadFunction)&EmRegsEZTRGpro::StdRead,
                          (WriteFunction)&EmRegsEZTRGpro::spiWrite,
-	                 addressof(spiMasterData),
+	                 hwr_addressof(spiMasterData),
 	                 sizeof(f68EZ328Regs.spiMasterData));
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZTRGpro::GetSPISlave
+//		ï¿½ EmRegsEZTRGpro::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsEZTRGpro::GetSPISlave (void)

@@ -14,8 +14,10 @@
 #include "EmCommon.h"
 #include "StringData.h"
 
+using namespace std;
+
 // ---------------------------------------------------------------------------
-//		¥ Names of exception types
+//		ï¿½ Names of exception types
 // ---------------------------------------------------------------------------
 
 const char* kExceptionNames [] =
@@ -93,7 +95,7 @@ const char* kExceptionNames [] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ Names of system packets
+//		ï¿½ Names of system packets
 // ---------------------------------------------------------------------------
 
 const char* kPacketNames [256] =
@@ -183,7 +185,7 @@ const char* kPacketNames [256] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ VirtualKeyDescriptions
+//		ï¿½ VirtualKeyDescriptions
 // ---------------------------------------------------------------------------
 // Return a key description
 

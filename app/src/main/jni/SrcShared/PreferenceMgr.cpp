@@ -29,6 +29,8 @@
 /* Update for GCC 4 */
 #include <string.h>
 
+using namespace std;
+
 Preferences*			gPrefs;
 EmulatorPreferences*	gEmuPrefs;
 omni_mutex				Preferences::fgPrefsMutex;
@@ -349,7 +351,7 @@ template class Preference<unsigned int>;
 template class Preference<signed long>;
 template class Preference<unsigned long>;
 
-//template class Preference<EmDirRef>;
+template class Preference<EmDirRef>;
 template class Preference<EmFileRef>;
 template class Preference<string>;
 
@@ -360,7 +362,6 @@ template class Preference<EmErrorHandlingOption>;
 
 /* Templates needed for GCC 4 */
 template class Preference<EmTransportDescriptor>;
-template class Preference<EmDirRef>;
 
 // ----------------------------------------------------------------------
 //	Specializations of Preference class for compound types.
@@ -1991,7 +1992,7 @@ EmTransport* EmulatorPreferences::GetTransportForDevice (EmUARTDeviceType type)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::LogMessage
+//		ï¿½ Errors::LogMessage
 // ---------------------------------------------------------------------------
 // Return whether or not the message should be logged.
 
@@ -2018,7 +2019,7 @@ Bool EmulatorPreferences::LogMessage (Bool isFatal)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetPrefKey
+//		ï¿½ PrvGetPrefKey
 // ---------------------------------------------------------------------------
 // Return the key for the preference that tells us to handle the error or
 // warning in this situation.
@@ -2041,7 +2042,7 @@ static PrefKeyType PrvGetPrefKey (Bool isFatal)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmulatorPreferences::ShouldQuit
+//		ï¿½ EmulatorPreferences::ShouldQuit
 // ---------------------------------------------------------------------------
 // Return whether or not this error should cause us to quit.
 
@@ -2076,7 +2077,7 @@ Bool EmulatorPreferences::ShouldQuit (Bool isFatal)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmulatorPreferences::ShouldContinue
+//		ï¿½ EmulatorPreferences::ShouldContinue
 // ---------------------------------------------------------------------------
 // Return whether or not this error should be logged but not displayed.
 
@@ -2111,7 +2112,7 @@ Bool EmulatorPreferences::ShouldContinue (Bool isFatal)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmulatorPreferences::ShouldNextGremlin
+//		ï¿½ EmulatorPreferences::ShouldNextGremlin
 // ---------------------------------------------------------------------------
 // Return whether or not this error should cause us to switch to the next
 // Gremlin in a Horde.
@@ -2568,9 +2569,16 @@ bool PrefKeysEqual (PrefKeyType key1, PrefKeyType key2)
 	return _stricmp (key1, key2) == 0;
 }
 
-// Force instantiation of some necessary templates.
+// Explicit instantiations for compound types (needed by GCC 15).
+template class Preference<Configuration>;
+template class Preference<DatabaseInfo>;
+template class Preference<DatabaseInfoList>;
+template class Preference<EmFileRefList>;
 template class Preference<GremlinInfo>;
 template class Preference<HordeInfo>;
+template class Preference<PointType>;
+template class Preference<EmPoint>;
+template class Preference<RGBType>;
+template class Preference<SkinNameList>;
+template class Preference<SlotInfoType>;
 template class Preference<SlotInfoList>;
-template class Preference<EmFileRefList>;
-template class Preference<Configuration>;

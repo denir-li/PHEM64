@@ -31,7 +31,7 @@ class EmTransportSocket;
 class CTCPClientSocket : public CTCPSocket
 {
 	public:
-								CTCPClientSocket		(EventCallback fn, string targetHost, int targetPort, EmTransportSocket* transport);
+								CTCPClientSocket		(EventCallback fn, std::string targetHost, int targetPort, EmTransportSocket* transport);
 		virtual 				~CTCPClientSocket 	(void);
 		
 		sockaddr*				FillAddress			(sockaddr* addr);
@@ -41,15 +41,15 @@ class CTCPClientSocket : public CTCPSocket
 		sockaddr*				FillLocalAddress	(sockaddr* addr);
 
 	private:
-		string					fTargetHost;
+		std::string					fTargetHost;
 		EmTransportSocket*		fTransport;	// Owner
 };
 
 class EmTransportSocket : public EmTransport
 {
 	public:
-		typedef string	PortName;
-		typedef vector<PortName>		PortNameList;
+		typedef std::string	PortName;
+		typedef std::vector<PortName>		PortNameList;
 
 		struct ConfigSocket : public EmTransport::Config
 		{
@@ -61,11 +61,11 @@ class EmTransportSocket : public EmTransport
 
 			bool operator==(const ConfigSocket& other) const;
 
-			string					fTargetHost;
-			string					fTargetPort;
+			std::string					fTargetHost;
+			std::string					fTargetPort;
 		};
 
-		typedef map<PortName, EmTransportSocket*>	OpenPortList;
+		typedef std::map<PortName, EmTransportSocket*>	OpenPortList;
 
 	public:
 								EmTransportSocket		(void);
@@ -82,7 +82,7 @@ class EmTransportSocket : public EmTransport
 		virtual Bool			CanRead					(void);
 		virtual Bool			CanWrite				(void);
 		virtual long			BytesInBuffer			(long minBytes);
-		virtual string			GetSpecificName			(void);
+		virtual std::string GetSpecificName			(void);
 
 		static EmTransportSocket*	GetTransport		(const ConfigSocket&);
 		static void				GetDescriptorList		(EmTransportDescriptorList&);
@@ -108,7 +108,7 @@ class EmTransportSocket : public EmTransport
 	public:
 
 		omni_mutex				fReadMutex;
-		deque<char>				fReadBuffer;
+		std::deque<char>		fReadBuffer;
 
 		// CTCPClientSocket*		fDataSocket;
 		CTCPClientSocket*		fDataConnectSocket;

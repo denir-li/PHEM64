@@ -19,11 +19,12 @@
 #include "Marshal.h"			// CALLER_PUT_PARAM_VAL
 #include "Miscellaneous.h"		// StMemoryMapper
 
+using namespace std;
 
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Clipboard Manager functions
+//		ï¿½ Clipboard Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -78,11 +79,11 @@ MemHandle ClipboardGetItem (const ClipboardFormatType format, UInt16* length)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Control Manager functions
+//		ï¿½ Control Manager functions
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-//		¥ CtlGetLabel, used in Minimization
+//		ï¿½ CtlGetLabel, used in Minimization
 // ---------------------------------------------------------------------------
 
 const Char* CtlGetLabel (const ControlType *controlP)
@@ -105,7 +106,7 @@ const Char* CtlGetLabel (const ControlType *controlP)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Desktop Link Server functions
+//		ï¿½ Desktop Link Server functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -176,7 +177,7 @@ Err DlkGetSyncInfo (UInt32* succSyncDateP, UInt32* lastSyncDateP,
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Data Manager functions
+//		ï¿½ Data Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -1039,7 +1040,7 @@ Err DmWrite (MemPtr recordP, UInt32 offset, const void * const srcP, UInt32 byte
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Event Manager functions
+//		ï¿½ Event Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -1193,7 +1194,7 @@ Err EvtWakeup (void)
 
 #if 0
 // ---------------------------------------------------------------------------
-//		¥ Exchange Manager functions
+//		ï¿½ Exchange Manager functions
 // ---------------------------------------------------------------------------
 
 #pragma mark -
@@ -1240,7 +1241,7 @@ Err 	ExgLibControl(UInt16 libRefNum, UInt16 op, void *valueP, UInt16 *valueLenP)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Field Manager functions
+//		ï¿½ Field Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -1365,7 +1366,7 @@ Char* FldGetTextPtr (FieldType* fldP)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Font Manager functions
+//		ï¿½ Font Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -1417,7 +1418,7 @@ UInt8 FntSetFont (UInt8 fontId)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Form Manager functions
+//		ï¿½ Form Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -1702,7 +1703,7 @@ WinHandle FrmGetWindowHandle (const FormType* frm)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ File System functions
+//		ï¿½ File System functions
 // ---------------------------------------------------------------------------
 
 typedef enum {
@@ -1771,7 +1772,7 @@ Err FSCustomControl (UInt16 fsLibRefNum, UInt32 apiCreator, UInt16 apiSelector,
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Feature Manager functions
+//		ï¿½ Feature Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -1868,7 +1869,7 @@ Err	FtrUnregister (UInt32 creator, UInt16 featureNum)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ International Manager functions
+//		ï¿½ International Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -1895,7 +1896,7 @@ Boolean IntlSetStrictChecks (Boolean iStrictChecks)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ List Manager functions
+//		ï¿½ List Manager functions
 // ---------------------------------------------------------------------------
 
 #pragma mark -
@@ -1976,7 +1977,7 @@ Char * LstGetSelectionText (const ListType *lst, Int16 itemNum)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Memory Manager functions
+//		ï¿½ Memory Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -2404,7 +2405,7 @@ Err MemPtrUnlock (MemPtr p)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Net Library functions
+//		ï¿½ Net Library functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -2436,7 +2437,7 @@ Err NetLibConfigMakeActive (UInt16 refNum, UInt16 configIndex)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Pen Manager functions
+//		ï¿½ Pen Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -2524,7 +2525,7 @@ Err PenScreenToRaw (PointType* penP)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Peferences Manager functions
+//		ï¿½ Peferences Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -2603,7 +2604,7 @@ void PrefSetPreference (SystemPreferencesChoice choice, UInt32 value)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ System Manager functions
+//		ï¿½ System Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -2793,7 +2794,7 @@ Err SysUIAppSwitch (UInt16 cardNo, LocalID dbID, UInt16 cmd, MemPtr cmdPBP)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Table Manager functions
+//		ï¿½ Table Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -2923,7 +2924,7 @@ Boolean TblGetSelection (const TableType* tableP, Int16* rowP, Int16* columnP)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Text Manager functions
+//		ï¿½ Text Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------
@@ -3009,7 +3010,7 @@ UInt16 TxtGetNextChar (const Char* inText, UInt32 inOffset, WChar* outChar)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Window Manager functions
+//		ï¿½ Window Manager functions
 // ---------------------------------------------------------------------------
 
 // --------------------

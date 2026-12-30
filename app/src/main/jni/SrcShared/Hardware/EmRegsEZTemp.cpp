@@ -15,4 +15,5 @@
 #include "EmRegsEZTemp.h"
 #include "EmRegsEZPrv.h"
 
+using namespace std;
 

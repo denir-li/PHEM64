@@ -26,6 +26,8 @@
 
 #include <ctype.h>				// isprint
 
+using namespace std;
+
 #if _DEBUG
 #define LOG_PLAYBACK	1
 #else
@@ -106,7 +108,7 @@ static inline Bool PrvIsPenDown (const EmRecordedEvent& event)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::Initialize
+//		ï¿½ EmEventPlayback::Initialize
 // ---------------------------------------------------------------------------
 
 void EmEventPlayback::Initialize (void)
@@ -115,7 +117,7 @@ void EmEventPlayback::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::Reset
+//		ï¿½ EmEventPlayback::Reset
 // ---------------------------------------------------------------------------
 
 void EmEventPlayback::Reset (void)
@@ -128,7 +130,7 @@ void EmEventPlayback::Reset (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::Save
+//		ï¿½ EmEventPlayback::Save
 // ---------------------------------------------------------------------------
 // Save our state to the given file.  This method is called when a session
 // file is being saved to disk.  A session file can be saved under the
@@ -159,7 +161,7 @@ void EmEventPlayback::Save (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::Load
+//		ï¿½ EmEventPlayback::Load
 // ---------------------------------------------------------------------------
 // Load our state from the given file.  This method is called when a session
 // file is being reloaded from disk.  A session file can be loaded under the
@@ -195,7 +197,7 @@ void EmEventPlayback::Load (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::Dispose
+//		ï¿½ EmEventPlayback::Dispose
 // ---------------------------------------------------------------------------
 
 void EmEventPlayback::Dispose (void)
@@ -207,7 +209,7 @@ void EmEventPlayback::Dispose (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::SaveEvents
+//		ï¿½ EmEventPlayback::SaveEvents
 // ---------------------------------------------------------------------------
 // Saves the given events to the given session file.  Saves all of the events
 // in their own chunk.
@@ -242,7 +244,7 @@ void EmEventPlayback::SaveEvents (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::LoadEvents
+//		ï¿½ EmEventPlayback::LoadEvents
 // ---------------------------------------------------------------------------
 // Loads all of the events from a session file and returns them in the given
 // collection.
@@ -303,7 +305,7 @@ void EmEventPlayback::LoadEvents (SessionFile& f)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::RecordEvents
+//		ï¿½ EmEventPlayback::RecordEvents
 // ---------------------------------------------------------------------------
 
 void EmEventPlayback::RecordEvents (Bool record)
@@ -313,7 +315,7 @@ void EmEventPlayback::RecordEvents (Bool record)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::RecordingEvents
+//		ï¿½ EmEventPlayback::RecordingEvents
 // ---------------------------------------------------------------------------
 // Return whether or not we're recording events.
 
@@ -324,7 +326,7 @@ Bool EmEventPlayback::RecordingEvents (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::RecordCharEvent
+//		ï¿½ EmEventPlayback::RecordCharEvent
 // ---------------------------------------------------------------------------
 // Record a character event, as passed to EvtEnqueueKey.
 
@@ -344,7 +346,7 @@ void EmEventPlayback::RecordKeyEvent (WChar		ascii,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::RecordPenEvent
+//		ï¿½ EmEventPlayback::RecordPenEvent
 // ---------------------------------------------------------------------------
 // Record a pen event, as passed to EvtEnqueuePen.
 
@@ -362,7 +364,7 @@ void EmEventPlayback::RecordPenEvent (const PointType& coords)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::RecordSwitchEvent
+//		ï¿½ EmEventPlayback::RecordSwitchEvent
 // ---------------------------------------------------------------------------
 // Record a psuedo-event indicating that Gremlins is trying to switch to
 // another application.
@@ -385,7 +387,7 @@ void EmEventPlayback::RecordSwitchEvent (uint16 cardNo,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::RecordNullEvent
+//		ï¿½ EmEventPlayback::RecordNullEvent
 // ---------------------------------------------------------------------------
 // Record a NULL event.
 
@@ -399,7 +401,7 @@ void EmEventPlayback::RecordNullEvent (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::RecordErrorEvent
+//		ï¿½ EmEventPlayback::RecordErrorEvent
 // ---------------------------------------------------------------------------
 // Record a psuedo-event indicating that an error occurred.
 
@@ -415,7 +417,7 @@ void EmEventPlayback::RecordErrorEvent (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::Clear
+//		ï¿½ EmEventPlayback::Clear
 // ---------------------------------------------------------------------------
 // Clear all events that we've recorded so far.
 
@@ -431,7 +433,7 @@ void EmEventPlayback::Clear (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::CullEvents
+//		ï¿½ EmEventPlayback::CullEvents
 // ---------------------------------------------------------------------------
 // Remove all filtered events.
 
@@ -464,7 +466,7 @@ void EmEventPlayback::CullEvents (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::CountEnabledEvents
+//		ï¿½ EmEventPlayback::CountEnabledEvents
 // ---------------------------------------------------------------------------
 // If we were to play all events right now given the current enabled state,
 // return how many events that would be.
@@ -498,7 +500,7 @@ long EmEventPlayback::CountEnabledEvents (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::GetCurrentEvent
+//		ï¿½ EmEventPlayback::GetCurrentEvent
 // ---------------------------------------------------------------------------
 // Return the event number we've played back.  This will be it's index plus
 // one.  That is, it's the index of the event following the one we most
@@ -511,7 +513,7 @@ long EmEventPlayback::GetCurrentEvent (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::GetNumEvents
+//		ï¿½ EmEventPlayback::GetNumEvents
 // ---------------------------------------------------------------------------
 // Return how many events we've recorded.  If we're playing back, this count
 // may include events that have been masked out.
@@ -523,7 +525,7 @@ long EmEventPlayback::GetNumEvents (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::CountNumEvents
+//		ï¿½ EmEventPlayback::CountNumEvents
 // ---------------------------------------------------------------------------
 // Return how many events we've recorded.
 
@@ -547,7 +549,7 @@ long EmEventPlayback::CountNumEvents (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::GetEvent
+//		ï¿½ EmEventPlayback::GetEvent
 // ---------------------------------------------------------------------------
 // Return an event on our list of recorded events.
 
@@ -565,7 +567,7 @@ void EmEventPlayback::GetEvent (long index, EmRecordedEvent& event)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::EnableEvents
+//		ï¿½ EmEventPlayback::EnableEvents
 // ---------------------------------------------------------------------------
 
 void EmEventPlayback::EnableEvents (long begin, long end)
@@ -584,7 +586,7 @@ void EmEventPlayback::EnableEvents (long begin, long end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::DisableEvents
+//		ï¿½ EmEventPlayback::DisableEvents
 // ---------------------------------------------------------------------------
 
 void EmEventPlayback::DisableEvents (long begin, long end)
@@ -605,7 +607,7 @@ void EmEventPlayback::DisableEvents (long begin, long end)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplayEvents
+//		ï¿½ EmEventPlayback::ReplayEvents
 // ---------------------------------------------------------------------------
 
 void EmEventPlayback::ReplayEvents (Bool replay)
@@ -620,7 +622,7 @@ void EmEventPlayback::ReplayEvents (Bool replay)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplayingEvents
+//		ï¿½ EmEventPlayback::ReplayingEvents
 // ---------------------------------------------------------------------------
 
 Bool EmEventPlayback::ReplayingEvents (void)
@@ -630,7 +632,7 @@ Bool EmEventPlayback::ReplayingEvents (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplayGetEvent
+//		ï¿½ EmEventPlayback::ReplayGetEvent
 // ---------------------------------------------------------------------------
 
 Bool EmEventPlayback::ReplayGetEvent (void)
@@ -712,7 +714,7 @@ Bool EmEventPlayback::ReplayGetEvent (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplayGetPen
+//		ï¿½ EmEventPlayback::ReplayGetPen
 // ---------------------------------------------------------------------------
 
 Bool EmEventPlayback::ReplayGetPen (void)
@@ -777,7 +779,7 @@ Bool EmEventPlayback::ReplayGetPen (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::RecordEvent
+//		ï¿½ EmEventPlayback::RecordEvent
 // ---------------------------------------------------------------------------
 // Add the given event to our list of events, as long as recording is on.
 
@@ -795,7 +797,7 @@ void EmEventPlayback::RecordEvent (const EmRecordedEvent& event)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::FindFirstError
+//		ï¿½ EmEventPlayback::FindFirstError
 // ---------------------------------------------------------------------------
 // Return the index of the first error event record.  Return -1 if one could
 // not be found.
@@ -826,7 +828,7 @@ long EmEventPlayback::FindFirstError (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::LogEvents
+//		ï¿½ EmEventPlayback::LogEvents
 // ---------------------------------------------------------------------------
 // Print debug information about the given event to the Log file.
 
@@ -849,7 +851,7 @@ void EmEventPlayback::LogEvents (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::LogEvent
+//		ï¿½ EmEventPlayback::LogEvent
 // ---------------------------------------------------------------------------
 // Print debug information about the given event to the Log file.
 
@@ -926,7 +928,7 @@ void EmEventPlayback::LogEvent (const EmRecordedEvent& inEvent)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ResetPlayback
+//		ï¿½ EmEventPlayback::ResetPlayback
 // ---------------------------------------------------------------------------
 
 void EmEventPlayback::ResetPlayback (void)
@@ -941,7 +943,7 @@ void EmEventPlayback::ResetPlayback (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::GetNextReplayEvent
+//		ï¿½ EmEventPlayback::GetNextReplayEvent
 // ---------------------------------------------------------------------------
 
 /*
@@ -1026,7 +1028,7 @@ Bool EmEventPlayback::GetNextReplayEvent (EmRecordedEvent& event)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplayKeyEvent
+//		ï¿½ EmEventPlayback::ReplayKeyEvent
 // ---------------------------------------------------------------------------
 
 Bool EmEventPlayback::ReplayKeyEvent (WChar		ascii,
@@ -1051,7 +1053,7 @@ Bool EmEventPlayback::ReplayKeyEvent (WChar		ascii,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplayPenEvent
+//		ï¿½ EmEventPlayback::ReplayPenEvent
 // ---------------------------------------------------------------------------
 
 Bool EmEventPlayback::ReplayPenEvent (const PointType& pt)
@@ -1070,7 +1072,7 @@ Bool EmEventPlayback::ReplayPenEvent (const PointType& pt)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplaySwitchEvent
+//		ï¿½ EmEventPlayback::ReplaySwitchEvent
 // ---------------------------------------------------------------------------
 
 Bool EmEventPlayback::ReplaySwitchEvent (uint16		cardNo,
@@ -1093,7 +1095,7 @@ Bool EmEventPlayback::ReplaySwitchEvent (uint16		cardNo,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplayNullEvent
+//		ï¿½ EmEventPlayback::ReplayNullEvent
 // ---------------------------------------------------------------------------
 
 Bool EmEventPlayback::ReplayNullEvent (void)
@@ -1109,7 +1111,7 @@ Bool EmEventPlayback::ReplayNullEvent (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmEventPlayback::ReplayErrorEvent
+//		ï¿½ EmEventPlayback::ReplayErrorEvent
 // ---------------------------------------------------------------------------
 
 Bool EmEventPlayback::ReplayErrorEvent (void)
@@ -1127,7 +1129,7 @@ Bool EmEventPlayback::ReplayErrorEvent (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ operator <<
+//		ï¿½ operator <<
 // ---------------------------------------------------------------------------
 // Flatten an EmRecordedEvent to the stream.  Some events can be compressed by
 // not writing out fields that are commonly zero/NULL, or by writing out only
@@ -1221,7 +1223,7 @@ EmStream& operator << (EmStream& inStream, const EmRecordedEvent& inEvent)
 
 
 // ---------------------------------------------------------------------------
-//		¥ operator >>
+//		ï¿½ operator >>
 // ---------------------------------------------------------------------------
 // Resurrect an EmRecordedEvent from the stream.
 
@@ -1358,7 +1360,7 @@ EmStream& operator >> (EmStream& inStream, EmRecordedEvent& outEvent)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ operator <<
+//		ï¿½ operator <<
 // ---------------------------------------------------------------------------
 // Flatten a Chunk to the stream.
 
@@ -1371,13 +1373,13 @@ EmStream&	operator << (EmStream& s, const Chunk& chunk)
 
 
 // ---------------------------------------------------------------------------
-//		¥ operator >>
+//		ï¿½ operator >>
 // ---------------------------------------------------------------------------
 // Resurrect a Chunk from the stream.
 
 EmStream&	operator >> (EmStream& s, Chunk& chunk)
 {
-	long	len;
+	int32	len;
 
 	s >> len;
 

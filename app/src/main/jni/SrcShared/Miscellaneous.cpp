@@ -37,81 +37,12 @@
 #include <strstream>			// strstream
 #include <time.h>				// time, localtime
 
+using namespace std;
 
-extern "C" {
-	// These are defined in machdep_maccess.h, too
-#undef get_byte
-#undef put_byte
-#undef put_long
-#include "gzip.h"
-#include "lzw.h"
-
-int (*write_buf_proc)(char *buf, unsigned size);
-
-DECLARE(uch, inbuf,  INBUFSIZ +INBUF_EXTRA);
-DECLARE(uch, outbuf, OUTBUFSIZ+OUTBUF_EXTRA);
-DECLARE(ush, d_buf,  DIST_BUFSIZE);
-DECLARE(uch, window, 2L*WSIZE);
-DECLARE(ush, tab_prefix, 1L<<BITS);
-
-int test = 0;		  /* test .gz file integrity */
-int level = 1;		  /* compression level */
-int exit_code = OK; 	 /* program exit code */
-int verbose = 2;		/* be verbose (-v) */
-int quiet = 0;			/* be quiet (-q) */
-
-char ifname[] = "ifname";
-char ofname[] = "ofname";
-char* progname = "progname";
-
-long bytes_in;			   /* number of input bytes */
-long bytes_out; 		   /* number of output bytes */
-int  ifd;				   /* input file descriptor */
-int  ofd;				   /* output file descriptor */
-unsigned insize;		   /* valid bytes in inbuf */
-unsigned inptr; 		   /* index of next byte to be processed in inbuf */
-unsigned outcnt;		   /* bytes in output buffer */
-
-#include <setjmp.h>
-jmp_buf env;
-
-RETSIGTYPE abort_gzip()
-{
-	LogDump ();
-	abort ();
-//	longjmp (env, 1);
-}
-
-int my_fprintf (FILE*, const char* fmt, ...)
-{
-	int 	n;
-	va_list arg;
-
-	va_start (arg, fmt);
-	n = LogGetStdLog ()->VPrintf (fmt, arg);
-	va_end (arg);
-
-	return n;
-}
-
-}	// extern "C"
-
-
-extern "C"
-{
-	int PrvGzipReadProc 	(char* buf, unsigned size);
-	int PrvGzipWriteProc	(char* buf, unsigned size);
-}
-
-static void*	gSrcP;
-static void*	gDstP;
-static long 	gSrcBytes;
-static long 	gDstBytes;
-static long 	gSrcOffset;
-static long 	gDstOffset;
+#include <zlib.h>
 
 // ===========================================================================
-//	� StMemory Class
+//	� StMemory Class
 // ===========================================================================
 //	Constructor allocates the Ptr
 //	Destructor disposes of the Ptr
@@ -130,9 +61,9 @@ StMemory::StMemory(
 	mIsOwner = true;
 
 	if (inClearBytes)
-		mPtr = (char*) Platform::AllocateMemoryClear (inSize);
+		mPtr = (char*)(uintptr_t) Platform::AllocateMemoryClear (inSize);
 	else
-		mPtr = (char*) Platform::AllocateMemory (inSize);
+		mPtr = (char*)(uintptr_t) Platform::AllocateMemory (inSize);
 }
 
 
@@ -288,8 +219,8 @@ static Bool PrvFormObjectHasValidSize (FormPtr frm, FormObjectKind objType, UInt
 
 	if (objType == frmControlObj)
 	{
-		emuptr	ctrlPtr	= (emuptr) ::FrmGetObjectPtr (frm, objIndex);
-		uint8	style	= EmMemGet8 (ctrlPtr + offsetof (ControlType, style));
+		emuptr	ctrlPtr	= (emuptr)(uintptr_t) ::FrmGetObjectPtr (frm, objIndex);
+		uint8	style	= EmMemGet8 (ctrlPtr + 16 /* m68k offsetof(ControlType, style) */);
 
 		if (style == popupTriggerCtl)
 		{
@@ -305,8 +236,8 @@ static Bool PrvFormObjectHasValidSize (FormPtr frm, FormObjectKind objType, UInt
 
 	if (objType == frmListObj)
 	{
-		emuptr	listPtr = (emuptr) FrmGetObjectPtr (frm, objIndex);
-		Int16	numItems = ::LstGetNumberOfItems ((ListType*)listPtr);
+		emuptr	listPtr = (emuptr)(uintptr_t) FrmGetObjectPtr (frm, objIndex);
+		Int16	numItems = ::LstGetNumberOfItems ((ListType*)(uintptr_t)listPtr);
 
 		if (numItems == 0)
 		{
@@ -382,7 +313,7 @@ static Bool PrvFormObjectIsUsable (FormPtr frmP, uint16 index, FormObjectKind ki
 
 	CEnableFullAccess	munge;	// Remove blocks on memory access.
 
-	emuptr objP = (emuptr)::FrmGetObjectPtr (frmP, index);
+	emuptr objP = (emuptr)(uintptr_t)::FrmGetObjectPtr (frmP, index);
 
 	if (objP == EmMemNULL)
 	{
@@ -396,7 +327,7 @@ static Bool PrvFormObjectIsUsable (FormPtr frmP, uint16 index, FormObjectKind ki
 		case frmFieldObj:
 		{
 			FieldAttrType attr;
-			::FldGetAttributes ((FieldType*)objP, &attr);
+			::FldGetAttributes ((FieldType*)(uintptr_t)objP, &attr);
 
 			return attr.usable == true;
 		}
@@ -595,7 +526,7 @@ void CollectOKObjects (FormPtr frm, vector<UInt16>& okObjects)
 
 
 // ---------------------------------------------------------------------------
-//		� PinRectInRect
+//		• PinRectInRect
 // ---------------------------------------------------------------------------
 
 Bool PinRectInRect (EmRect& inner, const EmRect& outer)
@@ -677,7 +608,6 @@ struct DataAppInfoType
 #define 	dataAppInfoVersionSize (sizeof(DataAppInfoType))
 
 #include "PalmPackPop.h"
-
 
 /***********************************************************************
  *
@@ -906,7 +836,7 @@ static Err AppGetExtraInfo (DatabaseInfo* infoP)
 		// copy launcher name, if present
 		if (strH != NULL)
 		{
-			emuptr strP = (emuptr) MemHandleLock (strH);
+			emuptr strP = (emuptr)(uintptr_t) MemHandleLock (strH);
 			EmMem_strcpy (infoP->name, strP);
 			MemHandleUnlock (strH);
 			DmReleaseResource (strH);
@@ -946,7 +876,7 @@ static Err AppGetExtraInfo (DatabaseInfo* infoP)
 
 			// See if this is the special launcher info and if so, get the icons
 			//	out of that.
-			specialInfoP = (emuptr) appInfoP;
+			specialInfoP = (emuptr)(uintptr_t) appInfoP;
 			DataAppInfoType specialInfo;
 
 			specialInfo.signature = EmMemGet32 (specialInfoP + offsetof (DataAppInfoType, signature));
@@ -1157,6 +1087,21 @@ void GetDatabases (DatabaseInfoList& dbList, Bool applicationsOnly)
  *
  ***********************************************************************/
 
+// Convert between screen and raw digitizer coordinates for devices with a fixed transform. The
+// factors just have to be plausible for the calibration screen of the OS, as they are used in
+// both directions.
+// 供換算方式固定的機種使用，在螢幕座標與觸控面板原始座標之間轉換。正反兩個方向都用同一公式，數值只
+// 要能讓作業系統的校正畫面接受即可。
+void TransformPenCoordinates (PointType& pt)
+{
+	// This function is its own inverse.
+	// 此函式的反函式就是它自己。
+
+	pt.x = 500 - pt.x;
+	pt.y = 500 - pt.y;
+}
+
+
 void InstallCalibrationInfo (void)
 {
 	// Open the preferences database.  If the new version of PrefOpenPreferenceDB
@@ -1275,7 +1220,7 @@ void ResetCalibrationInfo (void)
 				MemPtr			resP = ::MemHandleLock (resourceH);
 				unsigned char	perfect_pattern[] = { 1, 0, 1, 0, 0, 0, 0, 0 };
 
-				perfect = (EmMem_memcmp ((void*) perfect_pattern, (emuptr) resP, 8) == 0);
+				perfect = (EmMem_memcmp ((void*)(uintptr_t) perfect_pattern, (emuptr)(uintptr_t) resP, 8) == 0);
 
 				::MemHandleUnlock (resourceH);
 				::DmReleaseResource (resourceH);
@@ -1374,9 +1319,9 @@ void SetHotSyncUserName (const char* userNameP)
 
 	// Get handy pointers to all of the above.
 	DlpReqHeaderType*			reqHdr		= (DlpReqHeaderType*) buffer;
-	DlpTinyArgWrapperType*		reqWrapper	= (DlpTinyArgWrapperType*) (((char*) reqHdr) + sizeof(DlpReqHeaderType));
-	DlpWriteUserInfoReqHdrType* reqArgHdr	= (DlpWriteUserInfoReqHdrType*) (((char*) reqWrapper) + sizeof(DlpTinyArgWrapperType));
-	char*						reqName		= ((char*) reqArgHdr) + sizeof (DlpWriteUserInfoReqHdrType);
+	DlpTinyArgWrapperType*		reqWrapper	= (DlpTinyArgWrapperType*) (((char*)(uintptr_t) reqHdr) + sizeof(DlpReqHeaderType));
+	DlpWriteUserInfoReqHdrType* reqArgHdr	= (DlpWriteUserInfoReqHdrType*) (((char*)(uintptr_t) reqWrapper) + sizeof(DlpTinyArgWrapperType));
+	char*						reqName		= ((char*)(uintptr_t) reqArgHdr) + sizeof (DlpWriteUserInfoReqHdrType);
 
 	// Fill in request header
 	reqHdr->id				= dlpWriteUserInfo;
@@ -1416,7 +1361,7 @@ void SetHotSyncUserName (const char* userNameP)
 	// Patch up cmdP and map in the buffer it points to.
 
 	StMemoryMapper	mapper (session.cmdP, session.cmdLen);
-	session.cmdP = (void*) EmBankMapped::GetEmulatedAddress (session.cmdP);
+	session.cmdP = (void*)(uintptr_t) EmBankMapped::GetEmulatedAddress (session.cmdP);
 
 	// Finally, install the name.
 	/*Err err =*/ DlkDispatchRequest (&session);
@@ -1529,14 +1474,14 @@ void SeparateList (StringList& stringList, string str, char delimiter)
  *
  ***********************************************************************/
 
-void RunLengthEncode (void** srcPP, void** dstPP, long srcBytes, long dstBytes)
+void RunLengthEncode (void** srcPP, void** dstPP, int32 srcBytes, int32 dstBytes)
 {
 	UNUSED_PARAM(dstBytes)
 
 	enum { kBeginRun, kRepeatRun, kCopyRun };
 
-	uint8* srcP = (uint8*) *srcPP;
-	uint8* dstP = (uint8*) *dstPP;
+	uint8* srcP = (uint8*)(uintptr_t) *srcPP;
+	uint8* dstP = (uint8*)(uintptr_t) *dstPP;
 	uint8* opP = NULL;
 	long	sample[3] = { -1, -1, -1 }; // Type must be > uint8 so that it can hold -1.
 	long	opCount = 0;
@@ -1621,8 +1566,8 @@ void RunLengthEncode (void** srcPP, void** dstPP, long srcBytes, long dstBytes)
 		*opP = (uint8) opCount;
 	}
 
-	*srcPP = (void*) srcP;
-	*dstPP = (void*) dstP;
+	*srcPP = (void*)(uintptr_t) srcP;
+	*dstPP = (void*)(uintptr_t) dstP;
 }
 
 
@@ -1642,7 +1587,7 @@ void RunLengthEncode (void** srcPP, void** dstPP, long srcBytes, long dstBytes)
  *
  ***********************************************************************/
 
-void RunLengthDecode (void** srcPP, void** dstPP, long srcBytes, long dstBytes)
+void RunLengthDecode (void** srcPP, void** dstPP, int32 srcBytes, int32 dstBytes)
 {
 	UNUSED_PARAM(srcBytes)
 
@@ -1676,8 +1621,8 @@ void RunLengthDecode (void** srcPP, void** dstPP, long srcBytes, long dstBytes)
 		}
 	}
 
-	*srcPP = (void*) srcP;
-	*dstPP = (void*) dstP;
+	*srcPP = (void*)(uintptr_t) srcP;
+	*dstPP = (void*)(uintptr_t) dstP;
 }
 
 
@@ -1695,7 +1640,7 @@ void RunLengthDecode (void** srcPP, void** dstPP, long srcBytes, long dstBytes)
  *
  ***********************************************************************/
 
-long RunLengthWorstSize (long srcBytes)
+int32 RunLengthWorstSize (int32 srcBytes)
 {
 	long	maxDestBytes = (srcBytes + (srcBytes + 126) / 127);
 
@@ -1723,160 +1668,51 @@ long RunLengthWorstSize (long srcBytes)
  *
  ***********************************************************************/
 
-void GzipEncode (void** srcPP, void** dstPP, long srcBytes, long dstBytes)
+void GzipEncode (void** srcPP, void** dstPP, int32 srcBytes, int32 dstBytes)
 {
-	gSrcP		= *srcPP;
-	gDstP		= *dstPP;
-	gSrcBytes	= srcBytes;
-	gDstBytes	= dstBytes;
-	gSrcOffset	= 0;
-	gDstOffset	= 0;
+	z_stream strm;
+	memset (&strm, 0, sizeof (strm));
 
-	bytes_in = srcBytes;	// (for gzip internal debugging)
+	// Raw deflate (no zlib/gzip header) to match original POSE format
+	deflateInit2 (&strm, Z_BEST_SPEED, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY);
 
-	ush 	attr = 0;		   /* ascii/binary flag */
-	ush 	deflate_flags = 0; /* pkzip -es, -en or -ex equivalent */
-	int 	method;
+	strm.next_in   = (Bytef*) *srcPP;
+	strm.avail_in  = srcBytes;
+	strm.next_out  = (Bytef*) *dstPP;
+	strm.avail_out = dstBytes;
 
-	clear_bufs ();
+	::deflate (&strm, Z_FINISH);
+	deflateEnd (&strm);
 
-	read_buf		= &::PrvGzipReadProc;
-	write_buf_proc	= &::PrvGzipWriteProc;
-
-	bi_init (NO_FILE);
-	ct_init (&attr, &method);
-	lm_init (level, &deflate_flags);
-
-	deflate ();
-
-	// Perform a put_byte(0) to pad out the
-	// compressed buffer.  gzip apparently can skid off the
-	// end of the compressed data when inflating it, so we need
-	// an extra zero.
-
-	put_byte (0);
-
-	flush_outbuf ();
-
-	*srcPP = ((char*) gSrcP) + gSrcOffset;
-	*dstPP = ((char*) gDstP) + gDstOffset;
+	*srcPP = (char*)(uintptr_t) *srcPP + strm.total_in;
+	*dstPP = (char*)(uintptr_t) *dstPP + strm.total_out;
 }
 
 
-/***********************************************************************
- *
- * FUNCTION:	GzipDecode
- *
- * DESCRIPTION: .
- *
- * PARAMETERS:	srcPP -
- *
- *				dstPP -
- *
- *				dstBytes -
- *
- * RETURNED:	Nothing.
- *
- ***********************************************************************/
-
-void GzipDecode (void** srcPP, void** dstPP, long srcBytes, long dstBytes)
+void GzipDecode (void** srcPP, void** dstPP, int32 srcBytes, int32 dstBytes)
 {
-	gSrcP		= *srcPP;
-	gDstP		= *dstPP;
-	gSrcBytes	= srcBytes;
-	gDstBytes	= dstBytes;
-	gSrcOffset	= 0;
-	gDstOffset	= 0;
+	z_stream strm;
+	memset (&strm, 0, sizeof (strm));
 
-	clear_bufs ();
+	// Raw inflate (no zlib/gzip header) to match original POSE format
+	inflateInit2 (&strm, -15);
 
-	read_buf		= &::PrvGzipReadProc;
-	write_buf_proc	= &::PrvGzipWriteProc;
+	strm.next_in   = (Bytef*) *srcPP;
+	strm.avail_in  = srcBytes;
+	strm.next_out  = (Bytef*) *dstPP;
+	strm.avail_out = dstBytes;
 
-	inflate ();
+	::inflate (&strm, Z_FINISH);
+	inflateEnd (&strm);
 
-	*srcPP = ((char*) gSrcP) + gSrcOffset;
-	*dstPP = ((char*) gDstP) + gDstOffset;
+	*srcPP = (char*)(uintptr_t) *srcPP + strm.total_in;
+	*dstPP = (char*)(uintptr_t) *dstPP + strm.total_out;
 }
 
 
-/***********************************************************************
- *
- * FUNCTION:	GzipWorstSize
- *
- * DESCRIPTION: .
- *
- * PARAMETERS:	srcBytes - number of bytes in the buffer to be encoded.
- *
- * RETURNED:	Largest buffer size needed to encode source buffer.
- *
- ***********************************************************************/
-
-long GzipWorstSize (long srcBytes)
+int32 GzipWorstSize (int32 srcBytes)
 {
-	long	maxDestBytes = srcBytes * 2;
-
-	return maxDestBytes;
-}
-
-
-/***********************************************************************
- *
- * FUNCTION:	PrvGzipReadProc
- *
- * DESCRIPTION: .
- *
- * PARAMETERS:	.
- *
- * RETURNED:	.
- *
- ***********************************************************************/
-
-int PrvGzipReadProc (char* buf, unsigned size)
-{
-	if (gSrcOffset == gSrcBytes)
-		return EOF;
-
-	if (size > (unsigned) (gSrcBytes - gSrcOffset))
-		size = gSrcBytes - gSrcOffset;
-
-	if (size > 0)
-	{
-		memcpy (buf, ((char*) gSrcP) + gSrcOffset, size);
-		gSrcOffset += size;
-	}
-
-	return size;
-}
-
-
-/***********************************************************************
- *
- * FUNCTION:	PrvGzipWriteProc
- *
- * DESCRIPTION: .
- *
- * PARAMETERS:	.
- *
- * RETURNED:	.
- *
- ***********************************************************************/
-
-int PrvGzipWriteProc (char* buf, unsigned size)
-{
-	if (gDstOffset == gDstBytes)
-		return EOF;
-
-	if (size > (unsigned) (gDstBytes - gDstOffset))
-		size = gDstBytes - gDstOffset;
-
-	if (size > 0)
-	{
-		memcpy (((char*) gDstP) + gDstOffset, buf, size);
-		gDstOffset += size;
-	}
-
-	return size;
+	return compressBound (srcBytes);
 }
 
 
@@ -2303,13 +2139,13 @@ string GetLibraryName (uint16 refNum)
 
 	if (EmPatchState::OSMajorVersion () > 1)
 	{
-		libEntry		= sysLibTableP + refNum * sizeof (SysLibTblEntryType);
-		dispatchTblP	= EmMemGet32 (libEntry + offsetof (SysLibTblEntryType, dispatchTblP));
+		libEntry		= sysLibTableP + refNum * 16 /* m68k sizeof(SysLibTblEntryType) */;
+		dispatchTblP	= EmMemGet32 (libEntry + 0 /* offsetof(SysLibTblEntryType, dispatchTblP) */);
 	}
 	else
 	{
-		libEntry		= sysLibTableP + refNum * sizeof (SysLibTblEntryTypeV10);
-		dispatchTblP	= EmMemGet32 (libEntry + offsetof (SysLibTblEntryTypeV10, dispatchTblP));
+		libEntry		= sysLibTableP + refNum * 8 /* m68k sizeof(SysLibTblEntryTypeV10) */;
+		dispatchTblP	= EmMemGet32 (libEntry + 0 /* offsetof(SysLibTblEntryTypeV10, dispatchTblP) */);
 	}
 
 	// The first entry in the table is always the offset from the
@@ -2440,14 +2276,14 @@ Bool GetSystemCallContext (emuptr pc, SystemCallContext& context)
  *
  ***********************************************************************/
 
-void GetHostTime (long* hour, long* min, long* sec)
+void GetHostTime (int32* hour, int32* min, int32* sec)
 {
 	time_t t;
 	struct tm tm;
-	
+
 	time (&t);
 	tm = *localtime (&t);
-	
+
 	*hour = tm.tm_hour; 	// 0...23
 	*min =	tm.tm_min;		// 0...59
 	*sec =	tm.tm_sec;		// 0...59
@@ -2466,7 +2302,7 @@ void GetHostTime (long* hour, long* min, long* sec)
  *
  ***********************************************************************/
 
-void GetHostDate (long* year, long* month, long* day)
+void GetHostDate (int32* year, int32* month, int32* day)
 {
 	time_t t;
 	struct tm tm;

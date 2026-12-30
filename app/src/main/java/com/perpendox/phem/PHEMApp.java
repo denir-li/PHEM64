@@ -22,12 +22,20 @@ import com.perpendox.phem.PHEMNativeIF;
 // always exist; so, we create the PHEMNativeIF object at the
 // application level as a singleton. It will exist as long as
 // the app does, and there will only ever be one of them.
+// 我們需要一個可供原生程式呼叫且永遠存在的物件，因此在 Application 層級以單例（singleton）建立
+// PHEMNativeIF；它與 App 同生共死，且只會有一個。
 
 public class PHEMApp extends Application {
 	private static final String LOG_TAG = PHEMApp.class.getSimpleName();
+	// The idle thread. It is separate from the UI thread because HandleIdle can block, for example
+	// while a dialog is open.
+	// idle 執行緒。由於 HandleIdle 可能阻塞（例如對話框開啟時），因此與 UI 執行緒分開。
 	private static HandlerThread idle_thread;
 	private static Looper idle_looper;
 	public static IdleHandler idle_handler;
+	// Hold this lock while calling into the emulator, so that input doesn't collide with the
+	// idle processing.
+	// 呼叫模擬器時需持有此鎖，避免輸入事件與 idle 處理互相衝突。
 	public static Object idle_sync = new Object();
 
 	@Override
@@ -47,6 +55,7 @@ public class PHEMApp extends Application {
 		}
 		PHEMNativeIF.initInstance();
 		// Set up the idle thread.
+		// 建立 idle 執行緒。
 		idle_thread = new HandlerThread("IdleThread",
 	            android.os.Process.THREAD_PRIORITY_DISPLAY
 	            + android.os.Process.THREAD_PRIORITY_LESS_FAVORABLE );
@@ -56,6 +65,7 @@ public class PHEMApp extends Application {
 	}
 
 	// Used to fetch the log for crash reports.
+	// 用於取得當機報告的記錄內容。
 	public static String readAllOf(InputStream s) throws IOException {
 		if (MainActivity.enable_logging) {Log.d(LOG_TAG, "readAllOf...");}
 		BufferedReader bufferedReader = new BufferedReader(
@@ -74,6 +84,8 @@ public class PHEMApp extends Application {
 
 	}
 
+	// Version name of the app
+	// App 的版本名稱
 	static String getVersion(Context c) {
 		try {
 			return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
@@ -82,6 +94,8 @@ public class PHEMApp extends Application {
 		}
 	}
 
+	// Open the email app with a crash report. Returns false if there is none.
+	// 開啟電子郵件程式並帶入當機報告；若沒有郵件程式則回傳 false。
 	static boolean tryEmailAuthor(Context c, boolean isCrash, String body) {
 		String addr = c.getString(R.string.author_email);
 		Intent i = new Intent(Intent.ACTION_SEND);

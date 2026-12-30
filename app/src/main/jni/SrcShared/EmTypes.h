@@ -14,30 +14,43 @@
 #ifndef EmTypes_h
 #define EmTypes_h
 
+// 64-BIT FIX: Use C++ header for C++, C header for C (UAE m68k emulator)
+// 64 位元修正：C++ 使用 C++ 標頭檔，C（UAE 的 m68k 模擬器）使用 C 標頭檔。
+#ifdef __cplusplus
+#include <cstdint>
+#else
+#include <stdint.h>
+#endif
+
 // =====================================
 // ========== SIMPLE TYPEDEFS ==========
 // =====================================
 
 // Standard integral types
+// **CRITICAL 64-BIT FIX**: Changed from 'long' to 'int'
+// On LP64 systems (64-bit Linux), sizeof(long)==8 but sizeof(int)==4
+// The emulator assumes ILP32 semantics where int32/uint32 are exactly 4 bytes
+// 重要的 64 位元修正：由 long 改為固定寬度型別。在 LP64 系統上 long 為 8 位元組、int 為 4 位元組，
+// 而模擬器要求 int32／uint32 剛好是 4 位元組。
 
-	typedef	signed char			int8;
-	typedef	unsigned char		uint8;
+	typedef	int8_t				int8;
+	typedef	uint8_t				uint8;
 
-	typedef signed short		int16;
-	typedef unsigned short		uint16;
+	typedef int16_t				int16;
+	typedef uint16_t			uint16;
 
-	typedef signed long			int32;
-	typedef unsigned long		uint32;
+	// FIXED: was 'signed long' - breaks on 64-bit where long==8 bytes
+	typedef int32_t				int32;
+	typedef uint32_t			uint32;
 
-#ifdef _MSC_VER
-	typedef signed __int64		int64;
-	typedef unsigned __int64	uint64;
-#else
-	typedef signed long long	int64;
-	typedef unsigned long long	uint64;
-#endif
+	typedef int64_t				int64;
+	typedef uint64_t			uint64;
 
+// An address inside the emulated device. Never store a host pointer in it: that would lose the
+// upper half on a 64-bit host.
+// 模擬裝置內部的位址。切勿用來存放主機指標，否則在 64 位元主機上會遺失高 32 位元。
 typedef uint32				emuptr;
+static_assert(sizeof(emuptr) == 4, "emuptr must be 4 bytes");
 
 // Changed from typedef to avoid conflict with X Window 'Bool' type
 // Caused problem with EmDlgFltkFactory.fl compile

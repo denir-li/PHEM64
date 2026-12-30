@@ -24,6 +24,7 @@
 #include "EmStreamFile.h"		// EmStreamFile
 #include "ROMStubs.h"			// SysLibTblEntry
 
+using namespace std;
 
 // ======================================================================
 //	Globals
@@ -111,7 +112,7 @@ const UInt16	kHostExgLibBeamCompleted	= exgLibCtlSpecificOp | 2;
  ***********************************************************************/
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgr::EmExgMgr
+//		• EmExgMgr::EmExgMgr
 // ---------------------------------------------------------------------------
 //	Constructor for abstract base class.  Does nothing.
 
@@ -121,7 +122,7 @@ EmExgMgr::EmExgMgr (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgr::~EmExgMgr
+//		• EmExgMgr::~EmExgMgr
 // ---------------------------------------------------------------------------
 //	Destructor for abstract base class.  Does nothing.
 
@@ -131,22 +132,47 @@ EmExgMgr::~EmExgMgr (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgr::GetExgMgr
+//		• EmExgMgr::GetExgMgr
 // ---------------------------------------------------------------------------
 //	Static method for finding and returning the host-implemented Exchange
 //	Manager driver associated with the given library or socket.  Our stub
 //	library stores the pointer to the EmExgMgr subclass in its library
 //	globals field, so we fetch it from there.
 
+// The globals field is only 32 bits wide, so on a 64-bit host it can't hold the
+// pointer itself.  There's only ever one active EmExgMgr (see PrvSetExgMgr in
+// EmFileImport.cpp), so keep the pointer here and store a token in its place.
+// 函式庫的 globals 欄位只有 32 位元，在 64 位元主機上放不下指標。同一時間最多只有一個使用中的
+// EmExgMgr（參見 EmFileImport.cpp 的 PrvSetExgMgr），因此指標留在這裡，欄位中只存放代碼（token）。
+
+static EmExgMgr*	gHostExgMgr;
+static emuptr		gHostExgMgrHandle;
+
+// Register the active exchange manager and return the token for the globals field. Pass NULL when
+// done. Every registration gets a new token, so stale ones are not accepted.
+// 登記使用中的交換管理員，並回傳要存入 globals 欄位的代碼；用畢請傳入 NULL。每次登記都使用新代碼，
+// 過期的代碼不會被接受。
+emuptr EmExgMgr::SetHostExgMgr (EmExgMgr* mgr)
+{
+	static uint32	nextHandle = 0x100;
+
+	gHostExgMgr			= mgr;
+	gHostExgMgrHandle	= mgr ? nextHandle++ : EmMemNULL;
+
+	return gHostExgMgrHandle;
+}
+
+// Find the exchange manager that belongs to a library reference number, or NULL if it isn't ours.
+// 依函式庫參考編號找出對應的交換管理員；若不屬於我們則回傳 NULL。
 EmExgMgr* EmExgMgr::GetExgMgr (UInt16 libRefNum)
 {
-	emuptr	entryP = (emuptr) ::SysLibTblEntry (libRefNum);
+	emuptr	entryP = (emuptr)(uintptr_t) ::SysLibTblEntry (libRefNum);
 	if (!entryP)
 		return NULL;
 
 	EmAliasSysLibTblEntryType<PAS>	entry (entryP);
 	emuptr	globalsP = entry.globalsP;
-	return (EmExgMgr*) globalsP;
+	return (globalsP && globalsP == gHostExgMgrHandle) ? gHostExgMgr : NULL;
 }
 
 
@@ -161,7 +187,7 @@ EmExgMgr* EmExgMgr::GetExgMgr (UInt16 libRefNum)
  ***********************************************************************/
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::EmExgMgrStream
+//		• EmExgMgrStream::EmExgMgrStream
 // ---------------------------------------------------------------------------
 
 EmExgMgrStream::EmExgMgrStream (EmStream& stream) :
@@ -171,7 +197,7 @@ EmExgMgrStream::EmExgMgrStream (EmStream& stream) :
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::~EmExgMgrStream
+//		• EmExgMgrStream::~EmExgMgrStream
 // ---------------------------------------------------------------------------
 
 EmExgMgrStream::~EmExgMgrStream (void)
@@ -180,7 +206,7 @@ EmExgMgrStream::~EmExgMgrStream (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibOpen
+//		• EmExgMgrStream::ExgLibOpen
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibOpen (UInt16 /*libRefNum*/)
@@ -190,7 +216,7 @@ Err EmExgMgrStream::ExgLibOpen (UInt16 /*libRefNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibClose
+//		• EmExgMgrStream::ExgLibClose
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibClose (UInt16 /*libRefNum*/)
@@ -200,7 +226,7 @@ Err EmExgMgrStream::ExgLibClose (UInt16 /*libRefNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibSleep
+//		• EmExgMgrStream::ExgLibSleep
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibSleep (UInt16 /*libRefNum*/)
@@ -210,7 +236,7 @@ Err EmExgMgrStream::ExgLibSleep (UInt16 /*libRefNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibWake
+//		• EmExgMgrStream::ExgLibWake
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibWake (UInt16 /*libRefNum*/)
@@ -220,7 +246,7 @@ Err EmExgMgrStream::ExgLibWake (UInt16 /*libRefNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibHandleEvent
+//		• EmExgMgrStream::ExgLibHandleEvent
 // ---------------------------------------------------------------------------
 
 Boolean EmExgMgrStream::ExgLibHandleEvent (UInt16 /*libRefNum*/, emuptr /*eventP*/)
@@ -230,7 +256,7 @@ Boolean EmExgMgrStream::ExgLibHandleEvent (UInt16 /*libRefNum*/, emuptr /*eventP
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibConnect
+//		• EmExgMgrStream::ExgLibConnect
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibConnect (UInt16 libRefNum, emuptr exgSocketP)
@@ -244,7 +270,7 @@ Err EmExgMgrStream::ExgLibConnect (UInt16 libRefNum, emuptr exgSocketP)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibAccept
+//		• EmExgMgrStream::ExgLibAccept
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibAccept (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/)
@@ -255,7 +281,7 @@ Err EmExgMgrStream::ExgLibAccept (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibDisconnect
+//		• EmExgMgrStream::ExgLibDisconnect
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibDisconnect (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/, Err error)
@@ -265,7 +291,7 @@ Err EmExgMgrStream::ExgLibDisconnect (UInt16 /*libRefNum*/, emuptr /*exgSocketP*
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibPut
+//		• EmExgMgrStream::ExgLibPut
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibPut (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/)
@@ -279,7 +305,7 @@ Err EmExgMgrStream::ExgLibPut (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibGet
+//		• EmExgMgrStream::ExgLibGet
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibGet (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/)
@@ -292,7 +318,7 @@ Err EmExgMgrStream::ExgLibGet (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibSend
+//		• EmExgMgrStream::ExgLibSend
 // ---------------------------------------------------------------------------
 
 UInt32 EmExgMgrStream::ExgLibSend (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/,
@@ -314,7 +340,7 @@ UInt32 EmExgMgrStream::ExgLibSend (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/,
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibReceive
+//		• EmExgMgrStream::ExgLibReceive
 // ---------------------------------------------------------------------------
 
 UInt32 EmExgMgrStream::ExgLibReceive (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/,
@@ -322,8 +348,8 @@ UInt32 EmExgMgrStream::ExgLibReceive (UInt16 /*libRefNum*/, emuptr /*exgSocketP*
 {
 	// Determine how many bytes to transfer.
 
-	long	amountToCopy = bufLen;
-	long	amountLeftInBuffer = fStream.GetLength () - fStream.GetMarker ();
+	int32	amountToCopy = bufLen;
+	int32	amountLeftInBuffer = fStream.GetLength () - fStream.GetMarker ();
 	if (amountToCopy > amountLeftInBuffer)
 		amountToCopy = amountLeftInBuffer;
 
@@ -343,7 +369,7 @@ UInt32 EmExgMgrStream::ExgLibReceive (UInt16 /*libRefNum*/, emuptr /*exgSocketP*
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibControl
+//		• EmExgMgrStream::ExgLibControl
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibControl (UInt16 libRefNum, UInt16 op,
@@ -438,7 +464,7 @@ Err EmExgMgrStream::ExgLibControl (UInt16 libRefNum, UInt16 op,
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrStream::ExgLibRequest
+//		• EmExgMgrStream::ExgLibRequest
 // ---------------------------------------------------------------------------
 
 Err EmExgMgrStream::ExgLibRequest (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/)
@@ -463,7 +489,7 @@ Err EmExgMgrStream::ExgLibRequest (UInt16 /*libRefNum*/, emuptr /*exgSocketP*/)
  ***********************************************************************/
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::EmExgMgrImportWrapper
+//		• EmExgMgrImportWrapper::EmExgMgrImportWrapper
 // ---------------------------------------------------------------------------
 //	Remember the wrapped object, as well as the EmFileImport object we
 //	communicate with.  Initialize our "aborting" flag to false.
@@ -477,7 +503,7 @@ EmExgMgrImportWrapper::EmExgMgrImportWrapper (EmExgMgr& exgMgr, EmFileImport& im
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::~EmExgMgrImportWrapper
+//		• EmExgMgrImportWrapper::~EmExgMgrImportWrapper
 // ---------------------------------------------------------------------------
 
 EmExgMgrImportWrapper::~EmExgMgrImportWrapper (void)
@@ -486,7 +512,7 @@ EmExgMgrImportWrapper::~EmExgMgrImportWrapper (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::Cancel
+//		• EmExgMgrImportWrapper::Cancel
 // ---------------------------------------------------------------------------
 //	Set our "aborting" flag to true.  This will cause our read and write
 //	methods to return "user cancelled".
@@ -498,7 +524,7 @@ void EmExgMgrImportWrapper::Cancel (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibOpen
+//		• EmExgMgrImportWrapper::ExgLibOpen
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -509,7 +535,7 @@ Err EmExgMgrImportWrapper::ExgLibOpen (UInt16 libRefNum)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibClose
+//		• EmExgMgrImportWrapper::ExgLibClose
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -520,7 +546,7 @@ Err EmExgMgrImportWrapper::ExgLibClose (UInt16 libRefNum)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibSleep
+//		• EmExgMgrImportWrapper::ExgLibSleep
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -531,7 +557,7 @@ Err EmExgMgrImportWrapper::ExgLibSleep (UInt16 libRefNum)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibWake
+//		• EmExgMgrImportWrapper::ExgLibWake
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -542,7 +568,7 @@ Err EmExgMgrImportWrapper::ExgLibWake (UInt16 libRefNum)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibHandleEvent
+//		• EmExgMgrImportWrapper::ExgLibHandleEvent
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -553,7 +579,7 @@ Boolean EmExgMgrImportWrapper::ExgLibHandleEvent (UInt16 libRefNum, emuptr event
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibConnect
+//		• EmExgMgrImportWrapper::ExgLibConnect
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -564,7 +590,7 @@ Err EmExgMgrImportWrapper::ExgLibConnect (UInt16 libRefNum, emuptr exgSocketP)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibAccept
+//		• EmExgMgrImportWrapper::ExgLibAccept
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -575,7 +601,7 @@ Err EmExgMgrImportWrapper::ExgLibAccept (UInt16 libRefNum, emuptr exgSocketP)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibDisconnect
+//		• EmExgMgrImportWrapper::ExgLibDisconnect
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -586,7 +612,7 @@ Err EmExgMgrImportWrapper::ExgLibDisconnect (UInt16 libRefNum, emuptr exgSocketP
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibPut
+//		• EmExgMgrImportWrapper::ExgLibPut
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -597,7 +623,7 @@ Err EmExgMgrImportWrapper::ExgLibPut (UInt16 libRefNum, emuptr exgSocketP)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibGet
+//		• EmExgMgrImportWrapper::ExgLibGet
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 
@@ -608,7 +634,7 @@ Err EmExgMgrImportWrapper::ExgLibGet (UInt16 libRefNum, emuptr exgSocketP)
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibSend
+//		• EmExgMgrImportWrapper::ExgLibSend
 // ---------------------------------------------------------------------------
 //	If aborting, return "user cancelled".  Otherwise, call the wrapped method.
 
@@ -625,7 +651,7 @@ UInt32 EmExgMgrImportWrapper::ExgLibSend (UInt16 libRefNum, emuptr exgSocketP, v
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibReceive
+//		• EmExgMgrImportWrapper::ExgLibReceive
 // ---------------------------------------------------------------------------
 //	If aborting, return "user cancelled".  Otherwise, call the wrapped method.
 //	Also, set the emulator flag indicating that the emulation loop should
@@ -650,7 +676,7 @@ UInt32 EmExgMgrImportWrapper::ExgLibReceive (UInt16 libRefNum, emuptr exgSocketP
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibControl
+//		• EmExgMgrImportWrapper::ExgLibControl
 // ---------------------------------------------------------------------------
 //	See if the operation is "beam completed".  If so, let the EmFileImport
 //	object know so that it can close the progress dialog and report any
@@ -671,7 +697,7 @@ Err EmExgMgrImportWrapper::ExgLibControl (UInt16 libRefNum, UInt16 op, emuptr va
 
 
 // ---------------------------------------------------------------------------
-//		� EmExgMgrImportWrapper::ExgLibRequest
+//		• EmExgMgrImportWrapper::ExgLibRequest
 // ---------------------------------------------------------------------------
 //	Merely call the wrapped method.
 

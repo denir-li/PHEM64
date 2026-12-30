@@ -35,6 +35,7 @@
 #include <stdio.h>				// sprintf
 #include <time.h>				// strftime
 
+using namespace std;
 
 /*
 	This module is responsible for installing files containing Palm OS
@@ -104,7 +105,7 @@ static void		PrvSetResourceTypeIDParameters (UInt32 resType, UInt16 resID);
 
 static ErrCode	PrvValidateDatabase	(const EmAliasDatabaseHdrType<LAS>& hdr, UInt32 size);
 static void		PrvSetDate			(const char* varName, uint32 seconds);
-static void		PrvSetExgMgr		(void* mgr);
+static void		PrvSetExgMgr		(EmExgMgr* mgr);
 
 static UInt16	gHostExgLibRefNum;
 
@@ -189,7 +190,7 @@ ErrCode EmFileImport::LoadPalmFile (const void* data, uint32 size,
 									LocalID &newID)
 {
 	ErrCode			err = errNone;
-	EmStreamBlock	stream ((void*) data, size);
+	EmStreamBlock	stream ((void*)(uintptr_t) data, size);
 	EmFileImport	importer (stream, method);
 
 	while (!importer.Done () && err == errNone)
@@ -818,15 +819,15 @@ void EmFileImport::HomeBrewInstallStart (void)
 
 			if (hdr.sortInfoID)
 			{
-				recSize = (UInt32) hdr.sortInfoID - (UInt32) hdr.appInfoID;
+				recSize = (UInt32)(uintptr_t) hdr.sortInfoID - (UInt32)(uintptr_t) hdr.appInfoID;
 			}
 			else if (hdr.recordList.numRecords > 0)
 			{
-				recSize = (UInt32) recordEntry.localChunkID - (UInt32) hdr.appInfoID;
+				recSize = (UInt32)(uintptr_t) recordEntry.localChunkID - (UInt32)(uintptr_t) hdr.appInfoID;
 			}
 			else
 			{
-				recSize = fFileBufferSize - (UInt32) hdr.appInfoID;
+				recSize = fFileBufferSize - (UInt32)(uintptr_t) hdr.appInfoID;
 			}
 
 			// Set the error parameters in case an error occurs.
@@ -844,7 +845,7 @@ void EmFileImport::HomeBrewInstallStart (void)
 
 			// Copy the data in.
 
-			UInt8*	srcP = (UInt8*) hdr.GetPtr () + (UInt32) hdr.appInfoID;
+			UInt8*	srcP = (UInt8*) hdr.GetPtr () + (UInt32)(uintptr_t) hdr.appInfoID;
 			UInt8*	dstP = (UInt8*) ::MemHandleLock ((MemHandle) newRecH);
 			::DmWrite (dstP, 0, srcP, recSize);
 			::MemHandleUnlock ((MemHandle) newRecH);
@@ -922,12 +923,12 @@ void EmFileImport::HomeBrewInstallMiddle (void)
 
 		if (fCurrentEntry < hdr.recordList.numRecords - 1)
 		{
-			resSize = (UInt32) rsrcEntry[1].localChunkID;
-			resSize -= (UInt32) rsrcEntry.localChunkID;
+			resSize = (UInt32)(uintptr_t) rsrcEntry[1].localChunkID;
+			resSize -= (UInt32)(uintptr_t) rsrcEntry.localChunkID;
 		}
 		else
 		{
-			resSize = fFileBufferSize - (UInt32) rsrcEntry.localChunkID;
+			resSize = fFileBufferSize - (UInt32)(uintptr_t) rsrcEntry.localChunkID;
 		}
 
 		// Set the error parameters in case an error occurs.
@@ -951,7 +952,7 @@ void EmFileImport::HomeBrewInstallMiddle (void)
 
 		// Copy the data in.
 
-		srcP = (UInt8*) hdr.GetPtr () + (UInt32) rsrcEntry.localChunkID;
+		srcP = (UInt8*) hdr.GetPtr () + (UInt32)(uintptr_t) rsrcEntry.localChunkID;
 		dstP = (UInt8*) ::MemHandleLock ((MemHandle) newResH);
 		::DmWrite (dstP, 0, srcP, resSize);
 		::MemHandleUnlock ((MemHandle) newResH);
@@ -980,12 +981,12 @@ void EmFileImport::HomeBrewInstallMiddle (void)
 
 		if (fCurrentEntry < hdr.recordList.numRecords - 1)
 		{
-			recSize = (UInt32) recordEntry[1].localChunkID;
-			recSize -= (UInt32) recordEntry.localChunkID;
+			recSize = (UInt32)(uintptr_t) recordEntry[1].localChunkID;
+			recSize -= (UInt32)(uintptr_t) recordEntry.localChunkID;
 		}
 		else
 		{
-			recSize = fFileBufferSize - (UInt32) recordEntry.localChunkID;
+			recSize = fFileBufferSize - (UInt32)(uintptr_t) recordEntry.localChunkID;
 		}
 
 		// Set the error parameters in case an error occurs.
@@ -1016,7 +1017,7 @@ void EmFileImport::HomeBrewInstallMiddle (void)
 
 			// Copy the data in.
 
-			srcP = (UInt8*) hdr.GetPtr () + (UInt32) recordEntry.localChunkID;
+			srcP = (UInt8*) hdr.GetPtr () + (UInt32)(uintptr_t) recordEntry.localChunkID;
 			dstP = (UInt8*) ::MemHandleLock ((MemHandle) newRecH);
 			::DmWrite (dstP, 0, srcP, recSize);
 			::MemHandleUnlock ((MemHandle) newRecH);
@@ -1164,7 +1165,7 @@ void EmFileImport::ValidateStream (void)
 		fileRef.IsType (kFileTypePalmDB) ||
 		fileRef.IsType (kFileTypePalmQA))
 	{
-		long		len = fStream.GetLength ();
+		int32		len = fStream.GetLength ();
 		StMemory	buffer (len);
 		void*		bufferP = buffer.Get ();
 
@@ -1429,7 +1430,7 @@ static ErrCode PrvValidateDatabaseHeader(const EmAliasDatabaseHdrType<LAS>& hdr,
 {
 	// Make sure the database name is not too long.
 
-	char*	namePtr	= (char*) hdr.name.GetPtr ();
+	char*	namePtr	= (char*)(uintptr_t) hdr.name.GetPtr ();
 	size_t	len		= strlen (namePtr);
 
 	if (len >= dmDBNameLength)
@@ -1570,11 +1571,11 @@ static ErrCode PrvValidateEntries(const EmAliasDatabaseHdrType<LAS>& hdr, UInt32
 
 			if (recordNumber < hdr.recordList.numRecords - 1)
 			{
-				itsSize = (UInt32) rsrcEntry[1].localChunkID;
-				itsSize -= (UInt32) rsrcEntry.localChunkID;
+				itsSize = (UInt32)(uintptr_t) rsrcEntry[1].localChunkID;
+				itsSize -= (UInt32)(uintptr_t) rsrcEntry.localChunkID;
 			}
 			else
-				itsSize = bufferSize - (UInt32) rsrcEntry.localChunkID;
+				itsSize = bufferSize - (UInt32)(uintptr_t) rsrcEntry.localChunkID;
 
 			// Set the error parameters in case an error occurs.
 
@@ -1597,11 +1598,11 @@ static ErrCode PrvValidateEntries(const EmAliasDatabaseHdrType<LAS>& hdr, UInt32
 
 			if (recordNumber < hdr.recordList.numRecords - 1)
 			{
-				itsSize = (UInt32) recordEntry[1].localChunkID;
-				itsSize -= (UInt32) recordEntry.localChunkID;
+				itsSize = (UInt32)(uintptr_t) recordEntry[1].localChunkID;
+				itsSize -= (UInt32)(uintptr_t) recordEntry.localChunkID;
 			}
 			else
-				itsSize = bufferSize - (UInt32) recordEntry.localChunkID;
+				itsSize = bufferSize - (UInt32)(uintptr_t) recordEntry.localChunkID;
 
 			// Set the error parameters in case an error occurs.
 
@@ -1762,15 +1763,17 @@ static const UInt16 daysInPrevMonths[] =
 }
 
 
-void PrvSetExgMgr (void* mgr)
+void PrvSetExgMgr (EmExgMgr* mgr)
 {
+	emuptr	handle = EmExgMgr::SetHostExgMgr (mgr);
+
 	if (gHostExgLibRefNum)
 	{
-		emuptr	tblP = (emuptr) ::SysLibTblEntry (gHostExgLibRefNum);
+		emuptr	tblP = (emuptr)(uintptr_t) ::SysLibTblEntry (gHostExgLibRefNum);
 		if (tblP)
 		{
 			EmAliasSysLibTblEntryType<PAS>	tbl (tblP);
-			tbl.globalsP = (emuptr) mgr;
+			tbl.globalsP = handle;
 		}
 	}
 }

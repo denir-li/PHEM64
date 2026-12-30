@@ -116,4 +116,13 @@
     <string name="serial_blurb">Serielle Schnittstelle</string>
     <string name="serial_dev_label">Gerätedatei</string>
     <string name="gps_pass_blurb">Senden der GPS-Daten zu Palm</string>
+    <string name="sync_computer_label">Mit Computer synchronisieren:</string>
+    <string name="sync_computer_title">HotSync</string>
+    <string name="sync_computer_msg">Adresse des Computers, auf dem pilot-link läuft:</string>
+    <string name="sync_computer_button">Computer</string>
+    <string name="sync_computer_hint">Adresse oder Name, z. B. 192.168.1.10</string>
+    <string name="sync_cannot_connect">%1$s ist nicht erreichbar. Bitte das Synchronisationsprogramm auf dem Computer starten. Neuer Versuch…</string>
+    <string name="sync_connected">HotSync: mit %1$s verbunden</string>
+    <string name="sync_connection_lost">HotSync: Verbindung zu %1$s verloren</string>
+    <string name="sync_bad_address">Keine gültige Adresse.</string>
 </resources>

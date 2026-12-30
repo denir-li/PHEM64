@@ -20,6 +20,7 @@
 
 #include "Logging.h"
 
+using namespace std;
 
 EmHALHandler*		EmHAL::fgRootHandler;
 
@@ -28,7 +29,7 @@ EmHALHandler*		EmHAL::fgRootHandler;
 static void PrvHandlePortOpenErrors (ErrCode err, string errString);
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::AddHandler
+//		ï¿½ EmHAL::AddHandler
 // ---------------------------------------------------------------------------
 
 void EmHAL::AddHandler (EmHALHandler* handler)
@@ -48,7 +49,7 @@ void EmHAL::AddHandler (EmHALHandler* handler)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::RemoveHandler
+//		ï¿½ EmHAL::RemoveHandler
 // ---------------------------------------------------------------------------
 
 void EmHAL::RemoveHandler (EmHALHandler* handler)
@@ -77,7 +78,7 @@ void EmHAL::RemoveHandler (EmHALHandler* handler)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::RemoveHandler
+//		ï¿½ EmHAL::RemoveHandler
 // ---------------------------------------------------------------------------
 
 void EmHAL::EnsureCoverage (void)
@@ -112,7 +113,7 @@ void EmHAL::EnsureCoverage (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::Cycle
+//		ï¿½ EmHAL::Cycle
 // ---------------------------------------------------------------------------
 
 #if 0	// It's inline
@@ -125,7 +126,7 @@ void EmHAL::Cycle (Bool sleeping)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::CycleSlowly
+//		ï¿½ EmHAL::CycleSlowly
 // ---------------------------------------------------------------------------
 
 void EmHAL::CycleSlowly (Bool sleeping)
@@ -136,7 +137,7 @@ void EmHAL::CycleSlowly (Bool sleeping)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::ButtonEvent
+//		ï¿½ EmHAL::ButtonEvent
 // ---------------------------------------------------------------------------
 
 void EmHAL::ButtonEvent (SkinElementType button, Bool buttonIsDown)
@@ -147,7 +148,18 @@ void EmHAL::ButtonEvent (SkinElementType button, Bool buttonIsDown)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::TurnSoundOff
+//		ï¿½ EmHAL::HotSyncEvent
+// ---------------------------------------------------------------------------
+
+void EmHAL::HotSyncEvent (Bool buttonIsDown)
+{
+	EmAssert (EmHAL::GetRootHandler());
+	EmHAL::GetRootHandler()->HotSyncEvent (buttonIsDown);
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ EmHAL::TurnSoundOff
 // ---------------------------------------------------------------------------
 
 void EmHAL::TurnSoundOff (void)
@@ -158,7 +170,7 @@ void EmHAL::TurnSoundOff (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::ResetTimer
+//		ï¿½ EmHAL::ResetTimer
 // ---------------------------------------------------------------------------
 
 void EmHAL::ResetTimer (void)
@@ -169,7 +181,7 @@ void EmHAL::ResetTimer (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::ResetRTC
+//		ï¿½ EmHAL::ResetRTC
 // ---------------------------------------------------------------------------
 
 void EmHAL::ResetRTC (void)
@@ -180,7 +192,7 @@ void EmHAL::ResetRTC (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetInterruptLevel
+//		ï¿½ EmHAL::GetInterruptLevel
 // ---------------------------------------------------------------------------
 
 int32 EmHAL::GetInterruptLevel (void)
@@ -191,7 +203,7 @@ int32 EmHAL::GetInterruptLevel (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetInterruptBase
+//		ï¿½ EmHAL::GetInterruptBase
 // ---------------------------------------------------------------------------
 
 int32 EmHAL::GetInterruptBase (void)
@@ -202,7 +214,7 @@ int32 EmHAL::GetInterruptBase (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetLCDScreenOn
+//		ï¿½ EmHAL::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 // Called in various portXDataWrite methods to determine if Screen::InvalidateAll
 // needs to be called.  Typically implemented in the EmRegs<Product> or
@@ -210,13 +222,14 @@ int32 EmHAL::GetInterruptBase (void)
 
 Bool EmHAL::GetLCDScreenOn (void)
 {
-	EmAssert (EmHAL::GetRootHandler());
+	if (!EmHAL::GetRootHandler())
+		return false;
 	return EmHAL::GetRootHandler()->GetLCDScreenOn ();
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetLCDBacklightOn
+//		ï¿½ EmHAL::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 // Called in various portXDataWrite methods to determine if Screen::InvalidateAll
 // needs to be called.  Typically implemented in the EmRegs<Product> or
@@ -224,52 +237,56 @@ Bool EmHAL::GetLCDScreenOn (void)
 
 Bool EmHAL::GetLCDBacklightOn (void)
 {
-	EmAssert (EmHAL::GetRootHandler());
+	if (!EmHAL::GetRootHandler())
+		return false;
 	return EmHAL::GetRootHandler()->GetLCDBacklightOn ();
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetLCDHasFrame
+//		ï¿½ EmHAL::GetLCDHasFrame
 // ---------------------------------------------------------------------------
 // Called by host LCD code to know if it needs to draw a 2-pixel white frame.
 // Typically implemented in the EmRegs<Processor> or EmRegs<LCDDriver> subclass.
 
 Bool EmHAL::GetLCDHasFrame (void)
 {
-	EmAssert (EmHAL::GetRootHandler());
+	if (!EmHAL::GetRootHandler())
+		return false;
 	return EmHAL::GetRootHandler()->GetLCDHasFrame ();
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetLCDBeginEnd
+//		ï¿½ EmHAL::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 // Called by Screen class in order to mark the memory used for the framebuffer.
 // Typically implemented in the EmRegs<Processor> or EmRegs<LCDDriver> subclass.
 
 void EmHAL::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 {
-	EmAssert (EmHAL::GetRootHandler());
+	if (!EmHAL::GetRootHandler())
+		return;
 	EmHAL::GetRootHandler()->GetLCDBeginEnd (begin, end);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetLCDScanlines
+//		ï¿½ EmHAL::GetLCDScanlines
 // ---------------------------------------------------------------------------
 // Fill in the output fields of EmScreenUpdateInfo.  Typically implemented in
 // the EmRegs<Processor> or EmRegs<LCDDriver> subclass.
 
 void EmHAL::GetLCDScanlines (EmScreenUpdateInfo& info)
 {
-	EmAssert (EmHAL::GetRootHandler());
+	if (!EmHAL::GetRootHandler())
+		return;
 	EmHAL::GetRootHandler()->GetLCDScanlines (info);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetDynamicHeapSize
+//		ï¿½ EmHAL::GetDynamicHeapSize
 // ---------------------------------------------------------------------------
 
 int32 EmHAL::GetDynamicHeapSize (void)
@@ -280,7 +297,7 @@ int32 EmHAL::GetDynamicHeapSize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetROMSize
+//		ï¿½ EmHAL::GetROMSize
 // ---------------------------------------------------------------------------
 
 int32 EmHAL::GetROMSize (void)
@@ -291,7 +308,7 @@ int32 EmHAL::GetROMSize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetROMBaseAddress
+//		ï¿½ EmHAL::GetROMBaseAddress
 // ---------------------------------------------------------------------------
 
 emuptr EmHAL::GetROMBaseAddress (void)
@@ -302,7 +319,7 @@ emuptr EmHAL::GetROMBaseAddress (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::ChipSelectsConfigured
+//		ï¿½ EmHAL::ChipSelectsConfigured
 // ---------------------------------------------------------------------------
 
 Bool EmHAL::ChipSelectsConfigured (void)
@@ -313,7 +330,7 @@ Bool EmHAL::ChipSelectsConfigured (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetSystemClockFrequency
+//		ï¿½ EmHAL::GetSystemClockFrequency
 // ---------------------------------------------------------------------------
 
 int32 EmHAL::GetSystemClockFrequency (void)
@@ -324,7 +341,7 @@ int32 EmHAL::GetSystemClockFrequency (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetCanStop
+//		ï¿½ EmHAL::GetCanStop
 // ---------------------------------------------------------------------------
 
 Bool EmHAL::GetCanStop (void)
@@ -335,7 +352,7 @@ Bool EmHAL::GetCanStop (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetAsleep
+//		ï¿½ EmHAL::GetAsleep
 // ---------------------------------------------------------------------------
 
 Bool EmHAL::GetAsleep (void)
@@ -346,7 +363,7 @@ Bool EmHAL::GetAsleep (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetPortInputValue
+//		ï¿½ EmHAL::GetPortInputValue
 // ---------------------------------------------------------------------------
 
 uint8 EmHAL::GetPortInputValue (int port)
@@ -357,7 +374,7 @@ uint8 EmHAL::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetPortInternalValue
+//		ï¿½ EmHAL::GetPortInternalValue
 // ---------------------------------------------------------------------------
 
 uint8 EmHAL::GetPortInternalValue (int port)
@@ -368,7 +385,7 @@ uint8 EmHAL::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::PortDataChanged
+//		ï¿½ EmHAL::PortDataChanged
 // ---------------------------------------------------------------------------
 
 void EmHAL::PortDataChanged (int port, uint8 oldVal, uint8 newVal)
@@ -379,7 +396,7 @@ void EmHAL::PortDataChanged (int port, uint8 oldVal, uint8 newVal)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetKeyInfo
+//		ï¿½ EmHAL::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmHAL::GetKeyInfo (int* numRows, int* numCols,
@@ -391,7 +408,7 @@ void EmHAL::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::LineDriverChanged
+//		ï¿½ EmHAL::LineDriverChanged
 // ---------------------------------------------------------------------------
 // Open or close the transports in response to their line drivers being
 // enabled or disabled.
@@ -422,7 +439,7 @@ void EmHAL::LineDriverChanged (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetLineDriverState
+//		ï¿½ EmHAL::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -435,7 +452,7 @@ Bool EmHAL::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetUARTDevice
+//		ï¿½ EmHAL::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -447,7 +464,7 @@ EmUARTDeviceType EmHAL::GetUARTDevice (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetLineDriverStates
+//		ï¿½ EmHAL::GetLineDriverStates
 // ---------------------------------------------------------------------------
 // Collect all the states of all the driver types we know about.  Pass in to
 // this routine a variable of type Bool[kUARTEnd].
@@ -462,7 +479,7 @@ void EmHAL::GetLineDriverStates (Bool* states)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::CompareLineDriverStates
+//		ï¿½ EmHAL::CompareLineDriverStates
 // ---------------------------------------------------------------------------
 // Collect the current state of all the line drivers, and compare them to
 // a previously-saved snapshot.  For any differences, call LineDriverChanged.
@@ -483,7 +500,7 @@ void EmHAL::CompareLineDriverStates (const Bool* oldStates)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetDTR
+//		ï¿½ EmHAL::GetDTR
 // ---------------------------------------------------------------------------
 // DTR is "Data Terminal Ready".  In the same way that the RTS signal is
 // typically hooked up to the external device's CTS signal, our DTR pin is
@@ -498,7 +515,7 @@ Bool EmHAL::GetDTR (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::DTRChanged
+//		ï¿½ EmHAL::DTRChanged
 // ---------------------------------------------------------------------------
 // Called when the Palm OS changes the setting of the DTR pin.  We respond
 // to this change by reflecting the setting in the host's DTR pin.
@@ -519,23 +536,59 @@ void EmHAL::DTRChanged (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetVibrateOn
+//		EmHAL::SetAccurateTimers
+// ---------------------------------------------------------------------------
+
+void EmHAL::SetAccurateTimers (bool accurate)
+{
+	EmAssert (EmHAL::GetRootHandler());
+	EmHAL::GetRootHandler()->SetAccurateTimers (accurate);
+}
+
+
+// ---------------------------------------------------------------------------
+//		EmHAL::GetSleepCyclesPerTick
+// ---------------------------------------------------------------------------
+
+int EmHAL::GetSleepCyclesPerTick (void)
+{
+	if (!EmHAL::GetRootHandler())
+		return 16;	// safe default: system/16
+	return EmHAL::GetRootHandler()->GetSleepCyclesPerTick ();
+}
+
+
+// ---------------------------------------------------------------------------
+//		EmHAL::GetCyclesUntilNextInterrupt
+// ---------------------------------------------------------------------------
+
+int32 EmHAL::GetCyclesUntilNextInterrupt (void)
+{
+	EmAssert (EmHAL::GetRootHandler ());
+	return EmHAL::GetRootHandler ()->GetCyclesUntilNextInterrupt ();
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ EmHAL::GetVibrateOn
 // ---------------------------------------------------------------------------
 
 Bool EmHAL::GetVibrateOn (void)
 {
-	EmAssert (EmHAL::GetRootHandler());
+	if (!EmHAL::GetRootHandler())
+		return false;
 	return EmHAL::GetRootHandler()->GetVibrateOn ();
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHAL::GetLEDState
+//		ï¿½ EmHAL::GetLEDState
 // ---------------------------------------------------------------------------
 
 uint16 EmHAL::GetLEDState (void)
 {
-	EmAssert (EmHAL::GetRootHandler());
+	if (!EmHAL::GetRootHandler())
+		return 0;
 	return EmHAL::GetRootHandler()->GetLEDState ();
 }
 
@@ -543,7 +596,7 @@ uint16 EmHAL::GetLEDState (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::EmHALHandler
+//		ï¿½ EmHALHandler::EmHALHandler
 // ---------------------------------------------------------------------------
 
 EmHALHandler::EmHALHandler (void) :
@@ -555,7 +608,7 @@ EmHALHandler::EmHALHandler (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::~EmHALHandler
+//		ï¿½ EmHALHandler::~EmHALHandler
 // ---------------------------------------------------------------------------
 
 EmHALHandler::~EmHALHandler (void)
@@ -565,18 +618,18 @@ EmHALHandler::~EmHALHandler (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::Cycle
+//		ï¿½ EmHALHandler::Cycle
 // ---------------------------------------------------------------------------
 
-void EmHALHandler::Cycle (Bool sleeping)
+void EmHALHandler::Cycle (Bool sleeping, int cycles)
 {
 	EmAssert (this->GetNextHandler());
-	this->GetNextHandler()->Cycle (sleeping);
+	this->GetNextHandler()->Cycle (sleeping, cycles);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::CycleSlowly
+//		ï¿½ EmHALHandler::CycleSlowly
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::CycleSlowly (Bool sleeping)
@@ -587,7 +640,7 @@ void EmHALHandler::CycleSlowly (Bool sleeping)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::ButtonEvent
+//		ï¿½ EmHALHandler::ButtonEvent
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::ButtonEvent (SkinElementType button, Bool buttonIsDown)
@@ -598,7 +651,18 @@ void EmHALHandler::ButtonEvent (SkinElementType button, Bool buttonIsDown)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::TurnSoundOff
+//		ï¿½ EmHALHandler::HotSyncEvent
+// ---------------------------------------------------------------------------
+
+void EmHALHandler::HotSyncEvent (Bool buttonIsDown)
+{
+	EmAssert (this->GetNextHandler());
+	this->GetNextHandler()->HotSyncEvent (buttonIsDown);
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ EmHALHandler::TurnSoundOff
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::TurnSoundOff (void)
@@ -609,7 +673,7 @@ void EmHALHandler::TurnSoundOff (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::ResetTimer
+//		ï¿½ EmHALHandler::ResetTimer
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::ResetTimer (void)
@@ -620,7 +684,7 @@ void EmHALHandler::ResetTimer (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::ResetRTC
+//		ï¿½ EmHALHandler::ResetRTC
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::ResetRTC (void)
@@ -631,7 +695,7 @@ void EmHALHandler::ResetRTC (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetInterruptLevel
+//		ï¿½ EmHALHandler::GetInterruptLevel
 // ---------------------------------------------------------------------------
 
 int32 EmHALHandler::GetInterruptLevel (void)
@@ -642,7 +706,7 @@ int32 EmHALHandler::GetInterruptLevel (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetInterruptBase
+//		ï¿½ EmHALHandler::GetInterruptBase
 // ---------------------------------------------------------------------------
 
 int32 EmHALHandler::GetInterruptBase (void)
@@ -653,7 +717,7 @@ int32 EmHALHandler::GetInterruptBase (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetLCDScreenOn
+//		ï¿½ EmHALHandler::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmHALHandler::GetLCDScreenOn (void)
@@ -664,7 +728,7 @@ Bool EmHALHandler::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetLCDBacklightOn
+//		ï¿½ EmHALHandler::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmHALHandler::GetLCDBacklightOn (void)
@@ -675,7 +739,7 @@ Bool EmHALHandler::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetLCDHasFrame
+//		ï¿½ EmHALHandler::GetLCDHasFrame
 // ---------------------------------------------------------------------------
 
 Bool EmHALHandler::GetLCDHasFrame (void)
@@ -686,7 +750,7 @@ Bool EmHALHandler::GetLCDHasFrame (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetLCDBeginEnd
+//		ï¿½ EmHALHandler::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::GetLCDBeginEnd (emuptr& begin, emuptr& end)
@@ -697,7 +761,7 @@ void EmHALHandler::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetLCDScanlines
+//		ï¿½ EmHALHandler::GetLCDScanlines
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::GetLCDScanlines (EmScreenUpdateInfo& info)
@@ -708,7 +772,7 @@ void EmHALHandler::GetLCDScanlines (EmScreenUpdateInfo& info)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetDynamicHeapSize
+//		ï¿½ EmHALHandler::GetDynamicHeapSize
 // ---------------------------------------------------------------------------
 
 int32 EmHALHandler::GetDynamicHeapSize (void)
@@ -719,7 +783,7 @@ int32 EmHALHandler::GetDynamicHeapSize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetROMSize
+//		ï¿½ EmHALHandler::GetROMSize
 // ---------------------------------------------------------------------------
 
 int32 EmHALHandler::GetROMSize (void)
@@ -730,7 +794,7 @@ int32 EmHALHandler::GetROMSize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetROMBaseAddress
+//		ï¿½ EmHALHandler::GetROMBaseAddress
 // ---------------------------------------------------------------------------
 
 emuptr EmHALHandler::GetROMBaseAddress (void)
@@ -741,7 +805,7 @@ emuptr EmHALHandler::GetROMBaseAddress (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::ChipSelectsConfigured
+//		ï¿½ EmHALHandler::ChipSelectsConfigured
 // ---------------------------------------------------------------------------
 
 Bool EmHALHandler::ChipSelectsConfigured (void)
@@ -752,7 +816,7 @@ Bool EmHALHandler::ChipSelectsConfigured (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetSystemClockFrequency
+//		ï¿½ EmHALHandler::GetSystemClockFrequency
 // ---------------------------------------------------------------------------
 
 int32 EmHALHandler::GetSystemClockFrequency (void)
@@ -763,7 +827,7 @@ int32 EmHALHandler::GetSystemClockFrequency (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetCanStop
+//		ï¿½ EmHALHandler::GetCanStop
 // ---------------------------------------------------------------------------
 
 Bool EmHALHandler::GetCanStop (void)
@@ -774,7 +838,7 @@ Bool EmHALHandler::GetCanStop (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetAsleep
+//		ï¿½ EmHALHandler::GetAsleep
 // ---------------------------------------------------------------------------
 
 Bool EmHALHandler::GetAsleep (void)
@@ -785,7 +849,7 @@ Bool EmHALHandler::GetAsleep (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetPortInputValue
+//		ï¿½ EmHALHandler::GetPortInputValue
 // ---------------------------------------------------------------------------
 
 uint8 EmHALHandler::GetPortInputValue (int port)
@@ -796,7 +860,7 @@ uint8 EmHALHandler::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetPortInternalValue
+//		ï¿½ EmHALHandler::GetPortInternalValue
 // ---------------------------------------------------------------------------
 
 uint8 EmHALHandler::GetPortInternalValue (int port)
@@ -807,7 +871,7 @@ uint8 EmHALHandler::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::PortDataChanged
+//		ï¿½ EmHALHandler::PortDataChanged
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::PortDataChanged (int port, uint8 oldVal, uint8 newVal)
@@ -818,7 +882,7 @@ void EmHALHandler::PortDataChanged (int port, uint8 oldVal, uint8 newVal)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetKeyInfo
+//		ï¿½ EmHALHandler::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmHALHandler::GetKeyInfo (int* numRows, int* numCols,
@@ -830,7 +894,7 @@ void EmHALHandler::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetLineDriverState
+//		ï¿½ EmHALHandler::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -847,7 +911,7 @@ Bool EmHALHandler::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetUARTDevice
+//		ï¿½ EmHALHandler::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -863,7 +927,7 @@ EmUARTDeviceType EmHALHandler::GetUARTDevice (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetDTR
+//		ï¿½ EmHALHandler::GetDTR
 // ---------------------------------------------------------------------------
 // DTR is "Data Terminal Ready".  In the same way that the RTS signal is
 // typically hooked up to the external device's CTS signal, our DTR pin is
@@ -882,7 +946,41 @@ Bool EmHALHandler::GetDTR (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetVibrateOn
+//		EmHALHandler::SetAccurateTimers
+// ---------------------------------------------------------------------------
+
+void EmHALHandler::SetAccurateTimers (bool)
+{
+	// Default: do nothing. Overridden by EmRegsXX.
+}
+
+
+// ---------------------------------------------------------------------------
+//		EmHALHandler::GetSleepCyclesPerTick
+// ---------------------------------------------------------------------------
+
+int EmHALHandler::GetSleepCyclesPerTick (void)
+{
+	// Default: system/16 prescaler = 16 cycles per timer tick.
+	return 16;
+}
+
+
+// ---------------------------------------------------------------------------
+//		EmHALHandler::GetCyclesUntilNextInterrupt
+// ---------------------------------------------------------------------------
+
+int32 EmHALHandler::GetCyclesUntilNextInterrupt (void)
+{
+	EmHALHandler* nextHandler = this->GetNextHandler ();
+	if (nextHandler)
+		return nextHandler->GetCyclesUntilNextInterrupt ();
+	return 0x7FFFFFFF;
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ EmHALHandler::GetVibrateOn
 // ---------------------------------------------------------------------------
 
 Bool EmHALHandler::GetVibrateOn (void)
@@ -896,7 +994,7 @@ Bool EmHALHandler::GetVibrateOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmHALHandler::GetLEDState
+//		ï¿½ EmHALHandler::GetLEDState
 // ---------------------------------------------------------------------------
 
 uint16 EmHALHandler::GetLEDState (void)

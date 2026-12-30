@@ -5,6 +5,7 @@ import android.util.Log;
 // Loading a session can take a while, especially since sometimes we have to
 // save an existing session first. So we do it on a separate thread
 // using an AsyncTask.
+// 載入工作階段可能需要一段時間（有時須先儲存現有的工作階段），因此以 AsyncTask 在獨立執行緒上執行。
 public class LoadSessionOperation extends PHEMOperation {
 	private static final String LOG_TAG = LoadSessionOperation.class.getSimpleName();
 	OperationFragment mFragment;

@@ -26,6 +26,7 @@
 #include "SocketMessaging.h"	// CTCPSocket
 #include "SystemPacket.h"		// SystemPacket::
 
+using namespace std;
 
 struct SLPTimeout
 {

@@ -23,6 +23,7 @@
 #include "ROMStubs.h"			// DmFindDatabase, DmGetLastErr, DmDatabaseInfo, DmOpenDatabase, ...
 #include "Strings.r.h"			// kStr_ values
 
+using namespace std;
 
 static Bool PrvIsResources (UInt16 attributes)
 {
@@ -91,7 +92,7 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 			// Fill in header
 			EmAliasDatabaseHdrType<LAS>	hdr (outP.Get ());
 
-			strcpy ((char*) hdr.name.GetPtr (), nameP);
+			strcpy ((char*)(uintptr_t) hdr.name.GetPtr (), nameP);
 			hdr.attributes			= attributes;
 			hdr.version				= version;
 			hdr.creationDate		= crDate;
@@ -172,9 +173,9 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 			{
 				UInt32		srcP;
 				StMemory	outP (appInfoSize);
-				srcP = (UInt32) ::MemHandleLock (appInfoH);
-				EmMem_memcpy ((void*) outP.Get(), srcP, appInfoSize);
-				::MemPtrUnlock ((MemPtr) srcP);
+				srcP = (UInt32)(uintptr_t) ::MemHandleLock (appInfoH);
+				EmMem_memcpy ((void*)(uintptr_t) outP.Get(), srcP, appInfoSize);
+				::MemPtrUnlock ((MemPtr)(uintptr_t) srcP);
 				fh.PutBytes (outP.Get (), appInfoSize);
 			}
 
@@ -182,9 +183,9 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 			{
 				UInt32		srcP;
 				StMemory	outP (sortInfoSize);
-				srcP = (UInt32) ::MemHandleLock (sortInfoH);
-				EmMem_memcpy ((void*) outP.Get(), srcP, sortInfoSize);
-				::MemPtrUnlock ((MemPtr) srcP);
+				srcP = (UInt32)(uintptr_t) ::MemHandleLock (sortInfoH);
+				EmMem_memcpy ((void*)(uintptr_t) outP.Get(), srcP, sortInfoSize);
+				::MemPtrUnlock ((MemPtr)(uintptr_t) srcP);
 				fh.PutBytes (outP.Get (), sortInfoSize);
 			}
 
@@ -207,9 +208,9 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 					resSize = ::MemHandleSize (srcResH);
 
 					StMemory	outP (resSize);
-					srcP = (UInt32) ::MemHandleLock (srcResH);
-					EmMem_memcpy ((void*) outP.Get (), srcP, resSize);
-					::MemPtrUnlock ((MemPtr) srcP);
+					srcP = (UInt32)(uintptr_t) ::MemHandleLock (srcResH);
+					EmMem_memcpy ((void*)(uintptr_t) outP.Get (), srcP, resSize);
+					::MemPtrUnlock ((MemPtr)(uintptr_t) srcP);
 					fh.PutBytes (outP.Get (), resSize);
 
 					::DmReleaseResource (srcResH);
@@ -234,7 +235,7 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 			// Fill in header
 			EmAliasDatabaseHdrType<LAS>	hdr (outP.Get ());
 
-			strcpy ((char*) hdr.name.GetPtr (), nameP);
+			strcpy ((char*)(uintptr_t) hdr.name.GetPtr (), nameP);
 			hdr.attributes			= attributes;
 			hdr.version				= version;
 			hdr.creationDate		= crDate;
@@ -314,9 +315,9 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 			{
 				UInt32		srcP;
 				StMemory	outP (appInfoSize);
-				srcP = (UInt32) ::MemHandleLock (appInfoH);
-				EmMem_memcpy ((void*) outP.Get(), srcP, appInfoSize);
-				::MemPtrUnlock ((MemPtr) srcP);
+				srcP = (UInt32)(uintptr_t) ::MemHandleLock (appInfoH);
+				EmMem_memcpy ((void*)(uintptr_t) outP.Get(), srcP, appInfoSize);
+				::MemPtrUnlock ((MemPtr)(uintptr_t) srcP);
 				fh.PutBytes (outP.Get (), appInfoSize);
 			}
 
@@ -324,9 +325,9 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 			{
 				UInt32		srcP;
 				StMemory	outP (sortInfoSize);
-				srcP = (UInt32) ::MemHandleLock (sortInfoH);
-				EmMem_memcpy ((void*) outP.Get(), srcP, sortInfoSize);
-				::MemPtrUnlock ((MemPtr) srcP);
+				srcP = (UInt32)(uintptr_t) ::MemHandleLock (sortInfoH);
+				EmMem_memcpy ((void*)(uintptr_t) outP.Get(), srcP, sortInfoSize);
+				::MemPtrUnlock ((MemPtr)(uintptr_t) srcP);
 				fh.PutBytes (outP.Get (), sortInfoSize);
 			}
 
@@ -349,9 +350,9 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 
 					recSize = ::MemHandleSize(srcH);
 					StMemory	outP (recSize);
-					srcP = (UInt32) ::MemHandleLock (srcH);
-					EmMem_memcpy ((void*) outP.Get(), srcP, recSize);
-					::MemPtrUnlock ((MemPtr) srcP);
+					srcP = (UInt32)(uintptr_t) ::MemHandleLock (srcH);
+					EmMem_memcpy ((void*)(uintptr_t) outP.Get(), srcP, recSize);
+					::MemPtrUnlock ((MemPtr)(uintptr_t) srcP);
 					fh.PutBytes (outP.Get (), recSize);
 				}
 			}
@@ -371,7 +372,7 @@ static void PrvMyShlExportAsPilotFile(EmStreamFile& fh, UInt16 cardNo, const cha
 
 
 // ---------------------------------------------------------------------------
-//		¥ SavePalmFile
+//		ï¿½ SavePalmFile
 // ---------------------------------------------------------------------------
 // Saves a Palm OS program or database file to a file.
 

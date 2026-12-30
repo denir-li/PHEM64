@@ -15,7 +15,10 @@
 #include "EmApplication.h"
 
 #include "EmCommands.h"			// EmCommandID
+#include "EmDevice.h"			// EmDevice::GetDeviceList
 #include "EmDlg.h"				// EmDlg, DoEditPreferences, etc.
+#include "EmHAL.h"				// EmHAL::SetAccurateTimers
+#include "PreferenceMgr.h"		// Preference, kPrefKeyTimerAccuracy
 #include "EmDocument.h"			// EmDocument::AskNewSession, etc.
 #include "EmErrCodes.h"			// kError_OnlySameType
 #include "EmEventPlayback.h"	// EmEventPlayback::ReplayEvents
@@ -43,6 +46,9 @@
 #if HAS_TRACER
 #include "TracerPlatform.h"		// gTracer.Initialize();
 #endif
+
+
+using namespace std;
 
 typedef void (EmApplication::*EmCommandFn)(EmCommandID);
 
@@ -84,6 +90,17 @@ kCommand[] =
 	{ kCommandHostFS,			&EmApplication::DoHostFS,		kStr_CmdHostFSOptions	},
 	{ kCommandBreakpoints,		&EmApplication::DoBreakpoints,	kStr_CmdBreakpoints		},
 
+	{ kCommandTimerAccurate,	&EmApplication::DoTimerMode,	0						},
+	{ kCommandTimerLegacy,		&EmApplication::DoTimerMode,	0						},
+
+	{ kCommandSpeedQuarter,		&EmApplication::DoSetSpeed,		kStr_CmdSetSpeed		},
+	{ kCommandSpeedHalf,		&EmApplication::DoSetSpeed,		kStr_CmdSetSpeed		},
+	{ kCommandSpeed1x,			&EmApplication::DoSetSpeed,		kStr_CmdSetSpeed		},
+	{ kCommandSpeed2x,			&EmApplication::DoSetSpeed,		kStr_CmdSetSpeed		},
+	{ kCommandSpeed4x,			&EmApplication::DoSetSpeed,		kStr_CmdSetSpeed		},
+	{ kCommandSpeed8x,			&EmApplication::DoSetSpeed,		kStr_CmdSetSpeed		},
+	{ kCommandSpeedMax,			&EmApplication::DoSetSpeed,		kStr_CmdSetSpeed		},
+	{ kCommandSpeedManual,		&EmApplication::DoSpeedManual,	0						},
 	{ kCommandEventReplay,		&EmApplication::DoReplay,		kStr_CmdEventReplay		},
 	{ kCommandEventMinimize,	&EmApplication::DoMinimize,		kStr_CmdEventMinimize	},
 
@@ -98,6 +115,7 @@ kCommand[] =
 	{ kCommandOpen,				&EmApplication::DoNothing,		0	},
 	{ kCommandImport,			&EmApplication::DoNothing,		0	},
 	{ kCommandSettings,			&EmApplication::DoNothing,		0	},
+	{ kCommandEmulationSpeed,	&EmApplication::DoNothing,		0	},
 	{ kCommandDivider,			&EmApplication::DoNothing,		0	}
 };
 
@@ -149,7 +167,7 @@ class EmActionQuit : public EmAction
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::EmApplication
+//		ï¿½ EmApplication::EmApplication
 // ---------------------------------------------------------------------------
 // Constructor.  Sets the document reference to NULL, sets the quit flag to
 // false, and sets the global gApplication variable to point to us.
@@ -175,7 +193,7 @@ EmApplication::EmApplication (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::~EmApplication
+//		ï¿½ EmApplication::~EmApplication
 // ---------------------------------------------------------------------------
 // Destructor.  Makes sure the document has been closed, removes the reference
 // to us in gApplication, and performs some necessary final cleanup.
@@ -194,7 +212,7 @@ EmApplication::~EmApplication (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::Startup
+//		ï¿½ EmApplication::Startup
 // ---------------------------------------------------------------------------
 // Performs one-time startup initialization.
 
@@ -253,7 +271,7 @@ Bool EmApplication::Startup (int argc, char** argv)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::Shutdown
+//		ï¿½ EmApplication::Shutdown
 // ---------------------------------------------------------------------------
 // Performs one-time shutdown operations.
 
@@ -280,7 +298,7 @@ void EmApplication::Shutdown (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleStartupActions
+//		ï¿½ EmApplication::HandleStartupActions
 // ---------------------------------------------------------------------------
 // Kick off any actions required when Poser starts up.  The rules for what
 // needs to be done are defined by the Startup class, based on command line
@@ -337,7 +355,7 @@ void EmApplication::HandleStartupActions (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleCommand
+//		ï¿½ EmApplication::HandleCommand
 // ---------------------------------------------------------------------------
 // Handle a user command.  Normally the command is generated when the user
 // makes a menu selection, but the command could really come from anywhere
@@ -447,7 +465,7 @@ void  EmApplication::Prv_Measure_Ticks_Per_Second() {
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleIdle
+//		ï¿½ EmApplication::HandleIdle
 // ---------------------------------------------------------------------------
 // Perform any application-level idle time operations.
 
@@ -495,7 +513,7 @@ void EmApplication::HandleIdle (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleNewFromUser
+//		ï¿½ EmApplication::HandleNewFromUser
 // ---------------------------------------------------------------------------
 // Create a new session asking the user for configuration information.
 // Starting configuration information can be passed in.  If it is not,
@@ -533,7 +551,7 @@ EmDocument* EmApplication::HandleNewFromUser (const Configuration* inCfg)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleNew
+//		ï¿½ EmApplication::HandleNew
 // ---------------------------------------------------------------------------
 // Create a new session from the current configuration information in the
 // preferences.
@@ -554,7 +572,7 @@ EmDocument* EmApplication::HandleNewFromPrefs (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleNewFromROM
+//		ï¿½ EmApplication::HandleNewFromROM
 // ---------------------------------------------------------------------------
 // Create a new session from the given ROM.
 
@@ -578,7 +596,7 @@ EmDocument* EmApplication::HandleNewFromROM (const EmFileRef& romRef)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleNewFromConfig
+//		ï¿½ EmApplication::HandleNewFromConfig
 // ---------------------------------------------------------------------------
 // Create a new session from the given configuration, closing any previous
 // session first.  An exception is thrown if the configuration is invalid.
@@ -639,7 +657,7 @@ EmDocument* EmApplication::HandleNewFromConfig (const Configuration& cfg)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleNewBound
+//		ï¿½ EmApplication::HandleNewBound
 // ---------------------------------------------------------------------------
 
 EmDocument* EmApplication::HandleNewBound (void)
@@ -662,7 +680,7 @@ EmDocument* EmApplication::HandleNewBound (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleOpenFromUser
+//		ï¿½ EmApplication::HandleOpenFromUser
 // ---------------------------------------------------------------------------
 // Open a previous session, asking the user to find it.
 
@@ -682,7 +700,7 @@ EmDocument* EmApplication::HandleOpenFromUser (EmFileType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleOpenFromPrefs
+//		ï¿½ EmApplication::HandleOpenFromPrefs
 // ---------------------------------------------------------------------------
 // Open a previous session, using information from the preferences.
 
@@ -698,7 +716,7 @@ EmDocument* EmApplication::HandleOpenFromPrefs (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleOpenFromFile
+//		ï¿½ EmApplication::HandleOpenFromFile
 // ---------------------------------------------------------------------------
 // Open the given saved session, closing any previous session first.
 //
@@ -727,7 +745,7 @@ EmDocument* EmApplication::HandleOpenFromFile (const EmFileRef& file)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleOpenBound
+//		ï¿½ EmApplication::HandleOpenBound
 // ---------------------------------------------------------------------------
 
 EmDocument* EmApplication::HandleOpenBound (void)
@@ -750,7 +768,7 @@ EmDocument* EmApplication::HandleOpenBound (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleFileList
+//		ï¿½ EmApplication::HandleFileList
 // ---------------------------------------------------------------------------
 // Grovel over the given list of files and determine what to do with them. The
 // list can be any set of files that the emulator recognizes: session files,
@@ -879,7 +897,7 @@ void EmApplication::HandleFileList (const EmFileRefList& fileList)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleMinimize
+//		ï¿½ EmApplication::HandleMinimize
 // ---------------------------------------------------------------------------
 // Open a session/event file and start the minimization process on it.  Called
 // in response to Startup::ScheduleMinimize.
@@ -894,7 +912,7 @@ void EmApplication::HandleMinimize (const EmFileRef& ref)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleSessionClose
+//		ï¿½ EmApplication::HandleSessionClose
 // ---------------------------------------------------------------------------
 // Close a session, writing it out to the given file.  If the file is not
 // specified, just close the file without saving it.  Called in response to
@@ -920,7 +938,7 @@ void EmApplication::HandleSessionClose (const EmFileRef& ref)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::HandleQuit
+//		ï¿½ EmApplication::HandleQuit
 // ---------------------------------------------------------------------------
 // Quit the emulator, closing any session without saving it.  Called in
 // response to ScheduleQuit.
@@ -941,7 +959,7 @@ void EmApplication::HandleQuit (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::ScheduleSessionClose
+//		ï¿½ EmApplication::ScheduleSessionClose
 // ---------------------------------------------------------------------------
 // Schedule the emulator to close the session to the given file at some safe
 // point in the future.
@@ -953,7 +971,7 @@ void EmApplication::ScheduleSessionClose (const EmFileRef& ref)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::ScheduleQuit
+//		ï¿½ EmApplication::ScheduleQuit
 // ---------------------------------------------------------------------------
 // Schedule the emulator to quit at some safe point in the future.
 
@@ -966,7 +984,7 @@ void EmApplication::ScheduleQuit (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoAbout
+//		ï¿½ EmApplication::DoAbout
 // ---------------------------------------------------------------------------
 // Show the All Important About Box.
 
@@ -977,7 +995,7 @@ void EmApplication::DoAbout (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoNew
+//		ï¿½ EmApplication::DoNew
 // ---------------------------------------------------------------------------
 // Create a new document, asking the user for configuration information.
 
@@ -997,7 +1015,7 @@ void EmApplication::DoNew (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoOpen
+//		ï¿½ EmApplication::DoOpen
 // ---------------------------------------------------------------------------
 // Open a previously saved document.  Either ask the user for a document, or
 // fetch a document from the MRU list.
@@ -1024,7 +1042,7 @@ void EmApplication::DoOpen (EmCommandID commandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoClose
+//		ï¿½ EmApplication::DoClose
 // ---------------------------------------------------------------------------
 // Attempt to close the current document.
 
@@ -1035,7 +1053,7 @@ void EmApplication::DoClose (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoQuit
+//		ï¿½ EmApplication::DoQuit
 // ---------------------------------------------------------------------------
 // Attempt to close the current document and quit the application.
 
@@ -1049,7 +1067,7 @@ void EmApplication::DoQuit (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoDownload
+//		ï¿½ EmApplication::DoDownload
 // ---------------------------------------------------------------------------
 // Display the ROM Transfer dialog, and download the actual ROM if the user
 // doesn't cancel the operation.
@@ -1061,7 +1079,7 @@ void EmApplication::DoDownload (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoPreferences
+//		ï¿½ EmApplication::DoPreferences
 // ---------------------------------------------------------------------------
 // Display the General Preferences dialog.
 
@@ -1072,7 +1090,7 @@ void EmApplication::DoPreferences (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoLogging
+//		ï¿½ EmApplication::DoLogging
 // ---------------------------------------------------------------------------
 // Display the Logging Preferences dialog.
 
@@ -1083,7 +1101,7 @@ void EmApplication::DoLogging (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoDebugging
+//		ï¿½ EmApplication::DoDebugging
 // ---------------------------------------------------------------------------
 // Display the Debugging Preferences dialog.
 
@@ -1094,7 +1112,7 @@ void EmApplication::DoDebugging (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoErrorHandling
+//		ï¿½ EmApplication::DoErrorHandling
 // ---------------------------------------------------------------------------
 // Display the Error Handling Preferences dialog.
 
@@ -1105,7 +1123,7 @@ void EmApplication::DoErrorHandling (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoTracing
+//		ï¿½ EmApplication::DoTracing
 // ---------------------------------------------------------------------------
 // Display the Tracing Preferences dialog.
 
@@ -1118,7 +1136,7 @@ void EmApplication::DoTracing (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoSkins
+//		ï¿½ EmApplication::DoSkins
 // ---------------------------------------------------------------------------
 // Display the Skins Preferences dialog.
 
@@ -1129,7 +1147,7 @@ void EmApplication::DoSkins (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoHostFS
+//		ï¿½ EmApplication::DoHostFS
 // ---------------------------------------------------------------------------
 // Display the HostFS Preferences dialog.
 
@@ -1140,7 +1158,7 @@ void EmApplication::DoHostFS (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoBreakpoints
+//		ï¿½ EmApplication::DoBreakpoints
 // ---------------------------------------------------------------------------
 // Display the Breakpoints Preferences dialog.
 
@@ -1151,7 +1169,80 @@ void EmApplication::DoBreakpoints (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoReplay
+//		EmApplication::DoSetSpeed
+// ---------------------------------------------------------------------------
+// Set the emulation speed from a menu selection.
+
+void EmApplication::DoSetSpeed (EmCommandID cmd)
+{
+	long speed = 0;
+	switch (cmd)
+	{
+		case kCommandSpeedQuarter:	speed = 25;		break;
+		case kCommandSpeedHalf:		speed = 50;		break;
+		case kCommandSpeed1x:		speed = 100;	break;
+		case kCommandSpeed2x:		speed = 200;	break;
+		case kCommandSpeed4x:		speed = 400;	break;
+		case kCommandSpeed8x:		speed = 800;	break;
+		case kCommandSpeedMax:		speed = 0;		break;
+		default: return;
+	}
+
+	Preference<long> p (kPrefKeyEmulationSpeed);
+	p = speed;
+
+	if (gSession)
+		gSession->fEmulationSpeed.store ((int) speed, std::memory_order_relaxed);
+}
+
+
+// ---------------------------------------------------------------------------
+//		EmApplication::DoTimerMode
+// ---------------------------------------------------------------------------
+// Toggle between accurate and legacy timer modes.
+
+void EmApplication::DoTimerMode (EmCommandID cmd)
+{
+	long accuracy = (cmd == kCommandTimerAccurate) ? 1 : 0;
+
+	Preference<long> p (kPrefKeyTimerAccuracy);
+	p = accuracy;
+
+	if (gSession)
+		EmHAL::SetAccurateTimers (accuracy != 0);
+}
+
+
+// ---------------------------------------------------------------------------
+//		EmApplication::DoSpeedManual
+// ---------------------------------------------------------------------------
+// Show a text input dialog for entering a speed as a fraction of real-time.
+// Accepts "N/D" format (e.g. "1/32" for 1/32x) or plain "N" (e.g. "3" for 3x).
+
+void EmApplication::DoSpeedManual (EmCommandID)
+{
+	int numerator = 1;
+	int denominator = 1;
+
+	if (EmDlg::DoManualSpeed (numerator, denominator) != kDlgItemOK)
+		return;
+
+	// Compute speed as percentage: (num / den) * 100
+	long speed = (long) numerator * 100 / denominator;
+	if (speed < 1) speed = 1;
+
+	Preference<long> p (kPrefKeyEmulationSpeed);
+	p = speed;
+
+	if (gSession)
+		gSession->fEmulationSpeed.store ((int) speed, std::memory_order_relaxed);
+}
+
+
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ EmApplication::DoReplay
 // ---------------------------------------------------------------------------
 // Open a document specified by the user and start the Playback process.
 
@@ -1167,7 +1258,7 @@ void EmApplication::DoReplay (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoMinimize
+//		ï¿½ EmApplication::DoMinimize
 // ---------------------------------------------------------------------------
 // Open a document specified by the user and start the Minimization process.
 
@@ -1181,7 +1272,7 @@ void EmApplication::DoMinimize (EmCommandID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::DoNothing
+//		ï¿½ EmApplication::DoNothing
 // ---------------------------------------------------------------------------
 // Null operation.  Used for menu items that can be selected but that don't
 // actually do anything.
@@ -1194,7 +1285,7 @@ void EmApplication::DoNothing (EmCommandID)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::CloseDocument
+//		ï¿½ EmApplication::CloseDocument
 // ---------------------------------------------------------------------------
 // Handles the request to close a document.  This request can be denied: if
 // the user is asked if they want to save the document, they can cancel the
@@ -1217,7 +1308,7 @@ Bool EmApplication::CloseDocument (Bool quitting)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::IsBound
+//		ï¿½ EmApplication::IsBound
 // ---------------------------------------------------------------------------
 //	Returns whether or not this application is bound in any sort of fashion.
 //	We cache the result in case this function is called from time-critical
@@ -1237,7 +1328,7 @@ Bool EmApplication::IsBound (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::IsBoundPartially
+//		ï¿½ EmApplication::IsBoundPartially
 // ---------------------------------------------------------------------------
 //	Returns whether or not this application is partially bound.  Returns false
 //	if fully bound or not bound.
@@ -1258,7 +1349,7 @@ Bool EmApplication::IsBoundPartially (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmApplication::IsBoundFully
+//		ï¿½ EmApplication::IsBoundFully
 // ---------------------------------------------------------------------------
 //	Returns whether or not this application is fully bound.  Return false if
 //	partially bound or not bound.

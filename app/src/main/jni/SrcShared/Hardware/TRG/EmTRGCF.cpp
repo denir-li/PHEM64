@@ -16,6 +16,7 @@
 
 #include "EmMemory.h"
 
+using namespace std;
 
 
 //-------------------------------------------------------------------------
@@ -29,7 +30,7 @@
 //-------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::EmRegsCFMemCard
+//		ï¿½ EmRegsCFMemCard::EmRegsCFMemCard
 // ---------------------------------------------------------------------------
 
 EmRegsCFMemCard::EmRegsCFMemCard (CFBusManager * fBusManager)
@@ -39,7 +40,7 @@ EmRegsCFMemCard::EmRegsCFMemCard (CFBusManager * fBusManager)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::~EmRegsCFMemCard
+//		ï¿½ EmRegsCFMemCard::~EmRegsCFMemCard
 // ---------------------------------------------------------------------------
 
 EmRegsCFMemCard::~EmRegsCFMemCard (void)
@@ -48,7 +49,7 @@ EmRegsCFMemCard::~EmRegsCFMemCard (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::Initialize
+//		ï¿½ EmRegsCFMemCard::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsCFMemCard::Initialize (void)
@@ -62,7 +63,7 @@ void EmRegsCFMemCard::Initialize (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::Reset
+//		ï¿½ EmRegsCFMemCard::Reset
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::Reset (Bool /*hardwareReset*/)
 {
@@ -70,7 +71,7 @@ void EmRegsCFMemCard::Reset (Bool /*hardwareReset*/)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::Save
+//		ï¿½ EmRegsCFMemCard::Save
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::Save (SessionFile& /*f*/)
 {
@@ -78,7 +79,7 @@ void EmRegsCFMemCard::Save (SessionFile& /*f*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::Load
+//		ï¿½ EmRegsCFMemCard::Load
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::Load (SessionFile& /*f*/)
 {
@@ -86,7 +87,7 @@ void EmRegsCFMemCard::Load (SessionFile& /*f*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::Dispose
+//		ï¿½ EmRegsCFMemCard::Dispose
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::Dispose (void)
 {
@@ -94,7 +95,7 @@ void EmRegsCFMemCard::Dispose (void)
 }
 
 // -------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::SetSubBankHandlers
+//		ï¿½ EmRegsCFMemCard::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::SetSubBankHandlers (void)
 {
@@ -109,7 +110,7 @@ void EmRegsCFMemCard::SetSubBankHandlers (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::GetRealAddress
+//		ï¿½ EmRegsCFMemCard::GetRealAddress
 // ---------------------------------------------------------------------------
 uint8 * EmRegsCFMemCard::GetRealAddress (emuptr address)
 {
@@ -117,7 +118,7 @@ uint8 * EmRegsCFMemCard::GetRealAddress (emuptr address)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::GetLong
+//		ï¿½ EmRegsCFMemCard::GetLong
 // ---------------------------------------------------------------------------
 uint32 EmRegsCFMemCard::GetLong (emuptr /*address*/)
 {
@@ -127,7 +128,7 @@ uint32 EmRegsCFMemCard::GetLong (emuptr /*address*/)
 #define INVALID_READ	0x3F
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::GetByte
+//		ï¿½ EmRegsCFMemCard::GetByte
 // ---------------------------------------------------------------------------
 uint32 EmRegsCFMemCard::GetByte(emuptr address)
 {
@@ -154,7 +155,7 @@ uint32 EmRegsCFMemCard::GetByte(emuptr address)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::GetWord
+//		ï¿½ EmRegsCFMemCard::GetWord
 // ---------------------------------------------------------------------------
 uint32 EmRegsCFMemCard::GetWord (emuptr address)
 {
@@ -193,7 +194,7 @@ uint32 EmRegsCFMemCard::GetWord (emuptr address)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::SetLong
+//		ï¿½ EmRegsCFMemCard::SetLong
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::SetLong (emuptr /*address*/, uint32 /*value*/)
 {
@@ -201,7 +202,7 @@ void EmRegsCFMemCard::SetLong (emuptr /*address*/, uint32 /*value*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::SetWord
+//		ï¿½ EmRegsCFMemCard::SetWord
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::SetWord (emuptr address, uint32 val)
 {
@@ -236,7 +237,7 @@ void EmRegsCFMemCard::SetWord (emuptr address, uint32 val)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::SetByte
+//		ï¿½ EmRegsCFMemCard::SetByte
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::SetByte (emuptr address, uint32 value)
 {
@@ -258,7 +259,7 @@ void EmRegsCFMemCard::SetByte (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::GetAddressStart
+//		ï¿½ EmRegsCFMemCard::GetAddressStart
 // ---------------------------------------------------------------------------
 emuptr EmRegsCFMemCard::GetAddressStart (void)
 {
@@ -266,7 +267,7 @@ emuptr EmRegsCFMemCard::GetAddressStart (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::GetAddressRange
+//		ï¿½ EmRegsCFMemCard::GetAddressRange
 // ---------------------------------------------------------------------------
 uint32 EmRegsCFMemCard::GetAddressRange (void)
 {
@@ -274,7 +275,7 @@ uint32 EmRegsCFMemCard::GetAddressRange (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::Read
+//		ï¿½ EmRegsCFMemCard::Read
 // ---------------------------------------------------------------------------
 uint32 EmRegsCFMemCard::Read(emuptr address, int size)
 {
@@ -289,7 +290,7 @@ uint32 EmRegsCFMemCard::Read(emuptr address, int size)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFMemCard::Write
+//		ï¿½ EmRegsCFMemCard::Write
 // ---------------------------------------------------------------------------
 void EmRegsCFMemCard::Write(emuptr address, int size, uint32 val)
 {

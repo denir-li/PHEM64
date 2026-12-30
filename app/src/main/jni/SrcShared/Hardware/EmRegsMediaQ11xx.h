@@ -306,7 +306,7 @@ class EmRegsMediaQ11xx : public EmRegs, public EmHALHandler
 		emuptr					fLastAddress;
 		int						fLastSize;
 
-		vector<uint32>			fSourceFifo;
+		std::vector<uint32>			fSourceFifo;
 
 		// Values used while incrementally blitting.
 

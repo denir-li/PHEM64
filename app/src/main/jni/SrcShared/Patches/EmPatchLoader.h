@@ -51,7 +51,7 @@ class EmPatchLoader : public EcmObject,
 		virtual Err LoadPL();
 
 		virtual Err LoadAllModules();
-		virtual Err LoadModule(const string &url);
+		virtual Err LoadModule(const std::string&url);
 
 // ==============================================================================
 // *  END IEmPatchLoader

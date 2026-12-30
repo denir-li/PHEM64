@@ -24,7 +24,7 @@ const uint32	kMemorySize		= sizeof (HwrM68328Type);
 
 // Macro to return the Dragonball address of the specified register
 
-#define addressof(x)	(kMemoryStart + offsetof(HwrM68328Type, x))
+#define hwr_addressof(x)	(kMemoryStart + offsetof(HwrM68328Type, x))
 
 
 // Macros for reading/writing Dragonball registers.
@@ -39,7 +39,7 @@ const uint32	kMemorySize		= sizeof (HwrM68328Type);
 // Macro for installing Dragonball register handlers
 
 #define INSTALL_HANDLER(read, write, reg) \
-	this->SetHandler ((ReadFunction) &EmRegs328::read, (WriteFunction) &EmRegs328::write, addressof (reg), sizeof (f68328Regs.reg))
+	this->SetHandler ((ReadFunction) &EmRegs328::read, (WriteFunction) &EmRegs328::write, hwr_addressof (reg), sizeof (f68328Regs.reg))
 
 
 #endif	/* EmRegs328Prv_h */

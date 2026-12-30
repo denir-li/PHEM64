@@ -14,10 +14,12 @@
 #include "EmCommon.h"
 #include "EmRegsASICSymbol1700.h"
 
+using namespace std;
+
 // Given a register (specified by its field name), return its address
 // in emulated space.
 
-#define addressof(reg)				\
+#define hwr_addressof(reg)				\
 	(this->GetAddressStart () + fRegs.offsetof_##reg ())
 
 
@@ -26,12 +28,12 @@
 #define INSTALL_HANDLER(read, write, reg)			\
 	this->SetHandler (	(ReadFunction) &EmRegsASICSymbol1700::read,		\
 						(WriteFunction) &EmRegsASICSymbol1700::write,		\
-						addressof (reg),			\
+						hwr_addressof (reg),			\
 						fRegs.reg.GetSize ())
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::EmRegsASICSymbol1700
+//		ï¿½ EmRegsASICSymbol1700::EmRegsASICSymbol1700
 // ---------------------------------------------------------------------------
 
 EmRegsASICSymbol1700::EmRegsASICSymbol1700 (void)
@@ -40,7 +42,7 @@ EmRegsASICSymbol1700::EmRegsASICSymbol1700 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::~EmRegsASICSymbol1700
+//		ï¿½ EmRegsASICSymbol1700::~EmRegsASICSymbol1700
 // ---------------------------------------------------------------------------
 
 EmRegsASICSymbol1700::~EmRegsASICSymbol1700 (void)
@@ -49,7 +51,7 @@ EmRegsASICSymbol1700::~EmRegsASICSymbol1700 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::Initialize
+//		ï¿½ EmRegsASICSymbol1700::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsASICSymbol1700::Initialize (void)
@@ -59,7 +61,7 @@ void EmRegsASICSymbol1700::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::Reset
+//		ï¿½ EmRegsASICSymbol1700::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegsASICSymbol1700::Reset (Bool hardwareReset)
@@ -71,7 +73,7 @@ void EmRegsASICSymbol1700::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::Save
+//		ï¿½ EmRegsASICSymbol1700::Save
 // ---------------------------------------------------------------------------
 
 void EmRegsASICSymbol1700::Save (SessionFile& f)
@@ -81,7 +83,7 @@ void EmRegsASICSymbol1700::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::Load
+//		ï¿½ EmRegsASICSymbol1700::Load
 // ---------------------------------------------------------------------------
 
 void EmRegsASICSymbol1700::Load (SessionFile& f)
@@ -91,7 +93,7 @@ void EmRegsASICSymbol1700::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::Dispose
+//		ï¿½ EmRegsASICSymbol1700::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegsASICSymbol1700::Dispose (void)
@@ -101,7 +103,7 @@ void EmRegsASICSymbol1700::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::SetSubBankHandlers
+//		ï¿½ EmRegsASICSymbol1700::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsASICSymbol1700::SetSubBankHandlers (void)
@@ -117,15 +119,15 @@ void EmRegsASICSymbol1700::SetSubBankHandlers (void)
 		// installation of a field that's an array.
 	this->SetHandler (	(ReadFunction) &EmRegsASICSymbol1700::StdReadBE,		\
 						(WriteFunction) &EmRegsASICSymbol1700::StdWriteBE,		\
-						addressof (S24IO),				\
+						hwr_addressof (S24IO),				\
 						64);
 	this->SetHandler (	(ReadFunction) &EmRegsASICSymbol1700::StdReadBE,		\
 						(WriteFunction) &EmRegsASICSymbol1700::StdWriteBE,		\
-						addressof (S24Attribute),		\
+						hwr_addressof (S24Attribute),		\
 						32);
 	this->SetHandler (	(ReadFunction) &EmRegsASICSymbol1700::StdReadBE,		\
 						(WriteFunction) &EmRegsASICSymbol1700::StdWriteBE,		\
-						addressof (UART8251MacroSelect),\
+						hwr_addressof (UART8251MacroSelect),\
 						4);
 
 //	INSTALL_HANDLER (StdReadBE,			StdWriteBE,				S24IO);
@@ -139,7 +141,7 @@ void EmRegsASICSymbol1700::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::GetRealAddress
+//		ï¿½ EmRegsASICSymbol1700::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegsASICSymbol1700::GetRealAddress (emuptr address)
@@ -149,7 +151,7 @@ uint8* EmRegsASICSymbol1700::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::GetAddressStart
+//		ï¿½ EmRegsASICSymbol1700::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegsASICSymbol1700::GetAddressStart (void)
@@ -159,7 +161,7 @@ emuptr EmRegsASICSymbol1700::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsASICSymbol1700::GetAddressRange
+//		ï¿½ EmRegsASICSymbol1700::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsASICSymbol1700::GetAddressRange (void)

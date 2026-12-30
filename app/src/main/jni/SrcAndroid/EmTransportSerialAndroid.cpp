@@ -11,6 +11,13 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// Connects the serial port of the emulated device to a serial device of the host. Two threads
+// move the data between the device and two queues, so that the CPU thread never blocks. The
+// device name "/@" is special: nothing is opened, and PassNMEA in PHEMNativeIF.cpp feeds GPS
+// data into the read queue.
+// 將模擬裝置的序列埠接到主機的序列裝置。由兩個執行緒在裝置與兩個佇列之間搬移資料，CPU 執行緒因此不
+// 會被阻塞。裝置名稱「/@」有特殊意義：不會開啟任何裝置，而是由 PHEMNativeIF.cpp 的 PassNMEA 將 GPS
+// 資料放入接收佇列。
 #include "EmCommon.h"
 #include "EmTransportSerialAndroid.h"
 
@@ -25,6 +32,8 @@
 #include <termios.h>			// struct termios
 
 #include "PHEMNativeIF.h"
+
+using namespace std;
 
 #define PRINTF	if (!LogSerial ()) ; else LogAppendMsg
 
@@ -78,6 +87,7 @@ void EmTransportSerial::HostDestruct (void)
  *
  ***********************************************************************/
 
+// 開啟序列埠並啟動讀寫執行緒。
 ErrCode EmTransportSerial::HostOpen (void)
 {
 	ErrCode	err = fHost->OpenCommPort (fConfig);
@@ -108,6 +118,7 @@ ErrCode EmTransportSerial::HostOpen (void)
  *
  ***********************************************************************/
 
+// 停止讀寫執行緒並關閉序列埠。
 ErrCode EmTransportSerial::HostClose (void)
 {
 	ErrCode err;
@@ -199,6 +210,7 @@ long EmTransportSerial::HostBytesInBuffer (long /*minBytes*/)
  *
  ***********************************************************************/
 
+// 套用鮑率、資料位元、同位檢查等設定。
 ErrCode EmTransportSerial::HostSetConfig (const ConfigSerial& config)
 {
 	PRINTF ("EmTransportSerial::HostSetConfig: Setting settings.");
@@ -664,6 +676,7 @@ EmHostTransportSerial::~EmHostTransportSerial (void)
  *
  ***********************************************************************/
 
+// 開啟指定的序列裝置。
 ErrCode EmHostTransportSerial::OpenCommPort (const EmTransportSerial::ConfigSerial& config)
 {
 	EmTransportSerial::PortName	portName = config.fPort;
@@ -692,6 +705,7 @@ ErrCode EmHostTransportSerial::OpenCommPort (const EmTransportSerial::ConfigSeri
 		  }
                } else {
                  // It's the special fake serial dev that we use to pass GPS strings
+                 // 這是用來傳遞 GPS 字串的特殊虛擬序列裝置。
 		 PRINTF ("EmTransportSerial::HostOpen: 'Opening' null (passthrough) device...");
                  PHEM_Log_Msg("OpenCommPort fake open.");
                  fCommHandle = -1; // has to be nonzero
@@ -720,12 +734,14 @@ ErrCode EmHostTransportSerial::OpenCommPort (const EmTransportSerial::ConfigSeri
  *
  ***********************************************************************/
 
+// 建立非同步讀寫序列埠的執行緒。
 ErrCode EmHostTransportSerial::CreateCommThreads (const EmTransportSerial::ConfigSerial& /*config*/)
 {
 	if (fCommHandle) {
 		PRINTF ("EmTransportSerial::HostOpen: Creating serial port handler threads...");
 
 		// Create the pipe used to communicate with CommRead.
+		// 建立用來通知 CommRead 結束的管線（pipe）。
 
 		int filedes[] = { 0, 0 };
 		if (pipe (filedes) == 0)
@@ -757,6 +773,7 @@ ErrCode EmHostTransportSerial::CreateCommThreads (const EmTransportSerial::Confi
  *
  ***********************************************************************/
 
+// 通知執行緒結束並等待其完成。
 ErrCode EmHostTransportSerial::DestroyCommThreads (void)
 {
 	// If never created, nothing to destroy.
@@ -838,6 +855,7 @@ ErrCode EmHostTransportSerial::CloseCommPort (void)
  *
  ***********************************************************************/
 
+// 以執行緒安全的方式，將收到的資料加入接收佇列。
 void EmHostTransportSerial::PutIncomingData	(const void* data, long& len)
 {
 	if (len == 0)
@@ -867,6 +885,7 @@ void EmHostTransportSerial::PutIncomingData	(const void* data, long& len)
  *
  ***********************************************************************/
 
+// 以執行緒安全的方式，從接收佇列取出資料。
 void EmHostTransportSerial::GetIncomingData	(void* data, long& len)
 {
 	omni_mutex_lock lock (fReadMutex);
@@ -918,6 +937,7 @@ long EmHostTransportSerial::IncomingDataSize (void)
  *
  ***********************************************************************/
 
+// 以執行緒安全的方式，將要傳送的資料加入傳送佇列，並喚醒 CommWrite。
 void EmHostTransportSerial::PutOutgoingData	(const void* data, long& len)
 {
 	if (len == 0)
@@ -953,6 +973,7 @@ void EmHostTransportSerial::PutOutgoingData	(const void* data, long& len)
  *
  ***********************************************************************/
 
+// 以執行緒安全的方式，從傳送佇列取出資料。
 void EmHostTransportSerial::GetOutgoingData	(void* data, long& len)
 {
 	omni_mutex_lock lock (fWriteMutex);
@@ -1006,6 +1027,7 @@ long EmHostTransportSerial::OutgoingDataSize (void)
  *
  ***********************************************************************/
 
+// 讀取執行緒：等待序列埠有資料到達，再放入接收佇列；收到結束通知時離開。
 void* EmHostTransportSerial::CommRead (void* data)
 {
 	EmHostTransportSerial*	This = (EmHostTransportSerial*) data;
@@ -1026,6 +1048,7 @@ void* EmHostTransportSerial::CommRead (void* data)
 		  FD_SET (fd2, &read_fds);
                 } else {
                   // Don't wait on that FD, it's not even really a file descriptor
+                  // 虛擬裝置沒有真正的檔案描述元，不可等待它。
 		  maxfd = fd2;
 		  FD_SET (fd2, &read_fds);
                 }
@@ -1081,6 +1104,7 @@ void* EmHostTransportSerial::CommRead (void* data)
  *
  ***********************************************************************/
 
+// 寫入執行緒：等待傳送佇列有資料，再寫到序列埠；收到結束通知時離開。
 void* EmHostTransportSerial::CommWrite (void* data)
 {
 	EmHostTransportSerial*	This = (EmHostTransportSerial*) data;

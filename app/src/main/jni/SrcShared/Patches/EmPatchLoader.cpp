@@ -22,6 +22,7 @@
 #include "EmPatchModuleSys.h"
 #include "EmPatchState.h"
 
+using namespace std;
 
 // ======================================================================
 // This is where you might say all the good stuff actually happens... 

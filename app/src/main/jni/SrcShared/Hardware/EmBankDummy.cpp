@@ -20,9 +20,10 @@
 #include "EmPalmHeap.h"			// EmPalmHeap::GetHeapByPtr
 #include "EmMemory.h"			// Memory::InitializeBanks
 
+using namespace std;
 
 // ===========================================================================
-//		¥ Dummy Bank Accessors
+//		ï¿½ Dummy Bank Accessors
 // ===========================================================================
 // Dummy banks are non-existent blocks of memory.  Dummy bank accessors do
 // not do anything.
@@ -164,12 +165,12 @@ void EmBankDummy::Dispose (void)
 
 void EmBankDummy::SetBankHandlers (void)
 {
-	Memory::InitializeBanks (gAddressBank, 0, 0xFFFF);
+	Memory::InitializeBanks (gAddressBank, 0, 0x10000);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::GetLong
+//		ï¿½ EmBankDummy::GetLong
 // ---------------------------------------------------------------------------
 
 uint32 EmBankDummy::GetLong (emuptr address)
@@ -180,13 +181,15 @@ uint32 EmBankDummy::GetLong (emuptr address)
 	if (HackForHwrGetRAMSize (address))
 		return 0;
 
-	InvalidAccess (address, sizeof (uint32), true);
+	if (gMemAccessFlags.fValidate_DummyGet)
+		InvalidAccess (address, sizeof (uint32), true);
+
 	return ~0;
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::GetWord
+//		ï¿½ EmBankDummy::GetWord
 // ---------------------------------------------------------------------------
 
 uint32 EmBankDummy::GetWord (emuptr address)
@@ -197,13 +200,15 @@ uint32 EmBankDummy::GetWord (emuptr address)
 	if (HackForHwrGetRAMSize (address))
 		return 0;
 
-	InvalidAccess (address, sizeof (uint16), true);
+	if (gMemAccessFlags.fValidate_DummyGet)
+		InvalidAccess (address, sizeof (uint16), true);
+
 	return ~0;
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::GetByte
+//		ï¿½ EmBankDummy::GetByte
 // ---------------------------------------------------------------------------
 
 uint32 EmBankDummy::GetByte (emuptr address)
@@ -214,13 +219,15 @@ uint32 EmBankDummy::GetByte (emuptr address)
 	if (HackForHwrGetRAMSize (address))
 		return 0;
 
-	InvalidAccess (address, sizeof (uint8), true);
+	if (gMemAccessFlags.fValidate_DummyGet)
+		InvalidAccess (address, sizeof (uint8), true);
+
 	return ~0;
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::SetLong
+//		ï¿½ EmBankDummy::SetLong
 // ---------------------------------------------------------------------------
 
 void EmBankDummy::SetLong (emuptr address, uint32)
@@ -231,12 +238,13 @@ void EmBankDummy::SetLong (emuptr address, uint32)
 	if (HackForHwrGetRAMSize (address))
 		return;
 
-	InvalidAccess (address, sizeof (uint32), true);
+	if (gMemAccessFlags.fValidate_DummySet)
+		InvalidAccess (address, sizeof (uint32), false);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::SetWord
+//		ï¿½ EmBankDummy::SetWord
 // ---------------------------------------------------------------------------
 
 void EmBankDummy::SetWord (emuptr address, uint32)
@@ -247,12 +255,13 @@ void EmBankDummy::SetWord (emuptr address, uint32)
 	if (HackForHwrGetRAMSize (address))
 		return;
 
-	InvalidAccess (address, sizeof (uint16), true);
+	if (gMemAccessFlags.fValidate_DummySet)
+		InvalidAccess (address, sizeof (uint16), false);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::SetByte
+//		ï¿½ EmBankDummy::SetByte
 // ---------------------------------------------------------------------------
 
 void EmBankDummy::SetByte (emuptr address, uint32)
@@ -263,12 +272,13 @@ void EmBankDummy::SetByte (emuptr address, uint32)
 	if (HackForHwrGetRAMSize (address))
 		return;
 
-	InvalidAccess (address, sizeof (uint8), true);
+	if (gMemAccessFlags.fValidate_DummySet)
+		InvalidAccess (address, sizeof (uint8), false);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::ValidAddress
+//		ï¿½ EmBankDummy::ValidAddress
 // ---------------------------------------------------------------------------
 
 int EmBankDummy::ValidAddress (emuptr, uint32)
@@ -280,17 +290,17 @@ int EmBankDummy::ValidAddress (emuptr, uint32)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::GetRealAddress
+//		ï¿½ EmBankDummy::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankDummy::GetRealAddress (emuptr address)
 {
-	return (uint8*) address;
+	return (uint8*)(uintptr_t) address;
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::GetMetaAddress
+//		ï¿½ EmBankDummy::GetMetaAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankDummy::GetMetaAddress (emuptr address)
@@ -304,7 +314,7 @@ uint8* EmBankDummy::GetMetaAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::AddOpcodeCycles
+//		ï¿½ EmBankDummy::AddOpcodeCycles
 // ---------------------------------------------------------------------------
 
 void EmBankDummy::AddOpcodeCycles (void)
@@ -313,7 +323,7 @@ void EmBankDummy::AddOpcodeCycles (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDummy::InvalidAccess
+//		ï¿½ EmBankDummy::InvalidAccess
 // ---------------------------------------------------------------------------
 
 void EmBankDummy::InvalidAccess (emuptr address, long size, Bool forRead)

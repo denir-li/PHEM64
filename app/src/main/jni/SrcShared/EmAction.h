@@ -19,7 +19,7 @@
 #include <vector>
 
 class EmAction;
-typedef vector <EmAction*>	EmActionList;
+typedef std::vector<EmAction*>	EmActionList;
 
 class EmAction
 {

@@ -11,8 +11,8 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
-import android.support.v4.content.LocalBroadcastManager;
+import androidx.fragment.app.Fragment;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -25,7 +25,7 @@ import android.widget.Spinner;
 import android.widget.AdapterView.OnItemSelectedListener;
 
 /**
- * A simple {@link android.support.v4.app.Fragment} subclass. Activities that
+ * A simple {@link androidx.fragment.app.Fragment} subclass. Activities that
  * contain this fragment must implement the
  * {@link SessionCreateFragment.OnFragmentInteractionListener} interface to
  * handle interaction events. Use the
@@ -33,6 +33,9 @@ import android.widget.AdapterView.OnItemSelectedListener;
  * instance of this fragment.
  * 
  */
+// Lets the user choose ROM, device and memory size. Each choice determines what the
+// next list offers.
+// 讓使用者選擇 ROM、機種與記憶體大小；每個選擇都會決定下一個清單的內容。
 public class SessionCreateFragment extends Fragment implements OnClickListener {
 	private static final String LOG_TAG = SessionCreateFragment.class.getSimpleName();
 	String selected_rom = "";
@@ -156,6 +159,8 @@ public class SessionCreateFragment extends Fragment implements OnClickListener {
 		return the_view;
 	}
 
+	// List the devices that can run the selected ROM.
+	// 列出能執行所選 ROM 的機種。
 	private void Set_Device_Spinner() {
 		String[] temp_arr = PHEMNativeIF
 				.GetROMDevices(PHEMNativeIF.phem_base_dir + "/roms/"
@@ -211,6 +216,8 @@ public class SessionCreateFragment extends Fragment implements OnClickListener {
 		}
 	}
 
+	// List the memory sizes of the selected device.
+	// 列出所選機種的記憶體大小。
 	private void Set_Memory_Spinner() {
 		if (MainActivity.enable_logging) {Log.d(LOG_TAG, "In Set_Memory_Spinner");}
 		String[] temp_arr = PHEMNativeIF.GetDeviceMemories(selected_dev);
@@ -240,6 +247,7 @@ public class SessionCreateFragment extends Fragment implements OnClickListener {
 				Arrays.asList(temp_arr));
 		
 		// 16MB of RAM causes problems for most ROMs, but the m515 needs it.
+		// 16 MB 記憶體會讓多數 ROM 出問題，但 m515 需要它。
 		if (!selected_dev.equals("PalmM515")) {
 			// Not an m515. Got to filter out the 16MB option, if present.
 			int place = ram_arrayList.indexOf("16384K");

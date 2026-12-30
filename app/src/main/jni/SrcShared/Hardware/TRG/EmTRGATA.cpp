@@ -14,6 +14,8 @@
 #include "EmCommon.h"
 #include "EmTRGATA.h"
 
+using namespace std;
+
 // ------------------------------------------------------------------------
 // This file emulates the ATA Registers on the CF Memory Card.
 //
@@ -25,21 +27,21 @@
 // ------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::EmRegsCFAta
+//		ï¿½ EmRegsCFAta::EmRegsCFAta
 // ---------------------------------------------------------------------------
 EmRegsCFAta::EmRegsCFAta(void)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::~EmRegsCFATA
+//		ï¿½ EmRegsCFAta::~EmRegsCFATA
 // ---------------------------------------------------------------------------
 EmRegsCFAta::~EmRegsCFAta(void)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Initialize
+//		ï¿½ EmRegsCFAta::Initialize
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::Initialize(EmDiskTypeID DiskTypeID)
 {
@@ -53,7 +55,7 @@ void EmRegsCFAta::Initialize(EmDiskTypeID DiskTypeID)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Reset
+//		ï¿½ EmRegsCFAta::Reset
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::Reset(void)
 {
@@ -61,7 +63,7 @@ void EmRegsCFAta::Reset(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Dispose
+//		ï¿½ EmRegsCFAta::Dispose
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::Dispose(void)
 {
@@ -134,7 +136,7 @@ uint8 EmRegsCFAta::RegReadStatus(Boolean /*is_alt_reg*/)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::GetDiskIOParams
+//		ï¿½ EmRegsCFAta::GetDiskIOParams
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::GetDiskIOParams(DiskIOParams * Params)
 {
@@ -152,7 +154,7 @@ void EmRegsCFAta::GetDiskIOParams(DiskIOParams * Params)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::CmdIdentifyDrive
+//		ï¿½ EmRegsCFAta::CmdIdentifyDrive
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::CmdIdentifyDrive(void)
 {
@@ -160,7 +162,7 @@ void EmRegsCFAta::CmdIdentifyDrive(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::CmdReadSectors
+//		ï¿½ EmRegsCFAta::CmdReadSectors
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::CmdReadSectors(void)
 {
@@ -171,7 +173,7 @@ void EmRegsCFAta::CmdReadSectors(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::CmdWriteSectors
+//		ï¿½ EmRegsCFAta::CmdWriteSectors
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::CmdWriteSectors(void)
 {
@@ -182,7 +184,7 @@ void EmRegsCFAta::CmdWriteSectors(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::CmdDriveDiagnostic
+//		ï¿½ EmRegsCFAta::CmdDriveDiagnostic
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::CmdDriveDiagnostic(void)
 {
@@ -213,7 +215,7 @@ uint8 EmRegsCFAta::Reg0ReadData(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Reg0WriteData
+//		ï¿½ EmRegsCFAta::Reg0WriteData
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::Reg0WriteData(void)
 {
@@ -221,7 +223,7 @@ void EmRegsCFAta::Reg0WriteData(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Reg8ReadDataEven
+//		ï¿½ EmRegsCFAta::Reg8ReadDataEven
 // ---------------------------------------------------------------------------
 uint8 EmRegsCFAta::Reg8ReadDataEven(void)
 {
@@ -230,7 +232,7 @@ uint8 EmRegsCFAta::Reg8ReadDataEven(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Reg8WriteDataEven
+//		ï¿½ EmRegsCFAta::Reg8WriteDataEven
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::Reg8WriteDataEven(void)
 {
@@ -238,7 +240,7 @@ void EmRegsCFAta::Reg8WriteDataEven(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Reg9ReadDataOdd
+//		ï¿½ EmRegsCFAta::Reg9ReadDataOdd
 // ---------------------------------------------------------------------------
 uint8 EmRegsCFAta::Reg9ReadDataOdd(void)
 {
@@ -247,7 +249,7 @@ uint8 EmRegsCFAta::Reg9ReadDataOdd(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Reg9WriteDataOdd
+//		ï¿½ EmRegsCFAta::Reg9WriteDataOdd
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::Reg9WriteDataOdd(void)
 {
@@ -338,7 +340,7 @@ void EmRegsCFAta::RegEWriteDeviceControl(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::Reg7WriteCmd
+//		ï¿½ EmRegsCFAta::Reg7WriteCmd
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::Reg7WriteCmd(void)
 {
@@ -374,7 +376,7 @@ void EmRegsCFAta::Reg7WriteCmd(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::ReadByte
+//		ï¿½ EmRegsCFAta::ReadByte
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::ReadByte(uint32 offset,
                            uint8 * val)
@@ -416,7 +418,7 @@ void EmRegsCFAta::ReadByte(uint32 offset,
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::WriteByte
+//		ï¿½ EmRegsCFAta::WriteByte
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::WriteByte(uint32 offset, uint8 val)
 {
@@ -442,7 +444,7 @@ void EmRegsCFAta::WriteByte(uint32 offset, uint8 val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::ReadWord
+//		ï¿½ EmRegsCFAta::ReadWord
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::ReadWord(uint32  offset,
                            _Word * val)
@@ -457,7 +459,7 @@ void EmRegsCFAta::ReadWord(uint32  offset,
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFAta::WriteWord
+//		ï¿½ EmRegsCFAta::WriteWord
 // ---------------------------------------------------------------------------
 void EmRegsCFAta::WriteWord(uint32 offset, _Word val)
 {

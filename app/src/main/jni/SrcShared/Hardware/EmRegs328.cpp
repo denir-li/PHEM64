@@ -41,6 +41,8 @@
 #undef NON_PORTABLE
 #include "PalmPackPop.h"
 
+using namespace std;
+
 /*
 	This file controls the emulation of the Dragonball registers.
 
@@ -144,13 +146,13 @@ const HwrM68328Type	kInitial68328RegisterValues =
 	0x2400,		//	Word		pllControl;					// $200: PLL Control Register
 	0x0123,		//	Word		pllFreqSel;					// $202: PLL Frequency Select Register
 	0x0000,		//	Word		pllTest;					// $204: PLL Test Register
-	0,			//	Byte										__filler44;
+	0,		//	Byte										__filler44;
 	0x1F,		//	Byte		pwrControl;					// $207: Power Control Register
 
 	{ 0 },		//	Byte										___filler3[0x300-0x208];
 
 	0x00,		//	Byte		intVector;					// $300: Interrupt Vector Register
-	0,			//	Byte										___filler4;
+	0,		//	Byte										___filler4;
 	0x0000,		//	Word		intControl;					// $302: Interrupt Control Register
 	0x00FF,		//	Word		intMaskHi;					// $304: Interrupt Mask Register/HIGH word
 	0xFFFF,		//	Word		intMaskLo;					// $306: Interrupt Mask Register/LOW word
@@ -165,21 +167,21 @@ const HwrM68328Type	kInitial68328RegisterValues =
 
 	0x00,		//	Byte		portADir;					// $400: Port A Direction Register
 	0x00,		//	Byte		portAData;					// $401: Port A Data Register
-	0,			//	Byte										___filler5;
+	0,		//	Byte										___filler5;
 	0x00,		//	Byte		portASelect;				// $403: Port A Select Register
 
 	{ 0 },		//	Byte										___filler6[4];
 
 	0x00,		//	Byte		portBDir;					// $408: Port B Direction Register
 	0x00,		//	Byte		portBData;					// $409: Port B Data Register
-	0,			//	Byte										___filler7;
+	0,		//	Byte										___filler7;
 	0x00,		//	Byte		portBSelect;				// $40B: Port B Select Register
 
 	{ 0 },		//	Byte										___filler8[4];
 
 	0x00,		//	Byte		portCDir;					// $410: Port C Direction Register
 	0x00,		//	Byte		portCData;					// $411: Port C Data Register
-	0,			//	Byte										___filler9;
+	0,		//	Byte										___filler9;
 	0x00,		//	Byte		portCSelect;				// $413: Port C Select Register
 
 	{ 0 },		//	Byte										___filler10[4];
@@ -187,10 +189,10 @@ const HwrM68328Type	kInitial68328RegisterValues =
 	0x00,		//	Byte		portDDir;					// $418: Port D Direction Register
 	0x00,		//	Byte		portDData;					// $419: Port D Data Register
 	0xFF,		//	Byte		portDPullupEn;				// $41A: Port D Pull-up Enable
-	0,			//	Byte										___filler11;
+	0,		//	Byte										___filler11;
 	0x00,		//	Byte		portDPolarity;				// $41C: Port D Polarity Register
 	0x00,		//	Byte		portDIntReqEn;				// $41D: Port D Interrupt Request Enable
-	0,			//	Byte										___filler12;
+	0,		//	Byte										___filler12;
 	0x00,		//	Byte		portDIntEdge;				// $41F: Port D IRQ Edge Register
 
 	0x00,		//	Byte		portEDir;					// $420: Port E Direction Register
@@ -216,7 +218,7 @@ const HwrM68328Type	kInitial68328RegisterValues =
 
 	0x00,		//	Byte		portJDir;					// $438: Port J Direction Register
 	0x00,		//	Byte		portJData;					// $439: Port J Data Register
-	0,			//	Byte										___filler19;
+	0,		//	Byte										___filler19;
 	0x00,		//	Byte		portJSelect;				// $43B: Port J Select Register
 
 	{ 0 },		//	Byte										___filler19a[4];
@@ -282,7 +284,7 @@ const HwrM68328Type	kInitial68328RegisterValues =
 	{ 0 },		//	Byte										___filler28[0xA00-0x90A];
 
 	0x00000000,	//	DWord		lcdStartAddr;				// $A00: Screen Starting Address Register
-	0,			//	Byte										___filler29;
+	0,		//	Byte										___filler29;
 	0xFF,		//	Byte		lcdPageWidth;				// $A05: Virtual Page Width Register
 	{ 0 },		//	Byte										___filler30[2];
 	0x03FF,		//	Word		lcdScreenWidth;				// $A08: Screen Width Register
@@ -291,7 +293,7 @@ const HwrM68328Type	kInitial68328RegisterValues =
 	0x0000,		//	Word		lcdCursorXPos;				// $A18: Cursor X Position
 	0x0000,		//	Word		lcdCursorYPos;				// $A1A:	Cursor Y Position
 	0x0101,		//	Word		lcdCursorWidthHeight;		// $A1C: Cursor Width and Height
-	0,			//	Byte										___filler32;
+	0,		//	Byte										___filler32;
 	0x7F,		//	Byte		lcdBlinkControl;			// $A1F: Blink Control Register
 	0x00,		//	Byte		lcdPanelControl;			// $A20: Panel Interface Control Register
 	0x00,		//	Byte		lcdPolarity;				// $A21: Polarity Config Register
@@ -325,7 +327,7 @@ const HwrM68328Type	kInitial68328RegisterValues =
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::EmRegs328
+//		ÔøΩ EmRegs328::EmRegs328
 // ---------------------------------------------------------------------------
 
 EmRegs328::EmRegs328 (void) :
@@ -350,7 +352,7 @@ EmRegs328::EmRegs328 (void) :
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::~EmRegs328
+//		ÔøΩ EmRegs328::~EmRegs328
 // ---------------------------------------------------------------------------
 
 EmRegs328::~EmRegs328 (void)
@@ -359,7 +361,7 @@ EmRegs328::~EmRegs328 (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::Initialize
+//		ÔøΩ EmRegs328::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegs328::Initialize (void)
@@ -371,7 +373,7 @@ void EmRegs328::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::Reset
+//		ÔøΩ EmRegs328::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegs328::Reset (Bool hardwareReset)
@@ -393,6 +395,12 @@ void EmRegs328::Reset (Bool hardwareReset)
 		fPortDEdge		= 0;
 		fPortDDataCount	= 0;
 
+		Preference<long> prefAccuracy (kPrefKeyTimerAccuracy);
+		fAccurateTimers = (*prefAccuracy != 0);
+		fTmr2CycleAccum = 0;
+		fTmr2Shift = 4;       // default: system/16
+		fTmr2ShiftMask = 0xF; // (1 << 4) - 1
+
 		// React to the new data in the UART registers.
 
 		Bool	sendTxData = false;
@@ -402,7 +410,7 @@ void EmRegs328::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::Save
+//		ÔøΩ EmRegs328::Save
 // ---------------------------------------------------------------------------
 
 void EmRegs328::Save (SessionFile& f)
@@ -413,7 +421,7 @@ void EmRegs328::Save (SessionFile& f)
 	f.WriteHwrDBallType (f68328Regs);
 	f.FixBug (SessionFile::kBugByteswappedStructs);
 
-	const long	kCurrentVersion = 4;
+	const int32	kCurrentVersion = 4;
 
 	Chunk			chunk;
 	EmStreamChunk	s (chunk);
@@ -444,8 +452,11 @@ void EmRegs328::Save (SessionFile& f)
 }
 
 
+static void PrvUpdateTimerShift (uint16 controlReg, int& shift, int& shiftMask);
+
+
 // ---------------------------------------------------------------------------
-//		• EmRegs328::Load
+//		ÔøΩ EmRegs328::Load
 // ---------------------------------------------------------------------------
 
 void EmRegs328::Load (SessionFile& f)
@@ -488,7 +499,7 @@ void EmRegs328::Load (SessionFile& f)
 	Chunk		chunk;
 	if (f.ReadDBallState (chunk))
 	{
-		long			version;
+		int32			version;
 		EmStreamChunk	s (chunk);
 
 		s >> version;
@@ -526,11 +537,24 @@ void EmRegs328::Load (SessionFile& f)
 	{
 		f.SetCanReload (false);
 	}
+
+	// No physical buttons are pressed at load time.  Clear saved key state
+	// so PalmOS doesn't see phantom button presses with no matching release.
+	fKeyBits   = 0;
+	fPortDEdge = 0;
+
+	// Reset is not called when a session is restored, so set up the timer state here. Without
+	// this, the timers could run far too fast.
+	// ÈÇÑÂéüÂ∑•‰ΩúÈöéÊÆµÊôÇ‰∏çÊúÉÂëºÂè´ ResetÔºåÂõ†Ê≠§Âú®Ê≠§Ë®≠ÂÆöË®àÊôÇÂô®ÁãÄÊÖãÔºõÂê¶ÂâáË®àÊôÇÂô®ÂèØËÉΩË∑ëÂæóÈÅéÂø´„ÄÇ
+	Preference<long> prefAccuracy (kPrefKeyTimerAccuracy);
+	fAccurateTimers = (*prefAccuracy != 0);
+	fTmr2CycleAccum = 0;
+	PrvUpdateTimerShift (READ_REGISTER (tmr2Control), fTmr2Shift, fTmr2ShiftMask);
 }
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::Dispose
+//		ÔøΩ EmRegs328::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegs328::Dispose (void)
@@ -543,7 +567,7 @@ void EmRegs328::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::SetSubBankHandlers
+//		ÔøΩ EmRegs328::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegs328::SetSubBankHandlers (void)
@@ -667,7 +691,7 @@ void EmRegs328::SetSubBankHandlers (void)
 	INSTALL_HANDLER (StdRead,			NullWrite,				tmr1Counter);
 	INSTALL_HANDLER (tmr1StatusRead,	tmr1StatusWrite,		tmr1Status);
 
-	INSTALL_HANDLER (StdRead,			StdWrite,				tmr2Control);
+	INSTALL_HANDLER (StdRead,			tmr2ControlWrite,		tmr2Control);
 	INSTALL_HANDLER (StdRead,			StdWrite,				tmr2Prescaler);
 	INSTALL_HANDLER (StdRead,			StdWrite,				tmr2Compare);
 	INSTALL_HANDLER (StdRead,			StdWrite,				tmr2Capture);
@@ -719,7 +743,7 @@ void EmRegs328::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetRealAddress
+//		ÔøΩ EmRegs328::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegs328::GetRealAddress (emuptr address)
@@ -731,7 +755,7 @@ uint8* EmRegs328::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetAddressStart
+//		ÔøΩ EmRegs328::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegs328::GetAddressStart (void)
@@ -741,7 +765,7 @@ emuptr EmRegs328::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetAddressRange
+//		ÔøΩ EmRegs328::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs328::GetAddressRange (void)
@@ -753,101 +777,76 @@ uint32 EmRegs328::GetAddressRange (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::Cycle
+//		ÔøΩ EmRegs328::Cycle
 // ---------------------------------------------------------------------------
 // Handles periodic events that need to occur when the processor cycles (like
 // updating timer registers).  This function is called in two places from
 // Emulator::Execute.  Interestingly, the loop runs 3% FASTER if this function
 // is in its own separate function instead of being inline.
 
-#if 0
-static int		calibrated;
-static int		increment;
-static int		timesCalled;
-static uint32	startingTime;
-
-static void PrvCalibrate (uint16 tmrCompare)
+void EmRegs328::Cycle (Bool sleeping, int cycles)
 {
-	// Calibrate the the value by which we increment the counter.
-	// The counter is set up so that it times out after 10 milliseconds
-	// so that it can increment the Palm OS's tick counter 100 times
-	// a second.  We would like tmrCounter to surpass tmrCompare
-	// after 10 milliseconds.  So figure out by how much we need to
-	// increment it in order for that to happen.
+	// ===== Accurate timer path =====
 
-	// If timer is disabled; reset calibration.
-
-	if (tmrCompare == 0xFFFF)
+	if (fAccurateTimers)
 	{
-		startingTime = 0;
-	}
-
-	// If timer is enabled, restart calibration.
-
-	else if (startingTime == 0)
-	{
-		startingTime = Platform::GetMilliseconds();
-		timesCalled = 0;
-		increment = 1;
-	}
-
-	// If calibration is started, continue it.
-
-	else
-	{
-		timesCalled++;
-
-		uint32	now = Platform::GetMilliseconds();
-		if (now - startingTime > 100)
+		if ((READ_REGISTER (tmr2Control) & hwr328TmrControlEnable) != 0)
 		{
-			calibrated = true;
-			increment = tmrCompare / (timesCalled / 10);
+			fTmr2CycleAccum += cycles;
+			int ticks = fTmr2CycleAccum >> fTmr2Shift;
+			fTmr2CycleAccum &= fTmr2ShiftMask;
+
+			if (ticks > 0)
+			{
+				uint16 counter = READ_REGISTER (tmr2Counter) + ticks;
+				WRITE_REGISTER (tmr2Counter, counter);
+
+				if (counter >= READ_REGISTER (tmr2Compare))
+				{
+					WRITE_REGISTER (tmr2Status, READ_REGISTER (tmr2Status) | hwr328TmrStatusCompare);
+
+					if ((READ_REGISTER (tmr2Control) & hwr328TmrControlFreeRun) == 0)
+						WRITE_REGISTER (tmr2Counter, 0);
+
+					if ((READ_REGISTER (tmr2Control) & hwr328TmrControlEnInterrupt) != 0)
+					{
+						WRITE_REGISTER (intPendingLo, READ_REGISTER (intPendingLo) | hwr328IntLoTimer2);
+						EmRegs328::UpdateInterrupts ();
+					}
+				}
+			}
 		}
-	}
-}
-#endif
 
-void EmRegs328::Cycle (Bool sleeping)
-{
-#if 0
-	// Cycle is *very* sensitive to timing issue.  With this section
-	// of code, a Gremlins run can slow down by 5%.
-	if (!calibrated)
-	{
-		::PrvCalibrate (READ_REGISTER (tmr2Compare));
-	}
-#else
-	#if _DEBUG
-		#define increment	20
-	#else
-		#define increment	4
-	#endif
-#endif
+		int grTicks = cycles >> fTmr2Shift;
+		if ((fCycle += grTicks) > READ_REGISTER (tmr2Compare))
+		{
+			fCycle = 0;
+			if (++fTick >= 100) { fTick = 0;
+				if (++fSec >= 60) { fSec = 0;
+					if (++fMin >= 60) { fMin = 0;
+						if (++fHour >= 24) { fHour = 0; }
+					}
+				}
+			}
+		}
 
-	// Determine whether timer 2 is enabled.
+		return;
+	}
+
+	// ===== Legacy path (unchanged original code) =====
+
+	#define increment 4
 
 	if ((READ_REGISTER (tmr2Control) & hwr328TmrControlEnable) != 0)
 	{
-		// If so, increment the timer.
-
 		WRITE_REGISTER (tmr2Counter, READ_REGISTER (tmr2Counter) + (sleeping ? 1 : increment));
-
-		// Determine whether the timer has reached the specified count.
 
 		if (sleeping || READ_REGISTER (tmr2Counter) > READ_REGISTER (tmr2Compare))
 		{
-			// Flag the occurrence of the successful comparison.
-
 			WRITE_REGISTER (tmr2Status, READ_REGISTER (tmr2Status) | hwr328TmrStatusCompare);
 
-			// If the Free Run/Restart flag is not set, clear the counter.
-
 			if ((READ_REGISTER (tmr2Control) & hwr328TmrControlFreeRun) == 0)
-			{
 				WRITE_REGISTER (tmr2Counter, 0);
-			}
-
-			// If the timer interrupt is enabled, post an interrupt.
 
 			if ((READ_REGISTER (tmr2Control) & hwr328TmrControlEnInterrupt) != 0)
 			{
@@ -860,32 +859,21 @@ void EmRegs328::Cycle (Bool sleeping)
 	if ((fCycle += increment) > READ_REGISTER (tmr2Compare))
 	{
 		fCycle = 0;
-
-		if (++fTick >= 100)
-		{
-			fTick = 0;
-
-			if (++fSec >= 60)
-			{
-				fSec = 0;
-
-				if (++fMin >= 60)
-				{
-					fMin = 0;
-
-					if (++fHour >= 24)
-					{
-						fHour = 0;
-					}
+		if (++fTick >= 100) { fTick = 0;
+			if (++fSec >= 60) { fSec = 0;
+				if (++fMin >= 60) { fMin = 0;
+					if (++fHour >= 24) { fHour = 0; }
 				}
 			}
 		}
 	}
+
+	#undef increment
 }
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::CycleSlowly
+//		ÔøΩ EmRegs328::CycleSlowly
 // ---------------------------------------------------------------------------
 // Handles periodic events that need to occur when the processor cycles (like
 // updating timer registers).  This function is called in two places from
@@ -896,19 +884,31 @@ void EmRegs328::CycleSlowly (Bool sleeping)
 {
 	UNUSED_PARAM(sleeping)
 
-	// See if a hard button is pressed.
+	// See if a hard button is pressed (state-based, replaces event queue).
 
 	EmAssert (gSession);
-	if (gSession->HasButtonEvent ())
+
+	EmSession::ButtonChanges	buttonChanges = gSession->PollButtonChanges ();
+
+	for (int i = 0; i < (int) kElement_NumElements; i++)
 	{
-		EmButtonEvent	event = gSession->GetButtonEvent ();
-		if (event.fButton == kElement_CradleButton)
+		uint32	bit = 1U << i;
+		SkinElementType	btn = (SkinElementType) i;
+
+		if (buttonChanges.pressed & bit)
 		{
-			EmRegs328::HotSyncEvent (event.fButtonIsDown);
+			if (btn == kElement_CradleButton)
+				EmRegs328::HotSyncEvent (true);
+			else
+				EmRegs328::ButtonEvent (btn, true);
 		}
-		else
+
+		if (buttonChanges.released & bit)
 		{
-			EmRegs328::ButtonEvent (event.fButton, event.fButtonIsDown);
+			if (btn == kElement_CradleButton)
+				EmRegs328::HotSyncEvent (false);
+			else
+				EmRegs328::ButtonEvent (btn, false);
 		}
 	}
 
@@ -925,16 +925,16 @@ void EmRegs328::CycleSlowly (Bool sleeping)
 	{
 		uint32	rtcAlarm = READ_REGISTER (rtcAlarm);
 
-		long	almHour	 = (rtcAlarm & hwr328RTCAlarmHoursMask) >> hwr328RTCAlarmHoursOffset;
-		long	almMin	 = (rtcAlarm & hwr328RTCAlarmMinutesMask) >> hwr328RTCAlarmMinutesOffset;
-		long	almSec	 = (rtcAlarm & hwr328RTCAlarmSecondsMask) >> hwr328RTCAlarmSecondsOffset;
-		long	almInSeconds = (almHour * 60 * 60) + (almMin * 60) + almSec;
+		int32	almHour	 = (rtcAlarm & hwr328RTCAlarmHoursMask) >> hwr328RTCAlarmHoursOffset;
+		int32	almMin	 = (rtcAlarm & hwr328RTCAlarmMinutesMask) >> hwr328RTCAlarmMinutesOffset;
+		int32	almSec	 = (rtcAlarm & hwr328RTCAlarmSecondsMask) >> hwr328RTCAlarmSecondsOffset;
+		int32	almInSeconds = (almHour * 60 * 60) + (almMin * 60) + almSec;
 
-		long	nowHour;
-		long	nowMin;
-		long	nowSec;
+		int32	nowHour;
+		int32	nowMin;
+		int32	nowSec;
 		::GetHostTime (&nowHour, &nowMin, &nowSec);
-		long	nowInSeconds = (nowHour * 60 * 60) + (nowMin * 60) + nowSec;
+		int32	nowInSeconds = (nowHour * 60 * 60) + (nowMin * 60) + nowSec;
 
 		if (almInSeconds <= nowInSeconds)
 		{
@@ -946,7 +946,7 @@ void EmRegs328::CycleSlowly (Bool sleeping)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::TurnSoundOff
+//		ÔøΩ EmRegs328::TurnSoundOff
 // ---------------------------------------------------------------------------
 
 void EmRegs328::TurnSoundOff (void)
@@ -957,7 +957,7 @@ void EmRegs328::TurnSoundOff (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::ResetTimer
+//		ÔøΩ EmRegs328::ResetTimer
 // ---------------------------------------------------------------------------
 
 void EmRegs328::ResetTimer (void)
@@ -967,7 +967,7 @@ void EmRegs328::ResetTimer (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::ResetRTC
+//		ÔøΩ EmRegs328::ResetRTC
 // ---------------------------------------------------------------------------
 
 void EmRegs328::ResetRTC (void)
@@ -981,7 +981,7 @@ void EmRegs328::ResetRTC (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetInterruptLevel
+//		ÔøΩ EmRegs328::GetInterruptLevel
 // ---------------------------------------------------------------------------
 
 int32 EmRegs328::GetInterruptLevel (void)
@@ -1038,7 +1038,7 @@ int32 EmRegs328::GetInterruptLevel (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetInterruptBase
+//		ÔøΩ EmRegs328::GetInterruptBase
 // ---------------------------------------------------------------------------
 
 int32 EmRegs328::GetInterruptBase (void)
@@ -1048,7 +1048,7 @@ int32 EmRegs328::GetInterruptBase (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetLCDHasFrame
+//		ÔøΩ EmRegs328::GetLCDHasFrame
 // ---------------------------------------------------------------------------
 
 Bool EmRegs328::GetLCDHasFrame (void)
@@ -1058,7 +1058,7 @@ Bool EmRegs328::GetLCDHasFrame (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetLCDBeginEnd
+//		ÔøΩ EmRegs328::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 
 void EmRegs328::GetLCDBeginEnd (emuptr& begin, emuptr& end)
@@ -1073,7 +1073,7 @@ void EmRegs328::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetLCDScanlines
+//		ÔøΩ EmRegs328::GetLCDScanlines
 // ---------------------------------------------------------------------------
 
 void EmRegs328::GetLCDScanlines (EmScreenUpdateInfo& info)
@@ -1108,8 +1108,8 @@ void EmRegs328::GetLCDScanlines (EmScreenUpdateInfo& info)
 	info.fFirstLine		= (info.fScreenLow - baseAddr) / rowBytes;
 	info.fLastLine		= (info.fScreenHigh - baseAddr - 1) / rowBytes + 1;
 
-	long	firstLineOffset	= info.fFirstLine * rowBytes;
-	long	lastLineOffset	= info.fLastLine * rowBytes;
+	int32	firstLineOffset	= info.fFirstLine * rowBytes;
+	int32	lastLineOffset	= info.fLastLine * rowBytes;
 
 	EmMem_memcpy (
 		(void*) ((uint8*) info.fImage.GetBits () + firstLineOffset),
@@ -1119,7 +1119,7 @@ void EmRegs328::GetLCDScanlines (EmScreenUpdateInfo& info)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetUARTDevice
+//		ÔøΩ EmRegs328::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -1144,7 +1144,7 @@ EmUARTDeviceType EmRegs328::GetUARTDevice (int /*uartNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetDynamicHeapSize
+//		ÔøΩ EmRegs328::GetDynamicHeapSize
 // ---------------------------------------------------------------------------
 
 int32 EmRegs328::GetDynamicHeapSize (void)
@@ -1199,7 +1199,7 @@ int32 EmRegs328::GetDynamicHeapSize (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetROMSize
+//		ÔøΩ EmRegs328::GetROMSize
 // ---------------------------------------------------------------------------
 
 int32 EmRegs328::GetROMSize (void)
@@ -1211,7 +1211,7 @@ int32 EmRegs328::GetROMSize (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetROMBaseAddress
+//		ÔøΩ EmRegs328::GetROMBaseAddress
 // ---------------------------------------------------------------------------
 
 emuptr EmRegs328::GetROMBaseAddress (void)
@@ -1226,7 +1226,7 @@ emuptr EmRegs328::GetROMBaseAddress (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::ChipSelectsConfigured
+//		ÔøΩ EmRegs328::ChipSelectsConfigured
 // ---------------------------------------------------------------------------
 
 Bool EmRegs328::ChipSelectsConfigured (void)
@@ -1236,7 +1236,7 @@ Bool EmRegs328::ChipSelectsConfigured (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetSystemClockFrequency
+//		ÔøΩ EmRegs328::GetSystemClockFrequency
 // ---------------------------------------------------------------------------
 
 int32 EmRegs328::GetSystemClockFrequency (void)
@@ -1275,7 +1275,7 @@ int32 EmRegs328::GetSystemClockFrequency (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetCanStop
+//		ÔøΩ EmRegs328::GetCanStop
 // ---------------------------------------------------------------------------
 
 Bool EmRegs328::GetCanStop (void)
@@ -1293,7 +1293,7 @@ Bool EmRegs328::GetCanStop (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetAsleep
+//		ÔøΩ EmRegs328::GetAsleep
 // ---------------------------------------------------------------------------
 
 Bool EmRegs328::GetAsleep (void)
@@ -1303,7 +1303,7 @@ Bool EmRegs328::GetAsleep (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetPortInputValue
+//		ÔøΩ EmRegs328::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -1322,7 +1322,7 @@ uint8 EmRegs328::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetPortInternalValue
+//		ÔøΩ EmRegs328::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -1364,7 +1364,7 @@ uint8 EmRegs328::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::PortDataChanged
+//		ÔøΩ EmRegs328::PortDataChanged
 // ---------------------------------------------------------------------------
 
 void EmRegs328::PortDataChanged (int port, uint8, uint8 newValue)
@@ -1392,7 +1392,7 @@ void EmRegs328::PortDataChanged (int port, uint8, uint8 newValue)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::pllFreqSelRead
+//		ÔøΩ EmRegs328::pllFreqSelRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs328::pllFreqSelRead (emuptr address, int size)
@@ -1411,7 +1411,7 @@ uint32 EmRegs328::pllFreqSelRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::portXDataRead
+//		ÔøΩ EmRegs328::portXDataRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs328::portXDataRead (emuptr address, int)
@@ -1496,7 +1496,7 @@ uint32 EmRegs328::portXDataRead (emuptr address, int)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::tmr1StatusRead
+//		ÔøΩ EmRegs328::tmr1StatusRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs328::tmr1StatusRead (emuptr address, int size)
@@ -1537,7 +1537,7 @@ uint32 EmRegs328::tmr1StatusRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::tmr2StatusRead
+//		ÔøΩ EmRegs328::tmr2StatusRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs328::tmr2StatusRead (emuptr address, int size)
@@ -1588,14 +1588,14 @@ uint32 EmRegs328::tmr2StatusRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::uartRead
+//		ÔøΩ EmRegs328::uartRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs328::uartRead (emuptr address, int size)
 {
 	// If this is a full read, get the next byte from the FIFO.
 
-	Bool	refreshRxData = (address == addressof (uReceive)) && (size == 2);
+	Bool	refreshRxData = (address == hwr_addressof (uReceive)) && (size == 2);
 
 	// See if there's anything new ("Put the data on the bus")
 
@@ -1608,14 +1608,14 @@ uint32 EmRegs328::uartRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::rtcHourMinSecRead
+//		ÔøΩ EmRegs328::rtcHourMinSecRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs328::rtcHourMinSecRead (emuptr address, int size)
 {
 	// Get the desktop machine's time.
 
-	long	hour, min, sec;
+	int32	hour, min, sec;
 
 	if (Hordes::IsOn ())
 	{
@@ -1641,7 +1641,7 @@ uint32 EmRegs328::rtcHourMinSecRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::csASelect1Write
+//		ÔøΩ EmRegs328::csASelect1Write
 // ---------------------------------------------------------------------------
 
 void EmRegs328::csASelect1Write (emuptr address, int size, uint32 value)
@@ -1657,7 +1657,7 @@ void EmRegs328::csASelect1Write (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::csCSelect0Write
+//		ÔøΩ EmRegs328::csCSelect0Write
 // ---------------------------------------------------------------------------
 
 void EmRegs328::csCSelect0Write (emuptr address, int size, uint32 value)
@@ -1679,7 +1679,7 @@ void EmRegs328::csCSelect0Write (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::csCSelect1Write
+//		ÔøΩ EmRegs328::csCSelect1Write
 // ---------------------------------------------------------------------------
 
 void EmRegs328::csCSelect1Write (emuptr address, int size, uint32 value)
@@ -1701,7 +1701,7 @@ void EmRegs328::csCSelect1Write (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::intMaskHiWrite
+//		ÔøΩ EmRegs328::intMaskHiWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::intMaskHiWrite (emuptr address, int size, uint32 value)
@@ -1717,7 +1717,7 @@ void EmRegs328::intMaskHiWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::intMaskLoWrite
+//		ÔøΩ EmRegs328::intMaskLoWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::intMaskLoWrite (emuptr address, int size, uint32 value)
@@ -1733,7 +1733,7 @@ void EmRegs328::intMaskLoWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::intStatusHiWrite
+//		ÔøΩ EmRegs328::intStatusHiWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::intStatusHiWrite (emuptr address, int size, uint32 value)
@@ -1756,7 +1756,7 @@ void EmRegs328::intStatusHiWrite (emuptr address, int size, uint32 value)
 	// accessing the upper byte, just return. If we're accessing the lower
 	// byte, we can treat it as a 2-byte access.
 
-	else if (size == 1 && address == addressof (intStatusHi))
+	else if (size == 1 && address == hwr_addressof (intStatusHi))
 		return;
 
 	// Now we can treat the rest of this function as a word-write to intStatusHi.
@@ -1807,7 +1807,7 @@ void EmRegs328::intStatusHiWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::portXDataWrite
+//		ÔøΩ EmRegs328::portXDataWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::portXDataWrite (emuptr address, int size, uint32 value)
@@ -1840,7 +1840,7 @@ void EmRegs328::portXDataWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::portDIntReqEnWrite
+//		ÔøΩ EmRegs328::portDIntReqEnWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::portDIntReqEnWrite (emuptr address, int size, uint32 value)
@@ -1856,7 +1856,7 @@ void EmRegs328::portDIntReqEnWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::tmr1StatusWrite
+//		ÔøΩ EmRegs328::tmr1StatusWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::tmr1StatusWrite (emuptr address, int size, uint32 value)
@@ -1893,7 +1893,7 @@ void EmRegs328::tmr1StatusWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::tmr2StatusWrite
+//		ÔøΩ EmRegs328::tmr2StatusWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::tmr2StatusWrite (emuptr address, int size, uint32 value)
@@ -1930,7 +1930,44 @@ void EmRegs328::tmr2StatusWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::wdCounterWrite
+//		PrvUpdateTimerShift  (328)
+// ---------------------------------------------------------------------------
+
+static void PrvUpdateTimerShift (uint16 controlReg, int& shift, int& shiftMask)
+{
+	uint16 clkSrc = controlReg & hwr328TmrControlClkSrcMask;
+
+	switch (clkSrc)
+	{
+		case hwr328TmrControlClkSrcSysBy16:
+			shift = 4;
+			shiftMask = 0xF;
+			break;
+		case hwr328TmrControlClkSrcSys:
+		case hwr328TmrControlClkSrcTIN:
+		case hwr328TmrControlClkSrc32KHz:
+		default:
+			shift = 0;
+			shiftMask = 0;
+			break;
+	}
+
+}
+
+
+// ---------------------------------------------------------------------------
+//		ÔøΩ EmRegs328::tmr2ControlWrite
+// ---------------------------------------------------------------------------
+
+void EmRegs328::tmr2ControlWrite (emuptr address, int size, uint32 value)
+{
+	EmRegs328::StdWrite (address, size, value);
+	PrvUpdateTimerShift (READ_REGISTER (tmr2Control), fTmr2Shift, fTmr2ShiftMask);
+}
+
+
+// ---------------------------------------------------------------------------
+//		ÔøΩ EmRegs328::wdCounterWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::wdCounterWrite (emuptr address, int size, uint32 value)
@@ -1946,7 +1983,7 @@ void EmRegs328::wdCounterWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::spiMasterControlWrite
+//		ÔøΩ EmRegs328::spiMasterControlWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::spiMasterControlWrite (emuptr address, int size, uint32 value)
@@ -1990,7 +2027,7 @@ void EmRegs328::spiMasterControlWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::uartWrite
+//		ÔøΩ EmRegs328::uartWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::uartWrite(emuptr address, int size, uint32 value)
@@ -2003,8 +2040,8 @@ void EmRegs328::uartWrite(emuptr address, int size, uint32 value)
 	// be transmitted.
 
 	Bool	sendTxData =
-				((address == addressof (uTransmit)) && (size == 2)) ||
-				((address == addressof (uTransmit) + 1) && (size == 1));
+				((address == hwr_addressof (uTransmit)) && (size == 2)) ||
+				((address == hwr_addressof (uTransmit) + 1) && (size == 1));
 
 	// React to any changes.
 
@@ -2013,7 +2050,7 @@ void EmRegs328::uartWrite(emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::lcdRegisterWrite
+//		ÔøΩ EmRegs328::lcdRegisterWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::lcdRegisterWrite(emuptr address, int size, uint32 value)
@@ -2028,22 +2065,22 @@ void EmRegs328::lcdRegisterWrite(emuptr address, int size, uint32 value)
 
 	// Note what changed.
 
-	if (address == addressof (lcdScreenWidth))
+	if (address == hwr_addressof (lcdScreenWidth))
 	{
 		EmScreen::InvalidateAll ();
 	}
-	else if (address == addressof (lcdScreenHeight))
+	else if (address == hwr_addressof (lcdScreenHeight))
 	{
 		EmScreen::InvalidateAll ();
 	}
-	else if (address == addressof (lcdPanelControl))
+	else if (address == hwr_addressof (lcdPanelControl))
 	{
 		if (((value ^ oldValue) & hwr328LcdPanelControlGrayScale) != 0)
 		{
 			EmScreen::InvalidateAll ();
 		}
 	}
-	else if (address == addressof (lcdStartAddr))
+	else if (address == hwr_addressof (lcdStartAddr))
 	{
 		// Make sure the low-bit is always zero.
 
@@ -2052,7 +2089,7 @@ void EmRegs328::lcdRegisterWrite(emuptr address, int size, uint32 value)
 
 		EmScreen::InvalidateAll ();
 	}
-	else if (address == addressof (lcdPageWidth))
+	else if (address == hwr_addressof (lcdPageWidth))
 	{
 		if (value != oldValue)
 		{
@@ -2063,7 +2100,7 @@ void EmRegs328::lcdRegisterWrite(emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::rtcControlWrite
+//		ÔøΩ EmRegs328::rtcControlWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::rtcControlWrite(emuptr address, int size, uint32 value)
@@ -2079,7 +2116,7 @@ void EmRegs328::rtcControlWrite(emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::rtcIntStatusWrite
+//		ÔøΩ EmRegs328::rtcIntStatusWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::rtcIntStatusWrite(emuptr address, int size, uint32 value)
@@ -2091,7 +2128,7 @@ void EmRegs328::rtcIntStatusWrite(emuptr address, int size, uint32 value)
 	// doing a byte-write to the lower byte, this extension will happen
 	// automatically.
 
-	if (address == addressof (rtcIntStatus) && size == 1)
+	if (address == hwr_addressof (rtcIntStatus) && size == 1)
 		value <<= 8;
 
 	// Get the current value.
@@ -2113,7 +2150,7 @@ void EmRegs328::rtcIntStatusWrite(emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::rtcIntEnableWrite
+//		ÔøΩ EmRegs328::rtcIntEnableWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs328::rtcIntEnableWrite(emuptr address, int size, uint32 value)
@@ -2129,7 +2166,7 @@ void EmRegs328::rtcIntEnableWrite(emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::ButtonEvent
+//		ÔøΩ EmRegs328::ButtonEvent
 // ---------------------------------------------------------------------------
 // Handles a Palm device button event by updating the appropriate registers.
 
@@ -2175,7 +2212,7 @@ void EmRegs328::ButtonEvent (SkinElementType button, Bool buttonIsDown)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::HotSyncEvent
+//		ÔøΩ EmRegs328::HotSyncEvent
 // ---------------------------------------------------------------------------
 // Handles a HotSync button event by updating the appropriate registers.
 
@@ -2203,7 +2240,7 @@ void EmRegs328::HotSyncEvent (Bool iButton_IsDown)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetKeyBits
+//		ÔøΩ EmRegs328::GetKeyBits
 // ---------------------------------------------------------------------------
 
 uint8 EmRegs328::GetKeyBits (void)
@@ -2220,7 +2257,7 @@ uint8 EmRegs328::GetKeyBits (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::ButtonToBits
+//		ÔøΩ EmRegs328::ButtonToBits
 // ---------------------------------------------------------------------------
 
 uint16 EmRegs328::ButtonToBits (SkinElementType button)
@@ -2259,7 +2296,7 @@ uint16 EmRegs328::ButtonToBits (SkinElementType button)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::UpdateInterrupts
+//		ÔøΩ EmRegs328::UpdateInterrupts
 // ---------------------------------------------------------------------------
 // Determines whether an interrupt has occurred by copying the Interrupt
 // Pending Register to the Interrupt Status Register.
@@ -2294,7 +2331,7 @@ void EmRegs328::UpdateInterrupts (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::UpdatePortDInterrupts
+//		ÔøΩ EmRegs328::UpdatePortDInterrupts
 // ---------------------------------------------------------------------------
 // Determine what interrupts need to be generated based on the current
 // settings in portDData and fPortDEdge.
@@ -2367,7 +2404,7 @@ void EmRegs328::UpdatePortDInterrupts (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::UpdateRTCInterrupts
+//		ÔøΩ EmRegs328::UpdateRTCInterrupts
 // ---------------------------------------------------------------------------
 // Determine whether to set or clear the RTC bit in the interrupt pending
 // register based on the current RTC register values.
@@ -2418,7 +2455,7 @@ void EmRegs328::UpdateRTCInterrupts (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::IDDetectAsserted
+//		ÔøΩ EmRegs328::IDDetectAsserted
 // ---------------------------------------------------------------------------
 // cf. HwrIdentifyFeatures and HwrPreRAMInit.
 
@@ -2436,7 +2473,7 @@ Bool EmRegs328::IDDetectAsserted (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetHardwareID
+//		ÔøΩ EmRegs328::GetHardwareID
 // ---------------------------------------------------------------------------
 
 UInt8 EmRegs328::GetHardwareID (void)
@@ -2481,7 +2518,7 @@ UInt8 EmRegs328::GetHardwareID (void)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::UARTStateChanged
+//		ÔøΩ EmRegs328::UARTStateChanged
 // ---------------------------------------------------------------------------
 
 void EmRegs328::UARTStateChanged (Bool sendTxData)
@@ -2497,7 +2534,7 @@ void EmRegs328::UARTStateChanged (Bool sendTxData)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::UpdateUARTState
+//		ÔøΩ EmRegs328::UpdateUARTState
 // ---------------------------------------------------------------------------
 
 void EmRegs328::UpdateUARTState (Bool refreshRxData)
@@ -2513,7 +2550,7 @@ void EmRegs328::UpdateUARTState (Bool refreshRxData)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::UpdateUARTInterrupts
+//		ÔøΩ EmRegs328::UpdateUARTInterrupts
 // ---------------------------------------------------------------------------
 
 void EmRegs328::UpdateUARTInterrupts (const EmUARTDragonball::State& state)
@@ -2545,7 +2582,7 @@ void EmRegs328::UpdateUARTInterrupts (const EmUARTDragonball::State& state)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::MarshalUARTState
+//		ÔøΩ EmRegs328::MarshalUARTState
 // ---------------------------------------------------------------------------
 
 void EmRegs328::MarshalUARTState (EmUARTDragonball::State& state)
@@ -2632,7 +2669,7 @@ void EmRegs328::MarshalUARTState (EmUARTDragonball::State& state)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::UnmarshalUARTState
+//		ÔøΩ EmRegs328::UnmarshalUARTState
 // ---------------------------------------------------------------------------
 
 void EmRegs328::UnmarshalUARTState (const EmUARTDragonball::State& state)
@@ -2728,7 +2765,7 @@ void EmRegs328::UnmarshalUARTState (const EmUARTDragonball::State& state)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::GetPort
+//		ÔøΩ EmRegs328::GetPort
 // ---------------------------------------------------------------------------
 // Given an address, return a value indicating what port it is associated with.
 
@@ -2756,7 +2793,7 @@ int EmRegs328::GetPort (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		• EmRegs328::PrvGetPalette
+//		ÔøΩ EmRegs328::PrvGetPalette
 // ---------------------------------------------------------------------------
 
 void EmRegs328::PrvGetPalette (RGBList& thePalette)
@@ -2804,3 +2841,50 @@ void EmRegs328::PrvGetPalette (RGBList& thePalette)
 }
 
 
+// ---------------------------------------------------------------------------
+//		EmRegs328::SetAccurateTimers
+// ---------------------------------------------------------------------------
+
+void EmRegs328::SetAccurateTimers (bool accurate)
+{
+	fAccurateTimers = accurate;
+	fTmr2CycleAccum = 0;
+}
+
+
+// ---------------------------------------------------------------------------
+//		EmRegs328::GetSleepCyclesPerTick
+// ---------------------------------------------------------------------------
+
+int EmRegs328::GetSleepCyclesPerTick (void)
+{
+	return 1 << fTmr2Shift;
+}
+
+
+// ---------------------------------------------------------------------------
+//		EmRegs328::GetCyclesUntilNextInterrupt
+// ---------------------------------------------------------------------------
+
+int32 EmRegs328::GetCyclesUntilNextInterrupt (void)
+{
+	if (!fAccurateTimers)
+		return 0x7FFFFFFF;
+
+	if ((READ_REGISTER (tmr2Control) & hwr328TmrControlEnable) == 0)
+		return 0x7FFFFFFF;
+
+	uint16 counter = READ_REGISTER (tmr2Counter);
+	uint16 compare = READ_REGISTER (tmr2Compare);
+
+	if (counter >= compare)
+		return 0;
+
+	int32 ticksRemaining = (int32) compare - (int32) counter;
+	int32 cyclesRemaining = (ticksRemaining << fTmr2Shift) - fTmr2CycleAccum;
+
+	if (cyclesRemaining < 0)
+		cyclesRemaining = 0;
+
+	return cyclesRemaining;
+}

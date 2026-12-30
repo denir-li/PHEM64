@@ -25,15 +25,15 @@
 
 // ---------- Collections ----------
 
-typedef vector<ScaleType>		ScaleList;
-typedef vector<RAMSizeType>		RAMSizeList;
+typedef std::vector<ScaleType>		ScaleList;
+typedef std::vector<RAMSizeType>		RAMSizeList;
 
-typedef vector<uint8>			ByteList;
-typedef vector<string>			StringList;
+typedef std::vector<uint8>			ByteList;
+typedef std::vector<std::string>			StringList;
 
-typedef map<string, string>		StringStringMap;
-typedef vector<CloseActionType>	CloseActionList;
-typedef vector<LoggingType>		LoggingList;
+typedef std::map<std::string, std::string>		StringStringMap;
+typedef std::vector<CloseActionType>	CloseActionList;
+typedef std::vector<LoggingType>		LoggingList;
 
 
 // ---------- RGBType ----------
@@ -62,7 +62,7 @@ struct RGBType
 	uint8		fBlue;
 	uint8		fFiller;	// Pad this out to 4 bytes to make array lookups more efficient.
 };
-typedef vector<RGBType>	RGBList;
+typedef std::vector<RGBType>	RGBList;
 
 
 // ---------- SystemCallContext ----------
@@ -79,11 +79,11 @@ struct SystemCallContext
 	Bool		fViaTrap;		// True if called via TRAP $F.
 	Bool		fViaJsrA1;		// True if called via SYSTRAP_FASTER.
 
-	long		fError;			// If an error occurred getting the context, error is here
-	long		fLibIndex;		// Resource base number for function name
-	long		fMaxRefNum;		// If the refNum was too big, this is the max value it could be.
+	int32		fError;			// If an error occurred getting the context, error is here
+	int32		fLibIndex;		// Resource base number for function name
+	int32		fMaxRefNum;		// If the refNum was too big, this is the max value it could be.
 };
-typedef vector<SystemCallContext>	SystemCallContextList;
+typedef std::vector<SystemCallContext>	SystemCallContextList;
 
 
 // ---------- DatabaseInfo ----------
@@ -111,18 +111,18 @@ struct DatabaseInfo
 		{ return (creator == other.creator) &&
 				 (type == other.type); }
 };
-typedef vector<DatabaseInfo>	DatabaseInfoList;
+typedef std::vector<DatabaseInfo>	DatabaseInfoList;
 
 
 // ---------- SlotInfoType ----------
 
 struct SlotInfoType
 {
-	long		fSlotNumber;
+	int32		fSlotNumber;
 	Bool		fSlotOccupied;
 	EmDirRef	fSlotRoot;
 };
-typedef vector<SlotInfoType>	SlotInfoList;
+typedef std::vector<SlotInfoType>	SlotInfoList;
 
 
 // ---------- Configuration ----------
@@ -143,7 +143,7 @@ struct Configuration
 	{
 	}
 
-	Configuration (const EmDevice& dt, long size, const EmFileRef& rom) :
+	Configuration (const EmDevice& dt, int32 size, const EmFileRef& rom) :
 		fDevice (dt),
 		fRAMSize (size),
 		fROMFile (rom)
@@ -177,7 +177,7 @@ struct Configuration
 	RAMSizeType				fRAMSize;
 	EmFileRef				fROMFile;
 };
-typedef vector<Configuration>	ConfigurationList;
+typedef std::vector<Configuration>	ConfigurationList;
 
 
 // ---------- GremlinInfo ----------
@@ -193,13 +193,13 @@ struct GremlinInfo
 	{
 	}
 
-	long				fNumber;
-	long				fSteps;
-	long				fFinal;
-	long				fSaveFrequency;
+	int32				fNumber;
+	int32				fSteps;
+	int32				fFinal;
+	int32				fSaveFrequency;
 	DatabaseInfoList	fAppList;
 };
-typedef vector<GremlinInfo>	GremlinInfoList;
+typedef std::vector<GremlinInfo>	GremlinInfoList;
 
 
 // ---------- HordeInfo ----------
@@ -224,12 +224,12 @@ struct HordeInfo
 		NewToOld ();
 	}
 
-	long				fStartNumber;
-	long				fStopNumber;
+	int32				fStartNumber;
+	int32				fStopNumber;
 
-	long				fDepthSwitch;
-	long				fDepthSave;
-	long				fDepthStop;
+	int32				fDepthSwitch;
+	int32				fDepthSave;
+	int32				fDepthStop;
 
 	Bool				fCanSwitch;
 	Bool				fCanSave;
@@ -240,14 +240,14 @@ struct HordeInfo
 	// Old fields that I want to get rid of, but
 	// I need to update Gremlins and Hordes first.
 
-	long				fSaveFrequency;
-	long				fSwitchDepth;
-	long				fMaxDepth;
+	int32				fSaveFrequency;
+	int32				fSwitchDepth;
+	int32				fMaxDepth;
 
 	// New field added so that the first application
 	// to be launched can be specified
 
-	string				fFirstLaunchedAppName;
+	std::string				fFirstLaunchedAppName;
 
 	void NewToOld (void)
 	{
@@ -268,7 +268,7 @@ struct HordeInfo
 		fDepthStop = fCanStop ? fMaxDepth : 1000000;
 	}
 };
-typedef vector<HordeInfo>	HordeInfoList;
+typedef std::vector<HordeInfo>	HordeInfoList;
 
 
 // ---------- EmGremlinThreadInfo ----------
@@ -308,7 +308,7 @@ struct EmStackFrame
 	emuptr	fA6;
 };
 
-typedef vector<EmStackFrame>	EmStackFrameList;
+typedef std::vector<EmStackFrame>	EmStackFrameList;
 
 
 

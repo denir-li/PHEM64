@@ -42,7 +42,7 @@ class EmRegsEZ : public EmRegs, public EmHALHandler
 		virtual uint32			GetAddressRange			(void);
 
 		// EmHALHandler overrides
-		virtual void			Cycle					(Bool sleeping);
+		virtual void			Cycle					(Bool sleeping, int cycles);
 		virtual void			CycleSlowly				(Bool sleeping);
 
 		virtual void			ButtonEvent				(SkinElementType, Bool buttonIsDown);
@@ -68,6 +68,10 @@ class EmRegsEZ : public EmRegs, public EmHALHandler
 		virtual Bool			GetCanStop				(void);
 		virtual Bool			GetAsleep				(void);
 
+		virtual void			SetAccurateTimers		(bool accurate);
+		virtual int				GetSleepCyclesPerTick	(void);
+		virtual int32			GetCyclesUntilNextInterrupt (void);
+
 		virtual uint8			GetPortInputValue		(int);
 		virtual uint8			GetPortInternalValue	(int);
 		virtual void			PortDataChanged			(int, uint8, uint8);
@@ -88,6 +92,7 @@ class EmRegsEZ : public EmRegs, public EmHALHandler
 		void					intStatusHiWrite		(emuptr address, int size, uint32 value);
 		void					portXDataWrite			(emuptr address, int size, uint32 value);
 		void					portDIntReqEnWrite		(emuptr address, int size, uint32 value);
+		void					tmr1ControlWrite		(emuptr address, int size, uint32 value);
 		void					tmr1StatusWrite			(emuptr address, int size, uint32 value);
 		void					spiMasterControlWrite	(emuptr address, int size, uint32 value);
 		void					uartWrite				(emuptr address, int size, uint32 value);
@@ -96,9 +101,9 @@ class EmRegsEZ : public EmRegs, public EmHALHandler
 		void					rtcIntStatusWrite		(emuptr address, int size, uint32 value);
 		void					rtcIntEnableWrite		(emuptr address, int size, uint32 value);
 
-	protected:
-		void					HotSyncEvent			(Bool buttonIsDown);
+		virtual void			HotSyncEvent			(Bool buttonIsDown) override;
 
+	protected:
 		virtual uint8			GetKeyBits				(void);
 		virtual uint16			ButtonToBits			(SkinElementType);
 		virtual EmSPISlave*		GetSPISlave				(void);
@@ -136,6 +141,11 @@ class EmRegsEZ : public EmRegs, public EmHALHandler
 		uint32					fSec;
 		uint32					fTick;
 		uint32					fCycle;
+
+		bool					fAccurateTimers;
+		int						fTmr1CycleAccum;
+		int						fTmr1Shift;
+		int						fTmr1ShiftMask;
 
 		EmUARTDragonball*		fUART;
 };

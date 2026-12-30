@@ -59,10 +59,10 @@ class EmHostTransportSerial
 		omni_condition			fDataCondition;
 
 		omni_mutex				fReadMutex;
-		deque<char>				fReadBuffer;
+		std::deque<char>				fReadBuffer;
 
 		omni_mutex				fWriteMutex;
-		deque<char>				fWriteBuffer;
+		std::deque<char>				fWriteBuffer;
 };
 
 #endif /* EmTransportSerialAndroid_h */

@@ -22,6 +22,12 @@
 #include "ROMStubs.h"			// NetLibConfigMakeActive
 
 
+#if PLATFORM_WINDOWS
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <errno.h>
+#endif
+
 #if PLATFORM_MAC
 #include <errno.h>				// ENOENT, errno
 #include <sys/types.h>			// u_short, ssize_t, etc.
@@ -53,6 +59,9 @@
 
 #if defined(__svr4__)
 #include <sys/filio.h>			// FIONBIO
+
+using namespace std;
+
 #endif
 
 #define PRINTF	if (!LogNetLib ()) ; else LogAppendMsg
@@ -632,7 +641,7 @@ Int16 Platform_NetLib::SocketOptionSet(UInt16 libRefNum,
 #if PLATFORM_WINDOWS
 		unsigned long	param;
 #else
-		long			param;
+		int				param;
 #endif
 
 		if (optValueLen == 1)
@@ -640,7 +649,7 @@ Int16 Platform_NetLib::SocketOptionSet(UInt16 libRefNum,
 		else if (optValueLen == 2)
 			param = *(short*) optValueP;
 		else if (optValueLen == 4)
-			param = *(long*) optValueP;
+			param = *(int32*) optValueP;
 		else
 			param = 1;
 
@@ -2448,7 +2457,7 @@ Bool SocketsToNetLibHostEnt (	const hostent&			inHostEnt,
 		outHostEnt.aliasList[index] = curDestAlias;
 		strcpy (curDestAlias, curSrcAlias);
 		curDestAlias += strlen (curDestAlias) + 1;
-		if ((((long) curDestAlias) & 1) != 0)
+		if ((((intptr_t) curDestAlias) & 1) != 0)
 			++curDestAlias;
 		++index;
 	}
@@ -2542,7 +2551,7 @@ Bool SocketsToNetLibServEnt (	const servent&			inServEnt,
 		outServEnt.aliasList[index] = curDestAlias;
 		strcpy (curDestAlias, curSrcAlias);
 		curDestAlias += strlen (curDestAlias) + 1;
-		if ((((long) curDestAlias) & 1) != 0)
+		if ((((intptr_t) curDestAlias) & 1) != 0)
 			++curDestAlias;
 		++index;
 

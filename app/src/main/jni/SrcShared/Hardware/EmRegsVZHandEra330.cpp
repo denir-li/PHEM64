@@ -23,6 +23,7 @@
 #include "EmScreen.h"			// EmScreenUpdateInfo
 #include "EmDlg.h"				// EmDlg::DoCommonDialog
 
+using namespace std;
 
 #pragma mark -
 
@@ -39,7 +40,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::EmRegsVZHandEra330
+//		ï¿½ EmRegsVZHandEra330::EmRegsVZHandEra330
 // ---------------------------------------------------------------------------
 
 EmRegsVZHandEra330::EmRegsVZHandEra330 (HandEra330PortManager ** fPortManager) :
@@ -89,7 +90,7 @@ EmRegsVZHandEra330::EmRegsVZHandEra330 (HandEra330PortManager ** fPortManager) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::~EmRegsVZHandEra330
+//		ï¿½ EmRegsVZHandEra330::~EmRegsVZHandEra330
 // ---------------------------------------------------------------------------
 
 EmRegsVZHandEra330::~EmRegsVZHandEra330 (void)
@@ -113,7 +114,7 @@ void EmRegsVZHandEra330::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetLCDScreenOn
+//		ï¿½ EmRegsVZHandEra330::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZHandEra330::GetLCDScreenOn (void)
@@ -124,7 +125,7 @@ Bool EmRegsVZHandEra330::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetLCDBacklightOn
+//		ï¿½ EmRegsVZHandEra330::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZHandEra330::GetLCDBacklightOn (void)
@@ -135,7 +136,7 @@ Bool EmRegsVZHandEra330::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetLineDriverState
+//		ï¿½ EmRegsVZHandEra330::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -153,7 +154,7 @@ Bool EmRegsVZHandEra330::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetUARTDevice
+//		ï¿½ EmRegsVZHandEra330::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -183,7 +184,7 @@ EmUARTDeviceType EmRegsVZHandEra330::GetUARTDevice (int /*uartNum*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetVibrateOn
+//		ï¿½ EmRegsVZHandEra330::GetVibrateOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZHandEra330::GetVibrateOn (void)
@@ -193,7 +194,7 @@ Bool EmRegsVZHandEra330::GetVibrateOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetInterruptLevel
+//		ï¿½ EmRegsVZHandEra330::GetInterruptLevel
 // ---------------------------------------------------------------------------
 
 int32 EmRegsVZHandEra330::GetInterruptLevel (void)
@@ -210,7 +211,7 @@ int32 EmRegsVZHandEra330::GetInterruptLevel (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetLEDState
+//		ï¿½ EmRegsVZHandEra330::GetLEDState
 // ---------------------------------------------------------------------------
 
 uint16 EmRegsVZHandEra330::GetLEDState (void)
@@ -229,7 +230,7 @@ uint16 EmRegsVZHandEra330::GetLEDState (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetPortD
+//		ï¿½ EmRegsVZHandEra330::GetPortD
 // ---------------------------------------------------------------------------
 
 uint8 EmRegsVZHandEra330::GetPortD (uint8 result)
@@ -242,7 +243,7 @@ uint8 EmRegsVZHandEra330::GetPortD (uint8 result)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetPortInputValue
+//		ï¿½ EmRegsVZHandEra330::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -279,7 +280,7 @@ uint8 EmRegsVZHandEra330::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetPortInternalValue
+//		ï¿½ EmRegsVZHandEra330::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -315,7 +316,7 @@ uint8 EmRegsVZHandEra330::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetKeyInfo
+//		ï¿½ EmRegsVZHandEra330::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsVZHandEra330::GetKeyInfo (int* numRows, int* numCols,
@@ -335,7 +336,7 @@ void EmRegsVZHandEra330::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetSPISlave
+//		ï¿½ EmRegsVZHandEra330::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsVZHandEra330::GetSPISlave (void)
@@ -353,7 +354,7 @@ EmSPISlave* EmRegsVZHandEra330::GetSPISlave (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::GetROMSize
+//		ï¿½ EmRegsVZHandEra330::GetROMSize
 // ---------------------------------------------------------------------------
 
 int32 EmRegsVZHandEra330::GetROMSize (void)
@@ -363,7 +364,7 @@ int32 EmRegsVZHandEra330::GetROMSize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::ButtonToBits
+//		ï¿½ EmRegsVZHandEra330::ButtonToBits
 // ---------------------------------------------------------------------------
 
 uint16 EmRegsVZHandEra330::ButtonToBits (SkinElementType button)
@@ -577,7 +578,7 @@ uint32 EmRegsVZHandEra330::spiIntCSRead(emuptr /* address */, int /* size */)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZHandEra330::SetSubBankHandlers
+//		ï¿½ EmRegsVZHandEra330::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsVZHandEra330::SetSubBankHandlers(void)
@@ -589,20 +590,20 @@ void EmRegsVZHandEra330::SetSubBankHandlers(void)
     // SD support
 	this->SetHandler((ReadFunction)&EmRegsVZHandEra330::spiRxDRead,
                          (WriteFunction)&EmRegsVZHandEra330::StdWrite,
-	                 addressof(spiRxD),
+	                 hwr_addressof(spiRxD),
 	                 sizeof(UInt16));
 	this->SetHandler((ReadFunction)&EmRegsVZHandEra330::StdRead,
                          (WriteFunction)&EmRegsVZHandEra330::spiTxDWrite,
-	                 addressof(spiTxD),
+	                 hwr_addressof(spiTxD),
 	                 sizeof(UInt16));
 	this->SetHandler((ReadFunction)&EmRegsVZHandEra330::StdRead,
                          (WriteFunction)&EmRegsVZHandEra330::spiCont1Write,
-	                 addressof(spiCont1),
+	                 hwr_addressof(spiCont1),
 	                 sizeof(UInt16));
 /*
 	this->SetHandler((ReadFunction)&EmRegsVZHandEra330::spiIntCSRead,
                      (WriteFunction)&EmRegsVZHandEra330::spiIntCSWrite,
-	                 addressof(spiIntCS),
+	                 hwr_addressof(spiIntCS),
 	                 sizeof(regs.spiIntCS));
 */
 }

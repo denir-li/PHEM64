@@ -19,6 +19,7 @@
 #include "EmSession.h"			// GetDevice
 #include "EmSPISlaveADS784x.h"	// EmSPISlaveADS784x
 
+using namespace std;
 
 const uint16	kVisorButtonMap[kNumButtonRows][kNumButtonCols] =
 {
@@ -29,7 +30,7 @@ const uint16	kVisorButtonMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::EmRegsEZVisor
+//		ï¿½ EmRegsEZVisor::EmRegsEZVisor
 // ---------------------------------------------------------------------------
 
 EmRegsEZVisor::EmRegsEZVisor (void) :
@@ -40,7 +41,7 @@ EmRegsEZVisor::EmRegsEZVisor (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::~EmRegsEZVisor
+//		ï¿½ EmRegsEZVisor::~EmRegsEZVisor
 // ---------------------------------------------------------------------------
 
 EmRegsEZVisor::~EmRegsEZVisor (void)
@@ -50,7 +51,7 @@ EmRegsEZVisor::~EmRegsEZVisor (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::GetLCDScreenOn
+//		ï¿½ EmRegsEZVisor::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZVisor::GetLCDScreenOn (void)
@@ -60,7 +61,7 @@ Bool EmRegsEZVisor::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::GetLCDBacklightOn
+//		ï¿½ EmRegsEZVisor::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZVisor::GetLCDBacklightOn (void)
@@ -70,7 +71,7 @@ Bool EmRegsEZVisor::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::GetLineDriverState
+//		ï¿½ EmRegsEZVisor::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -100,7 +101,7 @@ Bool EmRegsEZVisor::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::GetPortInputValue
+//		ï¿½ EmRegsEZVisor::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -158,7 +159,7 @@ uint8 EmRegsEZVisor::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::GetPortInternalValue
+//		ï¿½ EmRegsEZVisor::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -203,7 +204,7 @@ uint8 EmRegsEZVisor::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::GetKeyInfo
+//		ï¿½ EmRegsEZVisor::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsEZVisor::GetKeyInfo (int* numRows, int* numCols,
@@ -229,7 +230,7 @@ void EmRegsEZVisor::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZVisor::GetSPISlave
+//		ï¿½ EmRegsEZVisor::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsEZVisor::GetSPISlave (void)

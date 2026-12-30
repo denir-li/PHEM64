@@ -21,9 +21,10 @@
 #undef NON_PORTABLE
 #include "PalmPackPop.h"
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs328PalmPilot::GetLCDScreenOn
+//		ï¿½ EmRegs328PalmPilot::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegs328PalmPilot::GetLCDScreenOn (void)
@@ -33,7 +34,7 @@ Bool EmRegs328PalmPilot::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs328PalmPilot::GetLCDBacklightOn
+//		ï¿½ EmRegs328PalmPilot::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegs328PalmPilot::GetLCDBacklightOn (void)
@@ -43,7 +44,7 @@ Bool EmRegs328PalmPilot::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs328PalmPilot::GetLineDriverState
+//		ï¿½ EmRegs328PalmPilot::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -61,7 +62,7 @@ Bool EmRegs328PalmPilot::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs328PalmPilot::GetPortInputValue
+//		ï¿½ EmRegs328PalmPilot::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.

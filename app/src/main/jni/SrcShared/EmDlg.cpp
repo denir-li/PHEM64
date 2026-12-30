@@ -48,6 +48,7 @@
 #include "algorithm"			// find, remove_if, unary_function<>
 
 #include "PHEMNativeIF.h"
+using namespace std;
 
 #if !PLATFORM_UNIX
 static void		PrvAppendDescriptors	(EmTransportDescriptorList& menuItems,
@@ -3599,7 +3600,7 @@ void EmDlg::PrvEditHostFSOptionsOK (EmDlgContext& context)
 					const UInt16	kUnmounted	= 0;
 
 					UInt16	selector = iter2->fSlotOccupied ? kMounted : kUnmounted;
-					void*	cardNum = (void*) iter1->fSlotNumber;
+					void*	cardNum = (void*) (intptr_t) iter1->fSlotNumber;
 
 					// Note, in order to make this call, the CPU should be stopped
 					// in the UI task.  That's because mounting and unmounting can
@@ -3866,7 +3867,7 @@ void EmDlg::PrvRefreshCodeBreakpointList (EmDlgContext& context)
 
 		if (data.fCodeBreakpoints[ii].fEnabled)
 		{
-			sprintf (text, "at 0x%08lX", data.fCodeBreakpoints[ii].fAddress);
+			sprintf (text, "at 0x%08X", data.fCodeBreakpoints[ii].fAddress);
 			string	condition = data.fCodeBreakpoints[ii].fCondition;
 			if (!condition.empty ())
 			{
@@ -3898,7 +3899,7 @@ void EmDlg::PrvGetCodeBreakpoints (EmDlgContext& context)
 	for (int ii = 0; ii < dbgTotalBreakpoints; ++ii)
 	{
 		data.fCodeBreakpoints[ii].fEnabled		= gDebuggerGlobals.bp[ii].enabled;
-		data.fCodeBreakpoints[ii].fAddress		= (emuptr) gDebuggerGlobals.bp[ii].addr;
+		data.fCodeBreakpoints[ii].fAddress		= (emuptr)(uintptr_t) gDebuggerGlobals.bp[ii].addr;
 		data.fCodeBreakpoints[ii].fCondition	= "";
 
 		BreakpointCondition*	c = gDebuggerGlobals.bpCondition[ii];
@@ -3964,10 +3965,10 @@ EmDlgFnResult EmDlg::PrvEditBreakpoints (EmDlgContext& context)
 			EmDlg::SetItemValue (dlg, kDlgItemBrkCheckEnabled,
 				gDebuggerGlobals.watchEnabled ? 1 : 0);
 
-			sprintf (text, "0x%08lX", gDebuggerGlobals.watchAddr);
+			sprintf (text, "0x%08X", gDebuggerGlobals.watchAddr);
 			EmDlg::SetItemText (dlg, kDlgItemBrkStartAddress, text);
 
-			sprintf (text, "0x%08lX", gDebuggerGlobals.watchBytes);
+			sprintf (text, "0x%08X", gDebuggerGlobals.watchBytes);
 			EmDlg::SetItemText (dlg, kDlgItemBrkNumberOfBytes, text);
 
 			EmDlg::PrvEnableDataBreakpointControls (context, gDebuggerGlobals.watchEnabled);
@@ -4113,7 +4114,7 @@ EmDlgFnResult EmDlg::PrvEditCodeBreakpoint (EmDlgContext& context)
 		{
 			char	text[256];
 
-			sprintf (text, "0x%08lX", data.fAddress);
+			sprintf (text, "0x%08X", data.fAddress);
 			EmDlg::SetItemText (dlg, kDlgItemBrkAddress, text);
 
 			EmDlg::SetItemText (dlg, kDlgItemBrkCondition, data.fCondition);
@@ -6328,5 +6329,13 @@ EmDlgFnResult EmDlg::PrvCallback (EmDlgContext& context)
 	}
 
 	return kDlgResultContinue;
+}
+#endif
+
+#if PLATFORM_WINDOWS
+// Stub — original POSE used PowerPlant/FLTK for dialog layout.
+// Qt handles widget layout automatically, so this is a no-op.
+void EmDlg::SetItemBounds (EmDlgRef, EmDlgItemID, const EmRect&)
+{
 }
 #endif

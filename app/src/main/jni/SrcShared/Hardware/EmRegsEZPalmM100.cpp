@@ -18,6 +18,7 @@
 #include "EmSession.h"			// GetDevice
 #include "EmSPISlaveADS784x.h"	// EmSPISlaveADS784x
 
+using namespace std;
 
 // The following are taken from the m100 version of HardwareEZ.h.
 
@@ -105,7 +106,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::EmRegsEZPalmM100
+//		ï¿½ EmRegsEZPalmM100::EmRegsEZPalmM100
 // ---------------------------------------------------------------------------
 
 EmRegsEZPalmM100::EmRegsEZPalmM100 (void) :
@@ -116,7 +117,7 @@ EmRegsEZPalmM100::EmRegsEZPalmM100 (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::~EmRegsEZPalmM100
+//		ï¿½ EmRegsEZPalmM100::~EmRegsEZPalmM100
 // ---------------------------------------------------------------------------
 
 EmRegsEZPalmM100::~EmRegsEZPalmM100 (void)
@@ -126,7 +127,7 @@ EmRegsEZPalmM100::~EmRegsEZPalmM100 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::GetLCDScreenOn
+//		ï¿½ EmRegsEZPalmM100::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmM100::GetLCDScreenOn (void)
@@ -136,7 +137,7 @@ Bool EmRegsEZPalmM100::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::GetLCDBacklightOn
+//		ï¿½ EmRegsEZPalmM100::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsEZPalmM100::GetLCDBacklightOn (void)
@@ -146,7 +147,7 @@ Bool EmRegsEZPalmM100::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::GetLineDriverState
+//		ï¿½ EmRegsEZPalmM100::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -164,7 +165,7 @@ Bool EmRegsEZPalmM100::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::GetPortInputValue
+//		ï¿½ EmRegsEZPalmM100::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -188,7 +189,7 @@ uint8 EmRegsEZPalmM100::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::GetPortInternalValue
+//		ï¿½ EmRegsEZPalmM100::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -210,7 +211,7 @@ uint8 EmRegsEZPalmM100::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::GetKeyInfo
+//		ï¿½ EmRegsEZPalmM100::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsEZPalmM100::GetKeyInfo (int* numRows, int* numCols,
@@ -233,7 +234,7 @@ void EmRegsEZPalmM100::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsEZPalmM100::GetSPISlave
+//		ï¿½ EmRegsEZPalmM100::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsEZPalmM100::GetSPISlave (void)

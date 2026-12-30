@@ -11,6 +11,11 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// Dialogs. Only the common dialog (messages) and the reset dialog are shown on Android; all others
+// were replaced by fragments on the Java side. Most functions for list, menu and file dialogs are
+// therefore empty, and code inside #if 0 is from the FLTK version.
+// 對話框。Android 上只使用一般對話框（訊息）與重置對話框，其餘都由 Java 端的 Fragment 取代。因此清
+// 單、選單與檔案對話框的函式大多是空的；#if 0 內的程式碼來自 FLTK 版。
 #include "EmCommon.h"
 
 #include "ErrorHandling.h"		// ParamList
@@ -22,12 +27,16 @@
 #include "EmDlgAndroid.h"
 #include "PHEMNativeIF.h"
 
+#include <string.h>		// strlen, strcpy
+
 #include <algorithm>	// find
 #include <list>
 #include <map>
 #include <string>
 #include <utility>		// pair
 #include <queue>
+
+using namespace std;
 
 #if 0
 typedef string			FilterList;
@@ -43,6 +52,7 @@ static string			PrvBreakLine (Fl_Input_*, const char*);
 
 // -----------------------------------------------------------------------------
 // helper routines for establishing z-order independent ids for widgets.
+// 輔助函式：在元件與編號之間雙向對照。
 
 typedef map<EmDlgItemID, PHEM_Widget_Info *> ID2WidgetType;
 typedef map<PHEM_Widget_Info *, EmDlgItemID> Widget2IDType;
@@ -908,6 +918,8 @@ EmDlgItemID	EmDlg::HostRunAboutBox (const void* parameters)
  *
  ***********************************************************************/
 
+// Reset a widget and register it under its ID.
+// 重設元件並以其編號登記。
 void PrvInitPHEMWidget(PHEM_Widget_Info *widget, EmDlgItemID item_id, char *text) {
   PHEM_Log_Msg("Initializing widget:");
   PHEM_Log_Place(item_id);
@@ -926,6 +938,8 @@ void PrvInitPHEMWidget(PHEM_Widget_Info *widget, EmDlgItemID item_id, char *text
   PrvSetWidgetID (widget, item_id);
 }
 
+// Three buttons and a text. The core fills in the texts and hides the buttons it doesn't need.
+// 三個按鈕與一段文字；模擬核心會填入文字，並隱藏不需要的按鈕。
 PHEM_Dialog *PrvMakeCommonDialog() {
   PHEM_Dialog *dlg = new PHEM_Dialog;
 
@@ -954,6 +968,8 @@ PHEM_Dialog *PrvMakeCommonDialog() {
   return dlg;
 }
 
+// One button per type of reset
+// 每種重置各一個按鈕
 PHEM_Dialog *PrvMakeResetDialog() {
   PHEM_Dialog *dlg = new PHEM_Dialog;
 
@@ -991,6 +1007,8 @@ struct EditCommonDialogData
         uint32                          fLastBeepTime;
 };
 
+// Show a modal dialog and return the item that closed it. Blocks the calling thread.
+// 顯示強制回應對話框，並回傳關閉它的項目；會阻塞呼叫的執行緒。
 EmDlgItemID EmDlg::HostRunDialog (const void* parameters)
 {
 	EmAssert (parameters);
@@ -2705,3 +2723,18 @@ int Fl_Push_Button::handle (int event)
 	return Fl_Button::handle (event);
 }
 #endif
+
+
+/***********************************************************************
+ *
+ * FUNCTION:	EmDlg::DoManualSpeed
+ *
+ * DESCRIPTION:	Ask the user for an arbitrary emulation speed.  There is no
+ *				such dialog on Android (yet); the preset speeds still work.
+ *
+ ***********************************************************************/
+
+EmDlgItemID EmDlg::DoManualSpeed (int&, int&)
+{
+	return kDlgItemCancel;
+}

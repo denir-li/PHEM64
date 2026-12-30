@@ -37,7 +37,7 @@ class EmFileImport
 								~EmFileImport			(void);
 
 		static ErrCode			LoadPalmFile			(const void*, uint32, EmFileImportMethod, LocalID&);
-		static ErrCode			LoadPalmFileList		(const EmFileRefList&, EmFileImportMethod, vector<LocalID>&);
+		static ErrCode			LoadPalmFileList		(const EmFileRefList&, EmFileImportMethod, std::vector<LocalID>&);
 
 		static ErrCode			InstallExgMgrLib		(void);
 		static Bool				CanUseExgMgr			(void);

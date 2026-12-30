@@ -118,4 +118,13 @@
     <string name="serial_blurb">シリアルポート</string>
     <string name="serial_dev_label">デバイスファイル</string>
     <string name="gps_pass_blurb">パームにGPSデータを送信</string>
+    <string name="sync_computer_label">同期するパソコン:</string>
+    <string name="sync_computer_title">HotSync</string>
+    <string name="sync_computer_msg">pilot-linkを実行しているパソコンのアドレス:</string>
+    <string name="sync_computer_button">パソコン</string>
+    <string name="sync_computer_hint">アドレスまたは名前（例: 192.168.1.10）</string>
+    <string name="sync_cannot_connect">%1$sに接続できません。パソコンで同期プログラムを起動してください。再試行しています…</string>
+    <string name="sync_connected">HotSync: %1$sに接続しました</string>
+    <string name="sync_connection_lost">HotSync: %1$sとの接続が切れました</string>
+    <string name="sync_bad_address">アドレスが正しくありません。</string>
 </resources>

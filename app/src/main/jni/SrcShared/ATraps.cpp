@@ -29,6 +29,7 @@
 #include "EmPalmFunction.h"		// GetTrapName
 #include "Profiling.h"			// StDisableAllProfiling
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
 #pragma mark ===== Types
@@ -62,7 +63,7 @@ const uint16	kOpcode_ATrapReturn	= m68kTrapInstr + kATrapReturnTrapNum;
 #pragma mark -
 
 // ===========================================================================
-//		� ATrap
+//		• ATrap
 // ===========================================================================
 
 /***********************************************************************
@@ -424,24 +425,26 @@ void ATrap::DoCall (uint16 trapWord)
 
 
 // ---------------------------------------------------------------------------
-//		� ATrap::GetStackBase
+//		• ATrap::GetStackBase
 // ---------------------------------------------------------------------------
 
 char* ATrap::GetStackBase ()
 {
 	// Ensure that the stack is aligned to a longword address.
 
-	uint32	stackBase = (uint32) fStack;
+	// 64-BIT FIX: Use uintptr_t for pointer arithmetic instead of uint32
+	// 64 位元修正：指標運算改用 uintptr_t，而非 uint32。
+	uintptr_t stackBase = reinterpret_cast<uintptr_t>(fStack);
 
 	stackBase += 3;
 	stackBase &= ~3;
 
-	return (char*) stackBase;
+	return reinterpret_cast<char*>(stackBase);
 }
 
 
 // ---------------------------------------------------------------------------
-//		� PrvHandleTrap12
+//		• PrvHandleTrap12
 // ---------------------------------------------------------------------------
 
 Bool PrvHandleTrap12 (ExceptionNumber)

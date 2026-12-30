@@ -21,11 +21,12 @@
 #include "Miscellaneous.h"		// StWordSwapper
 #include "SessionFile.h"		// WriteSED1375RegsType
 
+using namespace std;
 
 // Given a register (specified by its field name), return its address
 // in emulated space.
 
-#define addressof(reg)				\
+#define hwr_addressof(reg)				\
 	(this->GetAddressStart () + fRegs.offsetof_##reg ())
 
 
@@ -34,7 +35,7 @@
 #define INSTALL_HANDLER(read, write, reg)			\
 	this->SetHandler (	(ReadFunction) &EmRegsSED1375::read,		\
 						(WriteFunction) &EmRegsSED1375::write,		\
-						addressof (reg),			\
+						hwr_addressof (reg),			\
 						fRegs.reg.GetSize ())
 
 
@@ -52,7 +53,7 @@
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::EmRegsSED1375
+//		ï¿½ EmRegsSED1375::EmRegsSED1375
 // ---------------------------------------------------------------------------
 
 EmRegsSED1375::EmRegsSED1375 (emuptr baseRegsAddr, emuptr baseVideoAddr) :
@@ -64,7 +65,7 @@ EmRegsSED1375::EmRegsSED1375 (emuptr baseRegsAddr, emuptr baseVideoAddr) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::~EmRegsSED1375
+//		ï¿½ EmRegsSED1375::~EmRegsSED1375
 // ---------------------------------------------------------------------------
 
 EmRegsSED1375::~EmRegsSED1375 (void)
@@ -73,7 +74,7 @@ EmRegsSED1375::~EmRegsSED1375 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::Initialize
+//		ï¿½ EmRegsSED1375::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::Initialize (void)
@@ -83,7 +84,7 @@ void EmRegsSED1375::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::Reset
+//		ï¿½ EmRegsSED1375::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::Reset (Bool hardwareReset)
@@ -101,7 +102,7 @@ void EmRegsSED1375::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::Save
+//		ï¿½ EmRegsSED1375::Save
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::Save (SessionFile& f)
@@ -117,7 +118,7 @@ void EmRegsSED1375::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::Load
+//		ï¿½ EmRegsSED1375::Load
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::Load (SessionFile& f)
@@ -163,7 +164,7 @@ void EmRegsSED1375::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::Dispose
+//		ï¿½ EmRegsSED1375::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::Dispose (void)
@@ -173,7 +174,7 @@ void EmRegsSED1375::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::SetSubBankHandlers
+//		ï¿½ EmRegsSED1375::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::SetSubBankHandlers (void)
@@ -220,7 +221,7 @@ void EmRegsSED1375::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::GetRealAddress
+//		ï¿½ EmRegsSED1375::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegsSED1375::GetRealAddress (emuptr address)
@@ -230,7 +231,7 @@ uint8* EmRegsSED1375::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::GetAddressStart
+//		ï¿½ EmRegsSED1375::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegsSED1375::GetAddressStart (void)
@@ -240,7 +241,7 @@ emuptr EmRegsSED1375::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::GetAddressRange
+//		ï¿½ EmRegsSED1375::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsSED1375::GetAddressRange (void)
@@ -250,7 +251,7 @@ uint32 EmRegsSED1375::GetAddressRange (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::GetLCDScreenOn
+//		ï¿½ EmRegsSED1375::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsSED1375::GetLCDScreenOn (void)
@@ -260,7 +261,7 @@ Bool EmRegsSED1375::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::GetLCDBacklightOn
+//		ï¿½ EmRegsSED1375::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsSED1375::GetLCDBacklightOn (void)
@@ -270,7 +271,7 @@ Bool EmRegsSED1375::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::GetLCDHasFrame
+//		ï¿½ EmRegsSED1375::GetLCDHasFrame
 // ---------------------------------------------------------------------------
 
 Bool EmRegsSED1375::GetLCDHasFrame (void)
@@ -280,7 +281,7 @@ Bool EmRegsSED1375::GetLCDHasFrame (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::GetLCDBeginEnd
+//		ï¿½ EmRegsSED1375::GetLCDBeginEnd
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::GetLCDBeginEnd (emuptr& begin, emuptr& end)
@@ -301,7 +302,7 @@ void EmRegsSED1375::GetLCDBeginEnd (emuptr& begin, emuptr& end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::GetLCDScanlines
+//		ï¿½ EmRegsSED1375::GetLCDScanlines
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::GetLCDScanlines (EmScreenUpdateInfo& info)
@@ -339,8 +340,8 @@ void EmRegsSED1375::GetLCDScanlines (EmScreenUpdateInfo& info)
 	info.fFirstLine		= (info.fScreenLow - baseAddr) / rowBytes;
 	info.fLastLine		= (info.fScreenHigh - baseAddr - 1) / rowBytes + 1;
 
-	long	firstLineOffset	= info.fFirstLine * rowBytes;
-	long	lastLineOffset	= info.fLastLine * rowBytes;
+	int32	firstLineOffset	= info.fFirstLine * rowBytes;
+	int32	lastLineOffset	= info.fLastLine * rowBytes;
 
 	EmMem_memcpy (
 		(void*) ((uint8*) info.fImage.GetBits () + firstLineOffset),
@@ -350,7 +351,7 @@ void EmRegsSED1375::GetLCDScanlines (EmScreenUpdateInfo& info)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::invalidateWrite
+//		ï¿½ EmRegsSED1375::invalidateWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::invalidateWrite (emuptr address, int size, uint32 value)
@@ -361,7 +362,7 @@ void EmRegsSED1375::invalidateWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::vertNonDisplayRead
+//		ï¿½ EmRegsSED1375::vertNonDisplayRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsSED1375::vertNonDisplayRead (emuptr address, int size)
@@ -378,7 +379,7 @@ uint32 EmRegsSED1375::vertNonDisplayRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::lookUpTableAddressWrite
+//		ï¿½ EmRegsSED1375::lookUpTableAddressWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::lookUpTableAddressWrite (emuptr address, int size, uint32 value)
@@ -393,7 +394,7 @@ void EmRegsSED1375::lookUpTableAddressWrite (emuptr address, int size, uint32 va
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::lookUpTableDataRead
+//		ï¿½ EmRegsSED1375::lookUpTableDataRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsSED1375::lookUpTableDataRead (emuptr address, int size)
@@ -425,7 +426,7 @@ uint32 EmRegsSED1375::lookUpTableDataRead (emuptr address, int size)
 	{
 		colorData = (uint8) ((clutEntry & kCLUTBlueMask) << 4);	// Get the 4 bits of blue.
 
-		address = (emuptr) (addressof (lookUpTableAddress));
+		address = (emuptr) (hwr_addressof (lookUpTableAddress));
 		EmRegsSED1375::lookUpTableAddressWrite (address, 1, (clutIndex + 1) & 0xFF);
 	}
 
@@ -434,7 +435,7 @@ uint32 EmRegsSED1375::lookUpTableDataRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::lookUpTableDataWrite
+//		ï¿½ EmRegsSED1375::lookUpTableDataWrite
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::lookUpTableDataWrite (emuptr address, int size, uint32 value)
@@ -470,7 +471,7 @@ void EmRegsSED1375::lookUpTableDataWrite (emuptr address, int size, uint32 value
 		fClutData[clutIndex] &= ~kCLUTBlueMask; 		// Clear out old red bits.
 		fClutData[clutIndex] |= newColor >> 4;			// Save in new blue bits.
 
-		address = (emuptr) (addressof (lookUpTableAddress));
+		address = (emuptr) (hwr_addressof (lookUpTableAddress));
 		EmRegsSED1375::lookUpTableAddressWrite (address, 1, (clutIndex + 1) & 0xFF);
 	}
 
@@ -479,7 +480,7 @@ void EmRegsSED1375::lookUpTableDataWrite (emuptr address, int size, uint32 value
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsSED1375::PrvGetPalette
+//		ï¿½ EmRegsSED1375::PrvGetPalette
 // ---------------------------------------------------------------------------
 
 void EmRegsSED1375::PrvGetPalette (RGBList& thePalette)

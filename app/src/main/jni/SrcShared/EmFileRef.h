@@ -28,7 +28,7 @@ enum EmFileCreator
 	
 	kFileCreatorLast
 };
-typedef vector<EmFileCreator>	EmFileCreatorList;
+typedef std::vector<EmFileCreator>	EmFileCreatorList;
 
 enum EmFileType
 {
@@ -60,7 +60,7 @@ enum EmFileAttr
 	kFileAttrLast
 };
 
-typedef vector<EmFileType>		EmFileTypeList;
+typedef std::vector<EmFileType>		EmFileTypeList;
 
 class EmFileRef
 {
@@ -68,9 +68,9 @@ class EmFileRef
 								EmFileRef		(void);
 								EmFileRef		(const EmFileRef&);
 								EmFileRef		(const char*);
-								EmFileRef		(const string&);
+								EmFileRef		(const std::string&);
 								EmFileRef		(const EmDirRef&, const char*);
-								EmFileRef		(const EmDirRef&, const string&);
+								EmFileRef		(const EmDirRef&, const std::string&);
 #if PLATFORM_MAC
 								EmFileRef		(const unsigned char*);
 								EmFileRef		(const FSSpec&);
@@ -90,20 +90,20 @@ class EmFileRef
 		int						GetAttr			(int * attr) const;
 		int						SetAttr			(int attr) const;
 
-		string					GetName			(void) const;
+		std::string GetName			(void) const;
 		EmDirRef				GetParent		(void) const;
-		string					GetFullPath		(void) const;
+		std::string GetFullPath		(void) const;
 
 		bool					operator==		(const EmFileRef&) const;
 		bool					operator!=		(const EmFileRef&) const;
 		bool					operator<		(const EmFileRef&) const;
 		bool					operator>		(const EmFileRef&) const;
 
-		bool					FromPrefString	(const string&);
-		string					ToPrefString	(void) const;
+		bool					FromPrefString	(const std::string&);
+		std::string ToPrefString	(void) const;
 
-		static void				SetEmulatorRef	(const EmFileRef&);
-		static EmFileRef		GetEmulatorRef	(void);
+		// SetEmulatorRef/GetEmulatorRef removed in the Phase 5 dead-code sweep
+		// (declared + defined but never called by any compiled TU).
 
 #if PLATFORM_MAC
 	public:
@@ -130,7 +130,7 @@ class EmFileRef
 		void					MaybeNormalize		(void);
 
 	private:
-		string					fFilePath;
+		std::string					fFilePath;
 #endif
 };
 

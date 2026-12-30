@@ -24,6 +24,9 @@
 #include "Strings.r.h"			// kStr_INetLibTrapBase
 
 #include <ctype.h>				// isalnum, toupper
+#include <cstdio>				// fprintf (debug)
+
+using namespace std;
 
 const UInt16	kMagicRefNum	= 0x666;	// See comments in HtalLibSendReply.
 
@@ -277,7 +280,7 @@ void EmFunctionRange::GetRange (emuptr addr)
 	::FindFunctionName (addr, name, &startAddr, &endAddr, 80);
 
 	string	shortName = ::PrvGetShortName (fName, 8);
-	
+
 	// See if the function has the name as specified in fName.
 
 	if (strncmp (name, fName, 79) == 0)
@@ -996,13 +999,13 @@ emuptr GetLibFunctionAddress (uint16 trapWord, UInt16 refNum, Bool digDeep)
 
 	if (EmPatchState::OSMajorVersion () > 1)
 	{
-		libEntry		= sysLibTableP + refNum * sizeof (SysLibTblEntryType);
-		dispatchTblP	= EmMemGet32 (libEntry + offsetof (SysLibTblEntryType, dispatchTblP));
+		libEntry		= sysLibTableP + refNum * 16 /* m68k sizeof(SysLibTblEntryType) */;
+		dispatchTblP	= EmMemGet32 (libEntry + 0 /* offsetof(SysLibTblEntryType, dispatchTblP) */);
 	}
 	else
 	{
-		libEntry		= sysLibTableP + refNum * sizeof (SysLibTblEntryTypeV10);
-		dispatchTblP	= EmMemGet32 (libEntry + offsetof (SysLibTblEntryTypeV10, dispatchTblP));
+		libEntry		= sysLibTableP + refNum * 8 /* m68k sizeof(SysLibTblEntryTypeV10) */;
+		dispatchTblP	= EmMemGet32 (libEntry + 0 /* offsetof(SysLibTblEntryTypeV10, dispatchTblP) */);
 	}
 
 	// Validate the dispatch number.  See if the library is one that

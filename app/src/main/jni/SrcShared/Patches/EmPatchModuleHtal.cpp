@@ -20,6 +20,7 @@
 #include "EmSubroutine.h"
 #include "Marshal.h"
 
+using namespace std;
 
 class HtalLibHeadpatch
 {

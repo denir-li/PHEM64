@@ -20,9 +20,10 @@
 
 #include <vector>
 
+using namespace std;
 
 // ===========================================================================
-//		¥ Dummy Bank Accessors
+//		ï¿½ Dummy Bank Accessors
 // ===========================================================================
 // Dummy banks are non-existent blocks of memory.  Dummy bank accessors do
 // not do anything.
@@ -232,7 +233,7 @@ void EmBankMapped::SetBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::GetLong
+//		ï¿½ EmBankMapped::GetLong
 // ---------------------------------------------------------------------------
 
 uint32 EmBankMapped::GetLong (emuptr address)
@@ -253,12 +254,12 @@ uint32 EmBankMapped::GetLong (emuptr address)
 		return ~0;
 	}
 
-	return (((uint32) p[0]) << 24) | (((uint32) p[1]) << 16) | (((uint32) p[2]) << 8) | p[3];
+	return (((uint32)(uintptr_t) p[0]) << 24) | (((uint32)(uintptr_t) p[1]) << 16) | (((uint32)(uintptr_t) p[2]) << 8) | p[3];
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::GetWord
+//		ï¿½ EmBankMapped::GetWord
 // ---------------------------------------------------------------------------
 
 uint32 EmBankMapped::GetWord (emuptr address)
@@ -279,12 +280,12 @@ uint32 EmBankMapped::GetWord (emuptr address)
 		return ~0;
 	}
 
-	return (((uint32) p[0]) << 8) | p[1];
+	return (((uint32)(uintptr_t) p[0]) << 8) | p[1];
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::GetByte
+//		ï¿½ EmBankMapped::GetByte
 // ---------------------------------------------------------------------------
 
 uint32 EmBankMapped::GetByte (emuptr address)
@@ -305,7 +306,7 @@ uint32 EmBankMapped::GetByte (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::SetLong
+//		ï¿½ EmBankMapped::SetLong
 // ---------------------------------------------------------------------------
 
 void EmBankMapped::SetLong (emuptr address, uint32 value)
@@ -334,7 +335,7 @@ void EmBankMapped::SetLong (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::SetWord
+//		ï¿½ EmBankMapped::SetWord
 // ---------------------------------------------------------------------------
 
 void EmBankMapped::SetWord (emuptr address, uint32 value)
@@ -361,7 +362,7 @@ void EmBankMapped::SetWord (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::SetByte
+//		ï¿½ EmBankMapped::SetByte
 // ---------------------------------------------------------------------------
 
 void EmBankMapped::SetByte (emuptr address, uint32 value)
@@ -382,7 +383,7 @@ void EmBankMapped::SetByte (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::ValidAddress
+//		ï¿½ EmBankMapped::ValidAddress
 // ---------------------------------------------------------------------------
 
 int EmBankMapped::ValidAddress (emuptr address, uint32)
@@ -395,7 +396,7 @@ int EmBankMapped::ValidAddress (emuptr address, uint32)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::GetRealAddress
+//		ï¿½ EmBankMapped::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankMapped::GetRealAddress (emuptr address)
@@ -405,12 +406,12 @@ uint8* EmBankMapped::GetRealAddress (emuptr address)
 	if (iter == gMappedRanges.end ())
 		return NULL;
 
-	return ((uint8*) iter->realAddress) + (address - iter->mappedAddress);
+	return ((uint8*)(uintptr_t) iter->realAddress) + (address - iter->mappedAddress);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::GetMetaAddress
+//		ï¿½ EmBankMapped::GetMetaAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankMapped::GetMetaAddress (emuptr address)
@@ -424,7 +425,7 @@ uint8* EmBankMapped::GetMetaAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::GetEmulatedAddress
+//		ï¿½ EmBankMapped::GetEmulatedAddress
 // ---------------------------------------------------------------------------
 
 emuptr EmBankMapped::GetEmulatedAddress (const void* address)
@@ -437,12 +438,12 @@ emuptr EmBankMapped::GetEmulatedAddress (const void* address)
 		return EmMemNULL;
 	}
 
-	return iter->mappedAddress + ((char*) address - (char*) iter->realAddress);
+	return iter->mappedAddress + ((char*)(uintptr_t) address - (char*)(uintptr_t) iter->realAddress);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::AddOpcodeCycles
+//		ï¿½ EmBankMapped::AddOpcodeCycles
 // ---------------------------------------------------------------------------
 
 void EmBankMapped::AddOpcodeCycles (void)
@@ -451,7 +452,7 @@ void EmBankMapped::AddOpcodeCycles (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::AddressError
+//		ï¿½ EmBankMapped::AddressError
 // ---------------------------------------------------------------------------
 
 void EmBankMapped::AddressError (emuptr address, long size, Bool forRead)
@@ -462,7 +463,7 @@ void EmBankMapped::AddressError (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::InvalidAccess
+//		ï¿½ EmBankMapped::InvalidAccess
 // ---------------------------------------------------------------------------
 
 void EmBankMapped::InvalidAccess (emuptr address, long size, Bool forRead)
@@ -473,7 +474,7 @@ void EmBankMapped::InvalidAccess (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::MapPhysicalMemory
+//		ï¿½ EmBankMapped::MapPhysicalMemory
 // ---------------------------------------------------------------------------
 // Maps a range of physical memory to appear at the same location of the
 // emulated Palm OS's virtual memory.
@@ -554,7 +555,7 @@ void EmBankMapped::MapPhysicalMemory (const void* addr, uint32 size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::UnmapPhysicalMemory
+//		ï¿½ EmBankMapped::UnmapPhysicalMemory
 // ---------------------------------------------------------------------------
 // Unmaps a range of physical memory from appearing at the same location of
 // the emulated Palm OS's virtual memory.
@@ -582,7 +583,7 @@ void EmBankMapped::UnmapPhysicalMemory (const void* addr)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankMapped::GetMappingInfo
+//		ï¿½ EmBankMapped::GetMappingInfo
 // ---------------------------------------------------------------------------
 
 void EmBankMapped::GetMappingInfo	(emuptr addr, void** start, uint32* len)
@@ -592,7 +593,7 @@ void EmBankMapped::GetMappingInfo	(emuptr addr, void** start, uint32* len)
 	if (iter != gMappedRanges.end ())
 	{
 		if (start)
-			*start = (void*) iter->realAddress;
+			*start = (void*)(uintptr_t) iter->realAddress;
 
 		if (len)
 			*len = iter->size;
@@ -609,7 +610,7 @@ void EmBankMapped::GetMappingInfo	(emuptr addr, void** start, uint32* len)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetMappingInfo
+//		ï¿½ PrvGetMappingInfo
 // ---------------------------------------------------------------------------
 
 MapRangeList::iterator PrvGetMappingInfo (const void* addr)
@@ -658,7 +659,7 @@ emuptr PrvEnsureAligned (emuptr candidate, const void* addr)
 	// mapped address -- maintains the same alignment as
 	// the incoming address.
 
-	while ((candidate & 0x03) != ((uint32) addr & 0x03))
+	while ((candidate & 0x03) != ((uint32)(uintptr_t) addr & 0x03))
 		++candidate;
 
 	return candidate;
@@ -702,8 +703,8 @@ void PrvCheckRanges (void)
 		MapRangeList::iterator	innerIter = outerIter + 1;
 		while (innerIter != gMappedRanges.end ())
 		{
-			char*	outerStart = (char*) outerIter->realAddress;
-			char*	innerStart = (char*) innerIter->realAddress;
+			char*	outerStart = (char*)(uintptr_t) outerIter->realAddress;
+			char*	innerStart = (char*)(uintptr_t) innerIter->realAddress;
 
 			char*	outerEnd = outerStart + outerIter->size;
 			char*	innerEnd = innerStart + innerIter->size;

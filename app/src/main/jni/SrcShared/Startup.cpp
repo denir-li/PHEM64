@@ -31,6 +31,8 @@
 #include <utility>				// make_pair()
 #include <vector>
 
+using namespace std;
+
 // Startup actions.
 //static Bool				gAskWhatToDo;
 static Bool				gCreateSession;
@@ -643,6 +645,19 @@ Bool Startup::PrvHandleCreateSessionParameters (OptionList& options)
 	DEFINE_VARS(Device);
 
 	Bool					haveSome	= haveROM || haveRAM || haveDevice;
+
+	// Default device and RAM when only -rom is provided
+	if (haveROM && !haveDevice)
+	{
+		optDevice = "PalmM500";
+		haveDevice = true;
+	}
+	if (haveROM && !haveRAM)
+	{
+		optRAM = "8192";
+		haveRAM = true;
+	}
+
 	Bool					haveAll		= haveROM && haveRAM && haveDevice;
 
         PHEM_Log_Msg("CreateSessionParameters...");
@@ -1042,6 +1057,17 @@ Bool Startup::PrvParseCommandLine (int argc, char** argv)
         PHEM_Log_Msg("Handle pref?");
 	if (!Startup::PrvHandlePreferenceParameters (prefs))
 		goto BadParameter;
+
+	// Command-line preferences are applied AFTER EmulatorPreferences::Load()
+	// has already created the UART transports (EmApplication::Startup calls
+	// gPrefs->Load() first), so a '-preference PortSerial=...' would
+	// otherwise take effect only on the NEXT run.  Rebuild the transports
+	// so the documented flag works in THIS run.  Safe with no session yet:
+	// SetTransportForDevice's EmSessionStopper tolerates a null gSession
+	// (same conditions as the Load()-time call).
+
+	if (!prefs.empty ())
+		gEmuPrefs->SetTransports ();
 
 	return true;
 

@@ -19,7 +19,7 @@
 
 //#include <vector>
 
-//typedef vector<Fl_Menu_Item> Fl_Menu_Item_List;
+//typedef std::vector<Fl_Menu_Item> Fl_Menu_Item_List;
 
 class EmWindowAndroid : public EmWindow
 {

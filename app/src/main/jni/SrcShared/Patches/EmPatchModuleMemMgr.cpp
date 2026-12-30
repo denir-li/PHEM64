@@ -30,6 +30,7 @@
 #include "PreferenceMgr.h"		// ShouldContinue
 #include "ROMStubs.h"			// MemHandleLock, MemHandleUnlock
 
+using namespace std;
 
 // ======================================================================
 //	Proto patch table for the system functions.  This array will be used
@@ -127,20 +128,20 @@ CallROMType MemMgrHeadpatch::MemChunkFree (void)
 
 #endif
 
-	::PrvForgetChunk ((emuptr) (MemPtr) p);
+	::PrvForgetChunk ((emuptr)(uintptr_t)(MemPtr) p);
 
 	// Remember what heap the chunk was in for later when
 	// we need to resync with that heap.
 
 	EmPalmHeap*	heap = const_cast<EmPalmHeap*>(EmPalmHeap::GetHeapByPtr (p));
-	::PrvRememberHeapAndPtr (heap, (emuptr) (MemPtr) p);
+	::PrvRememberHeapAndPtr (heap, (emuptr)(uintptr_t)(MemPtr) p);
 
 	// In case this chunk contained a stack, forget all references
 	// to that stack (or those stacks).
 
 	if (heap)
 	{
-		const EmPalmChunk*	chunk = heap->GetChunkBodyContaining ((emuptr) (MemPtr) p);
+		const EmPalmChunk*	chunk = heap->GetChunkBodyContaining ((emuptr)(uintptr_t)(MemPtr) p);
 		if (chunk)
 		{
 			EmPalmOS::ForgetStacksIn (chunk->BodyStart (), chunk->BodySize ());
@@ -192,13 +193,13 @@ CallROMType MemMgrHeadpatch::MemHandleFree (void)
 
 #endif
 
-	::PrvForgetHandle ((emuptr) (MemHandle) h);
+	::PrvForgetHandle ((emuptr)(uintptr_t) (MemHandle) h);
 
 	// Remember what heap the chunk was in for later when
 	// we need to resync with that heap.
 
 	EmPalmHeap*	heap = const_cast<EmPalmHeap*>(EmPalmHeap::GetHeapByHdl (h));
-	::PrvRememberHeapAndPtr (heap, (emuptr) (MemHandle) h);
+	::PrvRememberHeapAndPtr (heap, (emuptr)(uintptr_t) (MemHandle) h);
 
 	// In case this chunk contained a stack, forget all references
 	// to that stack (or those stacks).
@@ -217,7 +218,7 @@ CallROMType MemMgrHeadpatch::MemHandleFree (void)
 		// In case this chunk contained system code, invalid our cache
 		// of valid system code chunks.
 
-		emuptr	p = (emuptr) EmPalmHeap::DerefHandle (h);
+		emuptr	p = (emuptr)(uintptr_t) EmPalmHeap::DerefHandle (h);
 		MetaMemory::ChunkUnlocked (p);
 
 		// In case this chunk held a bitmap, drop it from our list of
@@ -261,13 +262,13 @@ CallROMType MemMgrHeadpatch::MemHandleUnlock (void)
 
 		if (heap)
 		{
-			emuptr	p = (emuptr) EmPalmHeap::DerefHandle (h) - heap->ChunkHeaderSize ();
+			emuptr	p = (emuptr)(uintptr_t) EmPalmHeap::DerefHandle (h) - heap->ChunkHeaderSize ();
 
 			EmPalmChunk	chunk (*heap, p);
 
 			if (chunk.LockCount () == 1)
 			{
-				MetaMemory::UnregisterBitmapPointer ((MemPtr) p);
+				MetaMemory::UnregisterBitmapPointer ((MemPtr)(uintptr_t) p);
 			}
 		}
 	}
@@ -344,12 +345,12 @@ CallROMType MemMgrHeadpatch::MemSemaphoreRelease (void)
 		// this threshold (in really, really full heaps when calling
 		// MemChunkNew, for example).  So let's double it.
 
-		const unsigned long	kMaxElapsedSeconds	= 120 /* seconds */ * 100 /* ticks per second */;
+		const uint32	kMaxElapsedSeconds	= 120 /* seconds */ * 100 /* ticks per second */;
 
 		CEnableFullAccess	munge;
 
-		unsigned long	curCount		= EmLowMem_GetGlobal (hwrCurTicks);
-		unsigned long	elapsedTicks	= curCount - EmPatchState::fgData.fMemSemaphoreReserveTime;
+		uint32	curCount		= EmLowMem_GetGlobal (hwrCurTicks);
+		uint32	elapsedTicks	= curCount - EmPatchState::fgData.fMemSemaphoreReserveTime;
 
 		if (elapsedTicks > kMaxElapsedSeconds)
 		{
@@ -419,7 +420,7 @@ void MemMgrTailpatch::MemChunkFree (void)
 
 	CALLED_GET_PARAM_VAL (MemPtr, p);
 
-	EmPalmHeap*	heap = ::PrvGetRememberedHeap ((emuptr) (MemPtr) p);
+	EmPalmHeap*	heap = ::PrvGetRememberedHeap ((emuptr)(uintptr_t)(MemPtr) p);
 
 	EmPalmChunkList	delta;
 	EmPalmHeap::MemChunkFree (heap, &delta);
@@ -429,7 +430,7 @@ void MemMgrTailpatch::MemChunkFree (void)
 		CEnableFullAccess	munge;
 
 		emuptr	w = EmLowMem_GetGlobal (uiGlobals.firstWindow);
-		if (w == (emuptr) (MemPtr) p)
+		if (w == (emuptr)(uintptr_t)(MemPtr) p)
 		{
 			EmPatchState::SetUIReset (false);
 		}
@@ -476,7 +477,7 @@ void MemMgrTailpatch::MemChunkNew (void)
 			}
 			else
 			{
-				emuptr	p = (emuptr) ::MemHandleLock ((MemHandle) c);
+				emuptr	p = (emuptr)(uintptr_t) ::MemHandleLock ((MemHandle) c);
 				if (p)
 				{
 					{
@@ -493,7 +494,7 @@ void MemMgrTailpatch::MemChunkNew (void)
 #endif
 
 	EmPalmChunkList	delta;
-	EmPalmHeap::MemChunkNew (heapID, (MemPtr) result, attr, &delta);
+	EmPalmHeap::MemChunkNew (heapID, (MemPtr)(uintptr_t) result, attr, &delta);
 	MetaMemory::Resync (delta);
 
 #define TRACK_BOOT_ALLOCATION 0
@@ -503,7 +504,7 @@ void MemMgrTailpatch::MemChunkNew (void)
 		c = EmPalmHeap::DerefHandle (c);
 	}
 
-	const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr) result);
+	const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr)(uintptr_t) result);
 	if (heap)
 	{
 		const EmPalmChunk*	chunk = heap->GetChunkContaining (result);
@@ -522,8 +523,8 @@ void MemMgrTailpatch::MemChunkNew (void)
 
 	else if (attr & memNewChunkFlagPreLock)
 	{
-		MemHandle	h = EmPalmHeap::RecoverHandle ((MemPtr) result);
-		::PrvRememberHandle ((emuptr) h);
+		MemHandle	h = EmPalmHeap::RecoverHandle ((MemPtr)(uintptr_t) result);
+		::PrvRememberHandle ((emuptr)(uintptr_t) h);
 	}
 	else
 	{
@@ -555,7 +556,7 @@ void MemMgrTailpatch::MemHandleFree (void)
 
 	CALLED_GET_PARAM_VAL (MemHandle, h);
 
-	EmPalmHeap*	heap = ::PrvGetRememberedHeap ((emuptr) (MemHandle) h);
+	EmPalmHeap*	heap = ::PrvGetRememberedHeap ((emuptr)(uintptr_t) (MemHandle) h);
 
 	EmPalmChunkList	delta;
 	EmPalmHeap::MemHandleFree (heap, &delta);
@@ -592,7 +593,7 @@ void MemMgrTailpatch::MemHandleNew (void)
 	{
 		if (size && gPrefs->FillNewBlocks ())
 		{
-			emuptr	p = (emuptr) ::MemHandleLock ((MemHandle) result);
+			emuptr	p = (emuptr)(uintptr_t) ::MemHandleLock ((MemHandle) result);
 			if (p)
 			{
 				{
@@ -608,7 +609,7 @@ void MemMgrTailpatch::MemHandleNew (void)
 #endif
 
 	EmPalmChunkList	delta;
-	EmPalmHeap::MemHandleNew ((MemHandle) result, &delta);
+	EmPalmHeap::MemHandleNew ((MemHandle)(uintptr_t) result, &delta);
 	MetaMemory::Resync (delta);
 
 #if TRACK_BOOT_ALLOCATION
@@ -619,7 +620,7 @@ void MemMgrTailpatch::MemHandleNew (void)
 		c = EmPalmHeap::DerefHandle (result);
 	}
 
-	const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr) c);
+	const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr)(uintptr_t) c);
 	if (heap)
 	{
 		const EmPalmChunk*	chunk = heap->GetChunkContaining (c);
@@ -667,7 +668,7 @@ void MemMgrTailpatch::MemHandleLock (void)
 	if (MetaMemory::IsBitmapHandle (h))
 	{
 		GET_RESULT_PTR ();
-		MetaMemory::RegisterBitmapPointer ((MemPtr) result);
+		MetaMemory::RegisterBitmapPointer ((MemPtr)(uintptr_t) result);
 	}
 
 	EmPatchState::ExitMemMgr ("MemHandleLock");
@@ -728,7 +729,7 @@ void MemMgrTailpatch::MemHandleResize (void)
 	{
 		if (newSize > gResizeOrigSize && gPrefs->FillResizedBlocks ())
 		{
-			emuptr	p = (emuptr) ::MemHandleLock ((MemHandle) h);
+			emuptr	p = (emuptr)(uintptr_t) ::MemHandleLock ((MemHandle) h);
 			if (p)
 			{
 				{
@@ -980,7 +981,7 @@ void MemMgrTailpatch::MemLocalIDToLockedPtr (void)
 	GET_RESULT_PTR ();
 
 	EmPalmChunkList	delta;
-	EmPalmHeap::MemLocalIDToLockedPtr ((MemPtr) result, &delta);
+	EmPalmHeap::MemLocalIDToLockedPtr ((MemPtr)(uintptr_t) result, &delta);
 	MetaMemory::Resync (delta);
 
 	EmPatchState::ExitMemMgr ("MemLocalIDToLockedPtr");
@@ -1021,7 +1022,7 @@ void MemMgrTailpatch::MemPtrNew (void)
 #endif
 
 	EmPalmChunkList	delta;
-	EmPalmHeap::MemPtrNew ((MemPtr) result, &delta);
+	EmPalmHeap::MemPtrNew ((MemPtr)(uintptr_t) result, &delta);
 	MetaMemory::Resync (delta);
 
 	::PrvRememberChunk (result);
@@ -1240,7 +1241,7 @@ void PrvRememberChunk (emuptr p)
 	// Make sure that this pointer is not a handle in disguise.
 	//
 
-	MemHandle	h = EmPalmHeap::RecoverHandle ((MemPtr) p);
+	MemHandle	h = EmPalmHeap::RecoverHandle ((MemPtr)(uintptr_t) p);
 
 	if (h)
 	{
@@ -1262,7 +1263,7 @@ void PrvRememberChunk (emuptr p)
 
 		if (iter->isHandle)
 		{
-			emuptr	hDereffed = (emuptr) EmPalmHeap::DerefHandle ((MemHandle) iter->ptr);
+			emuptr	hDereffed = (emuptr)(uintptr_t) EmPalmHeap::DerefHandle ((MemHandle)(uintptr_t) iter->ptr);
 			if (hDereffed == p)
 			{
 				EmAssert (false);
@@ -1337,7 +1338,7 @@ void PrvRememberHandle (emuptr h)
 	// Track only allocations in the dynamic heap.
 	//
 
-	const EmPalmHeap*	heap = EmPalmHeap::GetHeapByHdl ((MemHandle) h);
+	const EmPalmHeap*	heap = EmPalmHeap::GetHeapByHdl ((MemHandle)(uintptr_t) h);
 
 	if (!heap || heap->HeapID () != 0)
 		return;
@@ -1372,7 +1373,7 @@ void PrvRememberHandle (emuptr h)
 
 		else
 		{
-			emuptr hDereffed = (emuptr) EmPalmHeap::DerefHandle ((MemHandle) h);
+			emuptr hDereffed = (emuptr)(uintptr_t) EmPalmHeap::DerefHandle ((MemHandle)(uintptr_t) h);
 
 			if (iter->ptr == hDereffed)
 			{
@@ -1435,11 +1436,11 @@ void PrvForgetChunk (emuptr p)
 	// dispose by pointer.
 	//
 
-	MemHandle	h = EmPalmHeap::RecoverHandle ((MemPtr) p);
+	MemHandle	h = EmPalmHeap::RecoverHandle ((MemPtr)(uintptr_t) p);
 
 	if (h)
 	{
-		::PrvForgetHandle ((emuptr) h);
+		::PrvForgetHandle ((emuptr)(uintptr_t) h);
 		return;
 	}
 
@@ -1528,11 +1529,11 @@ void PrvForgetAll (UInt16 heapID, UInt16 ownerID)
 
 		if (iter->isHandle)
 		{
-			heap = EmPalmHeap::GetHeapByHdl ((MemHandle) iter->ptr);
+			heap = EmPalmHeap::GetHeapByHdl ((MemHandle)(uintptr_t) iter->ptr);
 
 			if (heap && heap->HeapID () == heapID)
 			{
-				chunk = heap->GetChunkReferencedBy ((MemHandle) iter->ptr);
+				chunk = heap->GetChunkReferencedBy ((MemHandle)(uintptr_t) iter->ptr);
 			}
 		}
 		else
@@ -1586,11 +1587,11 @@ int PrvCountLeaks (UInt16 ownerID)
 
 		if (iter->isHandle)
 		{
-			heap = EmPalmHeap::GetHeapByHdl ((MemHandle) iter->ptr);
+			heap = EmPalmHeap::GetHeapByHdl ((MemHandle)(uintptr_t) iter->ptr);
 
 			if (heap)
 			{
-				chunk = heap->GetChunkReferencedBy ((MemHandle) iter->ptr);
+				chunk = heap->GetChunkReferencedBy ((MemHandle)(uintptr_t) iter->ptr);
 			}
 		}
 		else
@@ -1646,11 +1647,11 @@ void PrvReportMemoryLeaks (UInt16 ownerID)
 
 		if (iter->isHandle)
 		{
-			heap = EmPalmHeap::GetHeapByHdl ((MemHandle) iter->ptr);
+			heap = EmPalmHeap::GetHeapByHdl ((MemHandle)(uintptr_t) iter->ptr);
 
 			if (heap)
 			{
-				chunk = heap->GetChunkReferencedBy ((MemHandle) iter->ptr);
+				chunk = heap->GetChunkReferencedBy ((MemHandle)(uintptr_t) iter->ptr);
 			}
 		}
 		else
@@ -1743,7 +1744,7 @@ void PrvReportLeakedChunk (const EmTrackedChunk& tracked, const EmPalmChunk& chu
 		len = countof (buffer);
 	}
 
-	EmMem_memcpy ((void*) buffer, chunk.BodyStart (), len);
+	EmMem_memcpy ((void*)(uintptr_t) buffer, chunk.BodyStart (), len);
 
 	//
 	// Print the message.

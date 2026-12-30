@@ -64,14 +64,14 @@ class EmRegs
 		void					NullWrite				(emuptr address, int size, uint32 value);
 
 	private:
-		typedef vector<ReadFunction>	ReadFunctionList;
-		typedef vector<WriteFunction>	WriteFunctionList;
+		typedef std::vector<ReadFunction>	ReadFunctionList;
+		typedef std::vector<WriteFunction>	WriteFunctionList;
 
 		ReadFunctionList		fReadFunctions;
 		WriteFunctionList		fWriteFunctions;
 };
 
 
-typedef vector<EmRegs*>	EmRegsList;
+typedef std::vector<EmRegs*>	EmRegsList;
 
 #endif	/* EmRegs_h */

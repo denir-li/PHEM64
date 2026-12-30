@@ -2,7 +2,7 @@ package com.perpendox.phem;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
+import androidx.fragment.app.Fragment;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +12,7 @@ import android.widget.TextView;
 /**
  * Gives a summary of the current emulation session.
  */
+// 顯示目前模擬工作階段的摘要：檔案、ROM、機種與記憶體大小。
 public class StatusFragment extends Fragment {
 	private static final String LOG_TAG = StatusFragment.class.getSimpleName();
 	private OnStatusFragStartedListener mListener;
@@ -63,6 +64,8 @@ public class StatusFragment extends Fragment {
 		return the_view;
 	}
 
+	// Can be called from any thread.
+	// 可由任何執行緒呼叫。
 	public void update_session_info() {
 		if (MainActivity.enable_logging) {Log.d(LOG_TAG, "update_session_info");}
 		if (PHEMNativeIF.Is_Session_Active()) {

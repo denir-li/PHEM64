@@ -21,17 +21,26 @@
 #include "EmHAL.h"				// EmHAL::GetInterruptLevel
 #include "EmMemory.h"			// CEnableFullAccess
 #include "EmMinimize.h"			// IsOn
+#include "EmPatchState.h"		// EmPatchState::UIInitialized
 #include "EmSession.h"			// HandleInstructionBreak
+#include "EmTransportSerial.h"	// gSerialRxPending (Phase 4.5)
 #include "Logging.h"			// LogAppendMsg
 #include "MetaMemory.h"			// IsCPUBreak
 #include "Platform.h"			// GetMilliseconds
+#include "ROMStubs.h"			// EvtWakeup
 #include "SessionFile.h"		// WriteDBallRegs, etc.
 #include "StringData.h"			// kExceptionNames
+#include "EmDeviceBenchmark.h"	// EmDeviceBenchmark_GetEffectiveClockFreq
 #include "UAE.h"				// cpuop_func, etc.
+
+#include <sys/time.h>			// gettimeofday
+#include <unistd.h>				// usleep
 
 #include <algorithm>			// find
 /* Update for recent GCC */
 #include <cstddef>
+
+using namespace std;
 
 #if __profile__
 #include <Profiler.h>
@@ -53,7 +62,6 @@ perfRec perftbl[65536];
 // and avoid using the high bit just for safety.
 
 #define SPCFLAG_END_OF_CYCLE	(0x40000000)
-
 
 // Data needed by UAE.
 
@@ -108,12 +116,11 @@ struct ExceptionStackFrame2
 
 #include "PalmPackPop.h"
 
-
 EmCPU68K*	gCPU68K;
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::Cycle
+//		• EmCPU68K::Cycle
 // ---------------------------------------------------------------------------
 
 // this guy is a macro instead of an inline function so that "counter" can
@@ -121,22 +128,28 @@ EmCPU68K*	gCPU68K;
 // code can be more efficient if "counter" can be cached in a register
 // instead of being a static or global variable.
 
-#define CYCLE(sleeping)															\
+#define CYCLE(sleeping, cycles)													\
 {																				\
-	/* Don't do anything if we're in the middle of an ATrap call.  We don't */	\
-	/* need interrupts firing or tmr counters incrementing. */					\
-																				\
 	EmAssert (session);															\
+																				\
+	/* Always advance timers, even during nested execution.  Without this, */	\
+	/* a STOP instruction during a nested call can never be cleared because */	\
+	/* no timer interrupt fires.  (Matches DOSBox's approach of always */		\
+	/* firing PIC events at all nesting depths.) */								\
+	EmHAL::Cycle (sleeping, cycles);											\
+																				\
 	if (!session->IsNested ())													\
 	{																			\
-		/* Perform CPU-specific idling. */										\
-																				\
-		EmHAL::Cycle (sleeping);												\
-																				\
-		/* Perform expensive operations. */										\
-																				\
-		if (sleeping || ((++counter & 0x7FFF) == 0))							\
+		/* Perform expensive operations (throttle, LCD, UI sync). */			\
+		/* Phase 4.5: also run promptly when host serial data is */			\
+		/* waiting — RX delivery otherwise has a 32K-instruction */			\
+		/* (~50 ms) quantum, which loses CMP handshakes (the guest */			\
+		/* listens 64 ms per wakeup).  Relaxed atomic: a wake hint; */			\
+		/* the read buffer is the source of truth. */							\
+		if (sleeping || ((++counter & 0x7FFF) == 0)								\
+			|| gSerialRxPending.load (std::memory_order_relaxed))				\
 		{																		\
+			gSerialRxPending.store (false, std::memory_order_relaxed);			\
 			this->CycleSlowly (sleeping);										\
 		}																		\
 	}																			\
@@ -144,13 +157,14 @@ EmCPU68K*	gCPU68K;
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::EmCPU68K
+//		• EmCPU68K::EmCPU68K
 // ---------------------------------------------------------------------------
 
 EmCPU68K::EmCPU68K (EmSession* session) :
 	EmCPU (session),
 	fLastTraceAddress (EmMemNULL),
 	fCycleCount (0),
+	fStoppedCycles (0),
 //	fExceptionHandlers (),
 	fHookJSR (),
 	fHookJSR_Ind (),
@@ -176,7 +190,7 @@ EmCPU68K::EmCPU68K (EmSession* session) :
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::~EmCPU68K
+//		• EmCPU68K::~EmCPU68K
 // ---------------------------------------------------------------------------
 
 EmCPU68K::~EmCPU68K (void)
@@ -189,13 +203,14 @@ EmCPU68K::~EmCPU68K (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::Reset
+//		• EmCPU68K::Reset
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::Reset (Bool hardwareReset)
 {
 	fLastTraceAddress		= EmMemNULL;
 	fCycleCount				= 0;
+	fStoppedCycles			= 0;
 
 #if REGISTER_HISTORY
 	fRegHistoryIndex		= 0;
@@ -246,7 +261,7 @@ void EmCPU68K::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::Save
+//		• EmCPU68K::Save
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::Save (SessionFile& f)
@@ -262,7 +277,7 @@ void EmCPU68K::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::Load
+//		• EmCPU68K::Load
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::Load (SessionFile& f)
@@ -280,7 +295,7 @@ void EmCPU68K::Load (SessionFile& f)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::Execute
+//		• EmCPU68K::Execute
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::Execute (void)
@@ -352,6 +367,8 @@ void EmCPU68K::Execute (void)
 	// section.  It could be that we last exited the loop while still in stop
 	// mode, and we need to wind our way back down to that spot.
 	// -----------------------------------------------------------------------
+
+	int cycles = 0;
 
 	if ((spcflags & SPCFLAG_STOP) != 0)
 		goto StoppedLoop;
@@ -471,7 +488,10 @@ void EmCPU68K::Execute (void)
 			get_word(regs.pc + ((char*) pc_p - (char*) pc_oldp));
 #endif
 		opcode = do_get_mem_word (pc_p);
-		fCycleCount += (functable[opcode]) (opcode);
+
+		cycles = (functable[opcode]) (opcode);
+		cycles = cycles * 2;
+		fCycleCount += cycles;
 		// =======================================================================
 
 #if HAS_PROFILING
@@ -515,7 +535,7 @@ void EmCPU68K::Execute (void)
 
 		// Perform periodic tasks.
 
-		CYCLE (false);
+		CYCLE (false, cycles);
 
 StoppedLoop:
 
@@ -529,7 +549,9 @@ StoppedLoop:
 		if (spcflags)
 		{
 			if (this->ExecuteSpecial ())
+			{
 				break;
+			}
 		}
 
 #if HAS_PROFILING
@@ -546,7 +568,7 @@ StoppedLoop:
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ExecuteSimple
+//		• EmCPU68K::ExecuteSimple
 // ---------------------------------------------------------------------------
 
 /*
@@ -577,7 +599,7 @@ void EmCPU68K::ExecuteSimple (void)
 
 		EmOpcode68K	opcode;
 		opcode = get_iword (0);
-		fCycleCount += cpufunctbl[opcode] (opcode);
+		fCycleCount += cpufunctbl[opcode] (opcode) * 2;  // UAE returns half-speed cycle counts
 
 		this->Cycle (false);
 
@@ -594,7 +616,7 @@ StoppedLoop:
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ExecuteSpecial
+//		• EmCPU68K::ExecuteSpecial
 // ---------------------------------------------------------------------------
 
 Bool EmCPU68K::ExecuteSpecial (void)
@@ -606,6 +628,70 @@ Bool EmCPU68K::ExecuteSpecial (void)
 	EmAssert (fSession);
 	if (fSession->IsNested () != 0)
 	{
+		// Nested execution skips CycleSlowly (no throttle, no UI sync).
+		// The CYCLE macro still advances timers, so timer interrupts
+		// fire normally.  The UI thread can interrupt us via
+		// SPCFLAG_END_OF_CYCLE → CheckForBreak → fSuspendByUIThread.
+
+		if (regs.spcflags & SPCFLAG_STOP)
+		{
+			// Loop until an interrupt clears STOP or the UI thread
+			// requests a break.  We must not fall through to the
+			// Execute main loop while stopped — that would execute
+			// instructions past the STOP opcode.
+			while (regs.spcflags & SPCFLAG_STOP)
+			{
+				// About as many cycles as the CPU executes during the sleep below
+				// 約等於 CPU 在下方休眠期間所執行的週期數
+				fCycleCount += 2048;
+				EmHAL::Cycle (true, 2048);
+
+				if (regs.spcflags & (SPCFLAG_INT | SPCFLAG_DOINT))
+				{
+					int32 interruptLevel = EmHAL::GetInterruptLevel ();
+					regs.spcflags &= ~(SPCFLAG_INT | SPCFLAG_DOINT);
+
+					if ((interruptLevel != -1) && (interruptLevel > regs.intmask))
+					{
+						this->ProcessInterrupt (interruptLevel);
+						regs.stopped = 0;
+						regs.spcflags &= ~SPCFLAG_STOP;
+					}
+				}
+
+				if (this->CheckForBreak ())
+					return true;
+
+				fSession->SleepInterruptible (100);
+			}
+
+			return false;	// STOP cleared, continue execution
+		}
+
+		// Process pending interrupts in nested mode.  Without this,
+		// PalmOS task switches deadlock: the ROM's scheduler needs a
+		// timer interrupt to preempt the current task, but the nested
+		// path was never delivering them.  The STOP loop above already
+		// processes interrupts — this extends the same logic to regular
+		// instruction execution.  Also clears the flags so we don't
+		// re-enter ExecuteSpecial on every subsequent cycle.
+
+		if (regs.spcflags & (SPCFLAG_INT | SPCFLAG_DOINT))
+		{
+			int32 interruptLevel = EmHAL::GetInterruptLevel ();
+			regs.spcflags &= ~(SPCFLAG_INT | SPCFLAG_DOINT);
+
+			if ((interruptLevel != -1) && (interruptLevel > regs.intmask))
+			{
+				this->ProcessInterrupt (interruptLevel);
+			}
+		}
+
+		if (regs.spcflags & SPCFLAG_END_OF_CYCLE)
+		{
+			regs.spcflags &= ~SPCFLAG_END_OF_CYCLE;
+		}
+
 		return this->CheckForBreak ();
 	}
 
@@ -685,7 +771,7 @@ Bool EmCPU68K::ExecuteSpecial (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ExecuteStoppedLoop
+//		• EmCPU68K::ExecuteStoppedLoop
 // ---------------------------------------------------------------------------
 
 Bool EmCPU68K::ExecuteStoppedLoop (void)
@@ -699,7 +785,7 @@ Bool EmCPU68K::ExecuteStoppedLoop (void)
 	// If we're running Gremlins and the device goes to sleep (as opposed
 	// to just dozing), pretend the user clicked on the Power button).
 
-	if (EmHAL::GetAsleep () && !session->HasButtonEvent ())
+	if (EmHAL::GetAsleep () && !session->HasButtonActivity ())
 	{
 		// Turns Hordes off for a moment, as pen events are rejected
 		// when it's running!
@@ -792,11 +878,7 @@ Bool EmCPU68K::ExecuteStoppedLoop (void)
 
 		if (hordesWasOn || playbackWasOn || minimizationWasOn)
 		{
-			EmButtonEvent	event (kElement_PowerButton, true);
-			session->PostButtonEvent (event, true);
-
-			event.fButtonIsDown = false;
-			session->PostButtonEvent (event);
+			session->SetButtonTap (kElement_PowerButton);
 		}
 
 		if (hordesWasOn)
@@ -817,9 +899,6 @@ Bool EmCPU68K::ExecuteStoppedLoop (void)
 
 	int	counter = 0;
 
-	// While the CPU is stopped (because a STOP instruction was
-	// executed) do some idle tasks.
-
 #if HAS_DEAD_MANS_SWITCH
 	// -----------------------------------------------------------------------
 	// Put in a little dead-man's switch. If this function doesn't
@@ -831,11 +910,6 @@ Bool EmCPU68K::ExecuteStoppedLoop (void)
 
 	do {
 #if HAS_DEAD_MANS_SWITCH
-		// -----------------------------------------------------------------------
-		// Put in a little dead-man's switch. If this function doesn't
-		// exit for a long time, let us get into the debugger.
-		// -----------------------------------------------------------------------
-
 		uint32 deadManNow = Platform::GetMilliseconds ();
 		if ((deadManNow - deadManStart) > 5000)
 		{
@@ -843,25 +917,93 @@ Bool EmCPU68K::ExecuteStoppedLoop (void)
 		}
 #endif
 
-		// -----------------------------------------------------------------------
-		// Slow down processing so that the timer used
-		// to increment the tickcount doesn't run too quickly.
-		// -----------------------------------------------------------------------
+		// Calculate how many cycles until the next timer interrupt fires.
+		int32 cyclesToNext = EmHAL::GetCyclesUntilNextInterrupt ();
 
-#if __profile__
-	short	oldStatus = ProfilerGetStatus ();
-	ProfilerSetStatus (false);
-#endif
+		if (cyclesToNext > 0 && cyclesToNext < 0x7FFFFFFF)
+		{
+			// Accurate timer is active and knows when the next interrupt fires.
+			// Advance by that amount (clamped) and sleep for the wall-clock equivalent.
 
-		Platform::Delay ();
+			if (cyclesToNext < 16)
+				cyclesToNext = 16;
+			if (cyclesToNext > 65536)
+				cyclesToNext = 65536;
 
-#if __profile__
-	ProfilerSetStatus (oldStatus);
-#endif
+			fCycleCount += cyclesToNext;
+			EmHAL::Cycle (true, cyclesToNext);
 
-		// Perform periodic tasks.
+			// Throttle: sleep for the corresponding wall-clock time.
+			// Use the RAW system clock here, not the benchmark-corrected
+			// fEffectiveClockFreq.  During STOP there are no instructions —
+			// cycles represent actual hardware timer ticks at the real
+			// clock rate.  The benchmark correction (which compensates for
+			// emulator CPI mismatch) only applies to instruction execution.
+			int speed = fSession->fEmulationSpeed.load (std::memory_order_relaxed);
+			if (speed > 0)
+			{
+				int32 clockFreq = EmHAL::GetSystemClockFrequency ();
+				if (clockFreq > 0)
+				{
+					int64_t emulatedUs = (int64_t) cyclesToNext * 1000000LL / clockFreq;
+					int64_t targetUs = emulatedUs * 100 / speed;
 
-		CYCLE (true);
+					// Cap sleep to 10ms for UI responsiveness.
+					if (targetUs > 10000)
+						targetUs = 10000;
+
+					if (targetUs > 200)
+						fSession->SleepInterruptible ((unsigned long) targetUs);
+				}
+			}
+		}
+		else
+		{
+			// Timer not available (accurate timers off, timer disabled, or
+			// counter already past compare).  Fall back to small fixed steps
+			// so the legacy Cycle() path can fire interrupts normally.
+
+			fCycleCount += 16;
+			EmHAL::Cycle (true, 16);
+		}
+
+		// Perform expensive periodic tasks (button polling, UART,
+		// RTC alarm check, throttle).  In the accurate path each
+		// iteration represents ~1ms of emulated time; calling
+		// CycleSlowly every 8th iteration (~12 Hz) is sufficient
+		// for button responsiveness and avoids ~1000 syscalls/sec
+		// from the RTC alarm's GetHostTime() calls.
+
+		++counter;
+		if (cyclesToNext >= 0x7FFFFFFF)
+		{
+			// Legacy fallback: small steps, batch CycleSlowly
+			if ((counter & 0xFFF) == 0)
+				this->CycleSlowly (true);
+		}
+		else
+		{
+			// Accurate path: every 10ms of emulated time.  This is kept across
+			// calls, as we return after each timer tick, which can be as short
+			// as a single iteration if the guest has lowered its clock rate.
+			// 精確模式：每經過 10 毫秒的模擬時間執行一次。計數會跨呼叫保留，因為每個計時器中斷後都
+			// 會返回；若模擬端降低時脈，可能短到只執行一次迴圈。
+
+			int32	clockFreq = EmHAL::GetSystemClockFrequency ();
+			fStoppedCycles += cyclesToNext;
+
+			if (clockFreq <= 0 || fStoppedCycles >= clockFreq / 100)
+			{
+				fStoppedCycles = 0;
+
+				// We've already slept for the elapsed time above, so start
+				// the speed limiter over instead of having it do that again.
+				// 上方已經為經過的時間休眠過，因此讓速度限制器重新起算，避免重複休眠。
+
+				fThrottleBaseTimeUs = 0;
+				this->CycleSlowly (true);
+			}
+		}
 
 		// Process an interrupt (see if it's time to wake up).
 
@@ -885,12 +1027,38 @@ Bool EmCPU68K::ExecuteStoppedLoop (void)
 		}
 	} while (regs.spcflags & SPCFLAG_STOP);
 
+	// Phase 2 wake (approach B): a pen/key event posted while the guest
+	// slept in STOP never signals the ROM's event group, so once the
+	// pending interrupt is serviced the kernel idle loop would re-enter
+	// STOP without SysEvGroupWait ever returning.  Here we are on the CPU
+	// thread, ProcessInterrupt has just cleared regs.stopped, and we sit
+	// at interrupt entry — the documented-legal point for EvtWakeup
+	// (Palm OS permits it from interrupt handlers; see ROMStubs.cpp's
+	// comment block on EvtWakeup).  Signal the event group so the UI task
+	// wakes and PuppetString delivers on the next EvtGetEvent trap.
+	// Worst-case added latency: one timer tick.  The tick rate naturally
+	// debounces repeated wakes if the guest re-sleeps with events pending.
+	// This is the ONE wake mechanism (recovery-plan 2.2/2.3) — do not add
+	// a second.  PrvWakeUpCPU (the old main-thread EvtWakeup-via-stopper)
+	// was deleted with this change.
+	//
+	// Only the `} while` fall-through reaches here; the CheckForBreak
+	// `return true` above is a host-side suspend, not a guest wake, and
+	// must NOT get the hook.
+
+	if ((session->HasPenEvent () || session->HasKeyEvent ())
+		&& !EmHAL::GetAsleep ()
+		&& EmPatchState::UIInitialized ())
+	{
+		::EvtWakeup ();
+	}
+
 	return false;
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::CycleSlowly
+//		• EmCPU68K::CycleSlowly
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::CycleSlowly (Bool sleeping)
@@ -900,6 +1068,93 @@ void EmCPU68K::CycleSlowly (Bool sleeping)
 	// Do some platform-specific stuff.
 
 	Platform::CycleSlowly ();
+
+	// Speed throttle
+	int speed = fSession->fEmulationSpeed.load (std::memory_order_relaxed);
+
+	if (speed > 0)
+	{
+		struct timeval tv;
+		gettimeofday (&tv, NULL);
+		int64_t nowUs = (int64_t) tv.tv_sec * 1000000LL + tv.tv_usec;
+
+		if (speed != fThrottlePrevSpeed || fThrottleBaseTimeUs == 0)
+		{
+			fThrottleBaseCycles = fCycleCount;
+			fThrottleBaseTimeUs = nowUs;
+			fThrottlePrevSpeed = speed;
+		}
+		else
+		{
+			uint32 elapsed = fCycleCount - fThrottleBaseCycles;
+			int32 clockFreq = fSession->fEffectiveClockFreq.load (std::memory_order_relaxed);
+			if (clockFreq <= 0)
+			{
+				// Lazy init: HAL is now up, compute correction from benchmark data
+				int32 sysClk = EmHAL::GetSystemClockFrequency ();
+				if (sysClk > 0)
+				{
+					string deviceID = fSession->GetDevice ().GetIDString ();
+					clockFreq = EmDeviceBenchmark_GetEffectiveClockFreq (
+						deviceID.c_str (), sysClk);
+					fSession->fEffectiveClockFreq.store (clockFreq, std::memory_order_relaxed);
+				}
+				else
+					clockFreq = sysClk;
+
+				// Cycles from before the clock changed don't count.
+				// 時脈變更之前的週期不列入計算。
+				fThrottleBaseCycles = fCycleCount;
+				fThrottleBaseTimeUs = nowUs;
+				elapsed = 0;
+			}
+			if (clockFreq > 0)
+			{
+				int64_t emulatedUs = (int64_t) elapsed * 1000000LL / clockFreq;
+				int64_t targetWallUs = emulatedUs * 100 / speed;
+				int64_t actualWallUs = nowUs - fThrottleBaseTimeUs;
+				int64_t sleepUs = targetWallUs - actualWallUs;
+
+				if (sleepUs > 10000)
+					sleepUs = 10000;
+
+				if (sleepUs > 500)
+				{
+					usleep ((useconds_t) sleepUs);
+				}
+				else if (sleepUs > 0)
+				{
+					// Sub-500us sleeps are unreliable on most systems.
+					// Yield the CPU instead of busy-waiting.
+					usleep (500);
+				}
+				else
+				{
+					// Behind schedule — host can't keep up with target
+					// clock rate (common with ASAN/debug builds).
+					if (sleepUs < -100000)
+					{
+						// Far behind — reset baseline to prevent
+						// catch-up burst when host speeds up again.
+						fThrottleBaseCycles = fCycleCount;
+						fThrottleBaseTimeUs = nowUs;
+					}
+					// Yield proportional to the deficit to avoid 100%
+					// CPU.  On fast hosts this branch is rarely reached;
+					// on slow/instrumented builds it caps usage at ~65%.
+					int64_t yieldUs = (-sleepUs) / 2;
+					if (yieldUs < 500) yieldUs = 500;
+					if (yieldUs > 10000) yieldUs = 10000;
+					usleep ((useconds_t) yieldUs);
+				}
+			}
+		}
+	}
+	else
+	{
+		fThrottlePrevSpeed = 0;
+		fThrottleBaseTimeUs = 0;
+	}
 
 #if HAS_OMNI_THREAD
 	// Check to see if some external thread has asked us to quit.
@@ -916,7 +1171,7 @@ void EmCPU68K::CycleSlowly (Bool sleeping)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::CheckAfterCycle
+//		• EmCPU68K::CheckAfterCycle
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::CheckAfterCycle (void)
@@ -926,7 +1181,7 @@ void EmCPU68K::CheckAfterCycle (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::GetPC
+//		• EmCPU68K::GetPC
 // ---------------------------------------------------------------------------
 
 emuptr EmCPU68K::GetPC (void)
@@ -937,7 +1192,7 @@ emuptr EmCPU68K::GetPC (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::GetSP
+//		• EmCPU68K::GetSP
 // ---------------------------------------------------------------------------
 
 emuptr EmCPU68K::GetSP (void)
@@ -948,7 +1203,7 @@ emuptr EmCPU68K::GetSP (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::GetRegister
+//		• EmCPU68K::GetRegister
 // ---------------------------------------------------------------------------
 
 uint32 EmCPU68K::GetRegister (int index)
@@ -989,7 +1244,7 @@ uint32 EmCPU68K::GetRegister (int index)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::SetPC
+//		• EmCPU68K::SetPC
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::SetPC (emuptr newPC)
@@ -999,7 +1254,7 @@ void EmCPU68K::SetPC (emuptr newPC)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::SetSP
+//		• EmCPU68K::SetSP
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::SetSP (emuptr newPC)
@@ -1009,7 +1264,7 @@ void EmCPU68K::SetSP (emuptr newPC)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::SetRegister
+//		• EmCPU68K::SetRegister
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::SetRegister (int index, uint32 val)
@@ -1046,7 +1301,7 @@ void EmCPU68K::SetRegister (int index, uint32 val)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::Stopped
+//		• EmCPU68K::Stopped
 // ---------------------------------------------------------------------------
 // Return whether or not the CPU itself is halted.  This is seperate from
 // whether or not the session (that is, the thread emulating the CPU) is
@@ -1059,7 +1314,7 @@ Bool EmCPU68K::Stopped (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::CheckForBreak
+//		• EmCPU68K::CheckForBreak
 // ---------------------------------------------------------------------------
 // Check to see if the conditions tell us to break from the CPU Execute loop.
 
@@ -1079,7 +1334,7 @@ Bool EmCPU68K::CheckForBreak (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ProcessInterrupt
+//		• EmCPU68K::ProcessInterrupt
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::ProcessInterrupt (int32 interrupt)
@@ -1092,7 +1347,7 @@ void EmCPU68K::ProcessInterrupt (int32 interrupt)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ProcessException
+//		• EmCPU68K::ProcessException
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::ProcessException (ExceptionNumber exception)
@@ -1240,7 +1495,7 @@ void EmCPU68K::ProcessException (ExceptionNumber exception)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ProcessIllegalInstruction
+//		• EmCPU68K::ProcessIllegalInstruction
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::ProcessIllegalInstruction (EmOpcode68K opcode)
@@ -1271,7 +1526,7 @@ void EmCPU68K::ProcessIllegalInstruction (EmOpcode68K opcode)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ProcessJSR
+//		• EmCPU68K::ProcessJSR
 // ---------------------------------------------------------------------------
 
 int EmCPU68K::ProcessJSR (emuptr oldPC, emuptr dest)
@@ -1294,7 +1549,7 @@ int EmCPU68K::ProcessJSR (emuptr oldPC, emuptr dest)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ProcessJSR_Ind
+//		• EmCPU68K::ProcessJSR_Ind
 // ---------------------------------------------------------------------------
 
 int EmCPU68K::ProcessJSR_Ind (emuptr oldPC, emuptr dest)
@@ -1317,7 +1572,7 @@ int EmCPU68K::ProcessJSR_Ind (emuptr oldPC, emuptr dest)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ProcessLINK
+//		• EmCPU68K::ProcessLINK
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::ProcessLINK (int linkSize)
@@ -1333,7 +1588,7 @@ void EmCPU68K::ProcessLINK (int linkSize)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ProcessRTE
+//		• EmCPU68K::ProcessRTE
 // ---------------------------------------------------------------------------
 
 int EmCPU68K::ProcessRTE (emuptr dest)
@@ -1356,7 +1611,7 @@ int EmCPU68K::ProcessRTE (emuptr dest)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::ProcessRTS
+//		• EmCPU68K::ProcessRTS
 // ---------------------------------------------------------------------------
 
 int EmCPU68K::ProcessRTS (emuptr dest)
@@ -1379,7 +1634,7 @@ int EmCPU68K::ProcessRTS (emuptr dest)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::CheckNewPC
+//		• EmCPU68K::CheckNewPC
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::CheckNewPC (emuptr dest)
@@ -1397,7 +1652,7 @@ void EmCPU68K::CheckNewPC (emuptr dest)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::CheckNewSP
+//		• EmCPU68K::CheckNewSP
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::CheckNewSP (EmStackChangeType type)
@@ -1415,14 +1670,14 @@ void EmCPU68K::CheckNewSP (EmStackChangeType type)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::InstallHookException
-//		� EmCPU68K::InstallHookJSR
-//		� EmCPU68K::InstallHookJSR_Ind
-//		� EmCPU68K::InstallHookLINK
-//		� EmCPU68K::InstallHookRTE
-//		� EmCPU68K::InstallHookRTS
-//		� EmCPU68K::InstallHookNewPC
-//		� EmCPU68K::InstallHookNewSP
+//		• EmCPU68K::InstallHookException
+//		• EmCPU68K::InstallHookJSR
+//		• EmCPU68K::InstallHookJSR_Ind
+//		• EmCPU68K::InstallHookLINK
+//		• EmCPU68K::InstallHookRTE
+//		• EmCPU68K::InstallHookRTS
+//		• EmCPU68K::InstallHookNewPC
+//		• EmCPU68K::InstallHookNewSP
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::InstallHookException (ExceptionNumber exceptionNumber,
@@ -1475,14 +1730,14 @@ void EmCPU68K::InstallHookNewSP (Hook68KNewSP fn)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::RemoveHookException
-//		� EmCPU68K::RemoveHookJSR
-//		� EmCPU68K::RemoveHookJSR_Ind
-//		� EmCPU68K::RemoveHookLINK
-//		� EmCPU68K::RemoveHookRTE
-//		� EmCPU68K::RemoveHookRTS
-//		� EmCPU68K::RemoveHookNewPC
-//		� EmCPU68K::RemoveHookNewSP
+//		• EmCPU68K::RemoveHookException
+//		• EmCPU68K::RemoveHookJSR
+//		• EmCPU68K::RemoveHookJSR_Ind
+//		• EmCPU68K::RemoveHookLINK
+//		• EmCPU68K::RemoveHookRTE
+//		• EmCPU68K::RemoveHookRTS
+//		• EmCPU68K::RemoveHookNewPC
+//		• EmCPU68K::RemoveHookNewSP
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::RemoveHookException (ExceptionNumber exceptionNumber,
@@ -1580,7 +1835,7 @@ void EmCPU68K::RemoveHookNewSP (Hook68KNewSP fn)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::GetRegisters
+//		• EmCPU68K::GetRegisters
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::GetRegisters (regstruct& registers)
@@ -1593,7 +1848,7 @@ void EmCPU68K::GetRegisters (regstruct& registers)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::SetRegisters
+//		• EmCPU68K::SetRegisters
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::SetRegisters (regstruct& registers)
@@ -1608,7 +1863,7 @@ void EmCPU68K::SetRegisters (regstruct& registers)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::UpdateSRFromRegisters
+//		• EmCPU68K::UpdateSRFromRegisters
 // ---------------------------------------------------------------------------
 // Create a 16-bit status register value from the broken out fields.  In
 // general, we keep the various fields separate for speed of access.  However,
@@ -1640,7 +1895,7 @@ void EmCPU68K::UpdateSRFromRegisters (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::UpdateRegistersFromSR
+//		• EmCPU68K::UpdateRegistersFromSR
 // ---------------------------------------------------------------------------
 // Break out all of the fields from the 16-bit status register into their own
 // separate variables.
@@ -1706,7 +1961,7 @@ void EmCPU68K::UpdateRegistersFromSR (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::GetCycleCount
+//		• EmCPU68K::GetCycleCount
 // ---------------------------------------------------------------------------
 
 uint32 EmCPU68K::GetCycleCount (void)
@@ -1716,11 +1971,15 @@ uint32 EmCPU68K::GetCycleCount (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::BusError
+//		• EmCPU68K::BusError
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::BusError (emuptr address, long size, Bool forRead)
 {
+	fprintf (stderr, "BUSERR: addr=0x%08X size=%ld %s PC=0x%08X\n",
+			 (unsigned)address, size, forRead ? "READ" : "WRITE",
+			 (unsigned)m68k_getpc ());
+
 	gExceptionAddress	= address;
 	gExceptionSize		= size;
 	gExceptionForRead	= forRead;
@@ -1732,7 +1991,7 @@ void EmCPU68K::BusError (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::AddressError
+//		• EmCPU68K::AddressError
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::AddressError (emuptr address, long size, Bool forRead)
@@ -1750,7 +2009,7 @@ void EmCPU68K::AddressError (emuptr address, long size, Bool forRead)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmCPU68K::InitializeUAETables
+//		• EmCPU68K::InitializeUAETables
 // ---------------------------------------------------------------------------
 
 void EmCPU68K::InitializeUAETables (void)

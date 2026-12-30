@@ -20,6 +20,12 @@
 
 #include <algorithm>			// find()
 
+#if PLATFORM_WINDOWS
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <errno.h>
+#endif
+
 #if PLATFORM_MAC
 #include <errno.h>				// ENOENT, errno
 #include <sys/types.h>			// u_short, ssize_t, etc.
@@ -47,15 +53,17 @@
 #include <string.h>
 #endif
 
+using namespace std;
+
 // ---------------------------------------------------------------------------
-//		¥ Stuff
+//		ï¿½ Stuff
 // ---------------------------------------------------------------------------
 
 #define PRINTF	if (!LogLLDebugger ()) ; else LogAppendMsg
 
 
 // ---------------------------------------------------------------------------
-//		¥ CSocket
+//		ï¿½ CSocket
 // ---------------------------------------------------------------------------
 
 typedef vector<CSocket*>	SocketList;
@@ -361,7 +369,7 @@ Bool CSocket::ByteswapHack (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ CTCPSocket
+//		ï¿½ CTCPSocket
 // ---------------------------------------------------------------------------
 
 enum { kSocketState_Unconnected, kSocketState_Listening, kSocketState_Connected };
@@ -474,7 +482,7 @@ ErrCode CTCPSocket::Open (void)
 		return this->ErrorOccurred ();
 	}
 
-	result = bind (fListeningSocket, this->FillAddress (&addr, false), sizeof(addr));
+	result = ::bind (fListeningSocket, this->FillAddress (&addr, false), sizeof(addr));
 	if (result != 0)
 	{
 		PRINTF ("...bind failed; result = %08X", this->GetError ());

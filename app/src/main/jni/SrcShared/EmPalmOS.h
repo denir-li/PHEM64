@@ -57,7 +57,7 @@ struct StackRange
 	emuptr	fBottom;
 };
 
-typedef vector<StackRange> StackList;
+typedef std::vector<StackRange> StackList;
 
 class EmStream;
 EmStream& operator << (EmStream&, const StackRange&);

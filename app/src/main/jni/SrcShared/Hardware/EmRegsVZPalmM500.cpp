@@ -17,6 +17,8 @@
 
 #include "EmSPISlaveADS784x.h"	// EmSPISlaveADS784x
 
+using namespace std;
+
 #define hwrVZPortBALARM_LED		0x40	// (L) Alarm LED
 
 #define	hwrVZPortDSpi1Card		0x20	// (-) SPI #1, slot 0, SD/MMC Card Detect EOR Wake EOR Ready (aka IRQ2)
@@ -48,7 +50,7 @@ const uint16	kGenericMonoMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::EmRegsVZPalmM500
+//		ï¿½ EmRegsVZPalmM500::EmRegsVZPalmM500
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmM500::EmRegsVZPalmM500 (void) :
@@ -59,7 +61,7 @@ EmRegsVZPalmM500::EmRegsVZPalmM500 (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::~EmRegsVZPalmM500
+//		ï¿½ EmRegsVZPalmM500::~EmRegsVZPalmM500
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmM500::~EmRegsVZPalmM500 (void)
@@ -69,7 +71,7 @@ EmRegsVZPalmM500::~EmRegsVZPalmM500 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetLCDScreenOn
+//		ï¿½ EmRegsVZPalmM500::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM500::GetLCDScreenOn (void)
@@ -79,7 +81,7 @@ Bool EmRegsVZPalmM500::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetLCDBacklightOn
+//		ï¿½ EmRegsVZPalmM500::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM500::GetLCDBacklightOn (void)
@@ -89,7 +91,7 @@ Bool EmRegsVZPalmM500::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetLineDriverState
+//		ï¿½ EmRegsVZPalmM500::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -110,7 +112,7 @@ Bool EmRegsVZPalmM500::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetUARTDevice
+//		ï¿½ EmRegsVZPalmM500::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -147,7 +149,7 @@ EmUARTDeviceType EmRegsVZPalmM500::GetUARTDevice (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetVibrateOn
+//		ï¿½ EmRegsVZPalmM500::GetVibrateOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM500::GetVibrateOn (void)
@@ -157,7 +159,7 @@ Bool EmRegsVZPalmM500::GetVibrateOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetLEDState
+//		ï¿½ EmRegsVZPalmM500::GetLEDState
 // ---------------------------------------------------------------------------
 
 uint16 EmRegsVZPalmM500::GetLEDState (void)
@@ -173,7 +175,7 @@ uint16 EmRegsVZPalmM500::GetLEDState (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetPortInputValue
+//		ï¿½ EmRegsVZPalmM500::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -195,7 +197,7 @@ uint8 EmRegsVZPalmM500::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetPortInternalValue
+//		ï¿½ EmRegsVZPalmM500::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -220,7 +222,7 @@ uint8 EmRegsVZPalmM500::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetKeyInfo
+//		ï¿½ EmRegsVZPalmM500::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsVZPalmM500::GetKeyInfo (int* numRows, int* numCols,
@@ -243,7 +245,7 @@ void EmRegsVZPalmM500::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM500::GetSPISlave
+//		ï¿½ EmRegsVZPalmM500::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsVZPalmM500::GetSPISlave (void)

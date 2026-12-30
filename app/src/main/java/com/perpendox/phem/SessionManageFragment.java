@@ -2,7 +2,7 @@ package com.perpendox.phem;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
+import androidx.fragment.app.Fragment;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,13 +11,15 @@ import android.view.View.OnClickListener;
 import android.widget.Button;
 
 /**
- * A simple {@link android.support.v4.app.Fragment} subclass. Activities that
+ * A simple {@link androidx.fragment.app.Fragment} subclass. Activities that
  * contain this fragment must implement the
  * {@link SessionManageFragment.OnFragmentInteractionListener} interface to
  * handle interaction events. Use the {@link SessionManageFragment#newInstance}
  * factory method to create an instance of this fragment.
  * 
  */
+// Menu with the choices new, load and save session.
+// 工作階段選單：新增、載入與儲存。
 public class SessionManageFragment extends Fragment implements OnClickListener {
 
 	private static final String LOG_TAG= SessionManageFragment.class.getSimpleName();

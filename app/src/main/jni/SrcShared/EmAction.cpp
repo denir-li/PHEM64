@@ -17,9 +17,10 @@
 #include "ErrorHandling.h"		// Errors::ReportIfError
 #include "Strings.r.h"			// kStr_GenericOperation
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionComposite::EmActionComposite
+//		ï¿½ EmActionComposite::EmActionComposite
 // ---------------------------------------------------------------------------
 
 EmActionComposite::EmActionComposite (void) :
@@ -29,7 +30,7 @@ EmActionComposite::EmActionComposite (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionComposite::~EmActionComposite
+//		ï¿½ EmActionComposite::~EmActionComposite
 // ---------------------------------------------------------------------------
 
 EmActionComposite::~EmActionComposite (void)
@@ -38,7 +39,7 @@ EmActionComposite::~EmActionComposite (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionComposite::Do
+//		ï¿½ EmActionComposite::Do
 // ---------------------------------------------------------------------------
 
 void EmActionComposite::Do (void)
@@ -54,7 +55,7 @@ void EmActionComposite::Do (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionComposite::AddAction
+//		ï¿½ EmActionComposite::AddAction
 // ---------------------------------------------------------------------------
 
 void EmActionComposite::AddAction (EmAction* action)
@@ -66,7 +67,7 @@ void EmActionComposite::AddAction (EmAction* action)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionHandler::EmActionHandler
+//		ï¿½ EmActionHandler::EmActionHandler
 // ---------------------------------------------------------------------------
 
 EmActionHandler::EmActionHandler (void) :
@@ -76,7 +77,7 @@ EmActionHandler::EmActionHandler (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionHandler::~EmActionHandler
+//		ï¿½ EmActionHandler::~EmActionHandler
 // ---------------------------------------------------------------------------
 
 EmActionHandler::~EmActionHandler (void)
@@ -86,7 +87,7 @@ EmActionHandler::~EmActionHandler (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionHandler::PostAction
+//		ï¿½ EmActionHandler::PostAction
 // ---------------------------------------------------------------------------
 
 void EmActionHandler::PostAction (EmAction* action)
@@ -98,7 +99,7 @@ void EmActionHandler::PostAction (EmAction* action)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionHandler::GetNextAction
+//		ï¿½ EmActionHandler::GetNextAction
 // ---------------------------------------------------------------------------
 
 EmAction* EmActionHandler::GetNextAction (void)
@@ -118,7 +119,7 @@ EmAction* EmActionHandler::GetNextAction (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionHandler::GetNextAction
+//		ï¿½ EmActionHandler::GetNextAction
 // ---------------------------------------------------------------------------
 //
 // This function is an EXCEPTION_CATCH_POINT.
@@ -147,7 +148,7 @@ void EmActionHandler::DoAll (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmActionHandler::DeleteAll
+//		ï¿½ EmActionHandler::DeleteAll
 // ---------------------------------------------------------------------------
 
 void EmActionHandler::DeleteAll (void)

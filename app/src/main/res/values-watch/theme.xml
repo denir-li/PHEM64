@@ -1,0 +1,6 @@
+<resources>
+    <!-- Swiping belongs to the emulated screen. -->
+    <style name="PhemTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>

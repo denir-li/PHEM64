@@ -34,6 +34,7 @@ class SysHeadpatch
 	public:
 		static CallROMType		UnmarkUIObjects			(void); // CtlNewControl, FldNewField, FrmInitForm, FrmNewBitmap, FrmNewGadget, FrmNewGsi, FrmNewLabel, LstNewList, WinAddWindow, WinRemoveWindow
 		static CallROMType		RecordTrapNumber		(void); // EvtGetEvent & EvtGetPen
+	static CallROMType		EvtGetEvent				(void);
 
 		static CallROMType		ClipboardGetItem		(void);
 		static CallROMType		DbgMessage				(void);
@@ -61,6 +62,7 @@ class SysHeadpatch
 		static CallROMType		SysAppLaunch			(void);
 		static CallROMType		SysBinarySearch 		(void);
 		static CallROMType		SysEvGroupWait			(void);
+		static CallROMType		PenTransform			(void);
 		static CallROMType		SysFatalAlert			(void);
 		static CallROMType		SysLaunchConsole		(void);
 		static CallROMType		SysSemaphoreWait		(void);

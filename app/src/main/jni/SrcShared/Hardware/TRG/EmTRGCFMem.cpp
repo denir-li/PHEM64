@@ -14,6 +14,8 @@
 #include "EmCommon.h"
 #include "EmTRGCFMem.h"
 
+using namespace std;
+
 // ------------------------------------------------------------------------
 // This file emulates the Registers on the CF Memory Card aside from the
 // ATA registers (they are handled in a different source file).
@@ -215,7 +217,7 @@ static uint8 CFRegMem[] = {
 };
    
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFConfig::InRange
+//		ï¿½ EmRegsCFConfig::InRange
 // ---------------------------------------------------------------------------
 Boolean EmRegsCFConfig::InRange(uint32 offset)
 {
@@ -226,14 +228,14 @@ Boolean EmRegsCFConfig::InRange(uint32 offset)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFConfig::Initialize
+//		ï¿½ EmRegsCFConfig::Initialize
 // ---------------------------------------------------------------------------
 void EmRegsCFConfig::Initialize(EmDiskTypeID /*ID*/)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFConfig::ReadByte
+//		ï¿½ EmRegsCFConfig::ReadByte
 // ---------------------------------------------------------------------------
 void EmRegsCFConfig::ReadByte(uint32 offset, uint8 * val)
 {
@@ -244,14 +246,14 @@ void EmRegsCFConfig::ReadByte(uint32 offset, uint8 * val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFConfig::WriteByte
+//		ï¿½ EmRegsCFConfig::WriteByte
 // ---------------------------------------------------------------------------
 void EmRegsCFConfig::WriteByte(uint32 /*offset*/, uint8 /*val*/)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFConfig::ReadWord
+//		ï¿½ EmRegsCFConfig::ReadWord
 // ---------------------------------------------------------------------------
 void EmRegsCFConfig::ReadWord(uint32 offset, _Word * val)
 {
@@ -260,7 +262,7 @@ void EmRegsCFConfig::ReadWord(uint32 offset, _Word * val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFConfig::WriteWord
+//		ï¿½ EmRegsCFConfig::WriteWord
 // ---------------------------------------------------------------------------
 void EmRegsCFConfig::WriteWord(uint32 /*offset*/, _Word /*val*/)
 {
@@ -268,14 +270,14 @@ void EmRegsCFConfig::WriteWord(uint32 /*offset*/, _Word /*val*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFReset::Initialize
+//		ï¿½ EmRegsCFReset::Initialize
 // ---------------------------------------------------------------------------
 void EmRegsCFReset::Initialize(EmDiskTypeID /*ID*/)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFReset::ReadByte
+//		ï¿½ EmRegsCFReset::ReadByte
 // ---------------------------------------------------------------------------
 void EmRegsCFReset::ReadByte(uint32 /*offset*/, uint8 * val)
 {
@@ -283,14 +285,14 @@ void EmRegsCFReset::ReadByte(uint32 /*offset*/, uint8 * val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFReset::WriteByte
+//		ï¿½ EmRegsCFReset::WriteByte
 // ---------------------------------------------------------------------------
 void EmRegsCFReset::WriteByte(uint32 /*offset*/, uint8 /*val*/)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFReset::ReadWord
+//		ï¿½ EmRegsCFReset::ReadWord
 // ---------------------------------------------------------------------------
 void EmRegsCFReset::ReadWord(uint32 /*offset*/, _Word * val)
 {
@@ -298,7 +300,7 @@ void EmRegsCFReset::ReadWord(uint32 /*offset*/, _Word * val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFReset::WriteWord
+//		ï¿½ EmRegsCFReset::WriteWord
 // ---------------------------------------------------------------------------
 void EmRegsCFReset::WriteWord(uint32 /*offset*/, _Word /*val*/)
 {
@@ -306,7 +308,7 @@ void EmRegsCFReset::WriteWord(uint32 /*offset*/, _Word /*val*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFTuple::Initialize
+//		ï¿½ EmRegsCFTuple::Initialize
 // ---------------------------------------------------------------------------
 void EmRegsCFTuple::Initialize(EmDiskTypeID DiskTypeID)
 {
@@ -315,7 +317,7 @@ void EmRegsCFTuple::Initialize(EmDiskTypeID DiskTypeID)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFTuple::ReadByte
+//		ï¿½ EmRegsCFTuple::ReadByte
 // ---------------------------------------------------------------------------
 void EmRegsCFTuple::ReadByte(uint32 offset, uint8 * val)
 {
@@ -326,14 +328,14 @@ void EmRegsCFTuple::ReadByte(uint32 offset, uint8 * val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFTuple::WriteByte
+//		ï¿½ EmRegsCFTuple::WriteByte
 // ---------------------------------------------------------------------------
 void EmRegsCFTuple::WriteByte(uint32 /*offset*/, uint8 /*val*/)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFTuple::ReadWord
+//		ï¿½ EmRegsCFTuple::ReadWord
 // ---------------------------------------------------------------------------
 void EmRegsCFTuple::ReadWord(uint32 offset, _Word * val)
 {
@@ -342,7 +344,7 @@ void EmRegsCFTuple::ReadWord(uint32 offset, _Word * val)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsCFTuple::WriteWord
+//		ï¿½ EmRegsCFTuple::WriteWord
 // ---------------------------------------------------------------------------
 void EmRegsCFTuple::WriteWord(uint32 /*offset*/, _Word /*val*/)
 {

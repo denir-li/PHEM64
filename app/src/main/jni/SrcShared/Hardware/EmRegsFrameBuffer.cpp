@@ -21,9 +21,10 @@
 #include "Platform.h"			// Platform::AllocateMemoryClear
 #include "SessionFile.h"		// SessionFile
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::EmRegsFrameBuffer
+//		ï¿½ EmRegsFrameBuffer::EmRegsFrameBuffer
 // ---------------------------------------------------------------------------
 
 EmRegsFrameBuffer::EmRegsFrameBuffer (emuptr baseAddr, int32 size) :
@@ -35,7 +36,7 @@ EmRegsFrameBuffer::EmRegsFrameBuffer (emuptr baseAddr, int32 size) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::~EmRegsFrameBuffer
+//		ï¿½ EmRegsFrameBuffer::~EmRegsFrameBuffer
 // ---------------------------------------------------------------------------
 
 EmRegsFrameBuffer::~EmRegsFrameBuffer (void)
@@ -44,7 +45,7 @@ EmRegsFrameBuffer::~EmRegsFrameBuffer (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::Initialize
+//		ï¿½ EmRegsFrameBuffer::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::Initialize (void)
@@ -61,7 +62,7 @@ void EmRegsFrameBuffer::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::Reset
+//		ï¿½ EmRegsFrameBuffer::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::Reset (Bool hardwareReset)
@@ -71,7 +72,7 @@ void EmRegsFrameBuffer::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::Save
+//		ï¿½ EmRegsFrameBuffer::Save
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::Save (SessionFile& f)
@@ -84,7 +85,7 @@ void EmRegsFrameBuffer::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::Load
+//		ï¿½ EmRegsFrameBuffer::Load
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::Load (SessionFile& f)
@@ -106,7 +107,7 @@ void EmRegsFrameBuffer::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::Dispose
+//		ï¿½ EmRegsFrameBuffer::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::Dispose (void)
@@ -118,7 +119,7 @@ void EmRegsFrameBuffer::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::GetLong
+//		ï¿½ EmRegsFrameBuffer::GetLong
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsFrameBuffer::GetLong (emuptr address)
@@ -129,7 +130,7 @@ uint32 EmRegsFrameBuffer::GetLong (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::GetWord
+//		ï¿½ EmRegsFrameBuffer::GetWord
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsFrameBuffer::GetWord (emuptr address)
@@ -140,7 +141,7 @@ uint32 EmRegsFrameBuffer::GetWord (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::GetByte
+//		ï¿½ EmRegsFrameBuffer::GetByte
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsFrameBuffer::GetByte (emuptr address)
@@ -151,7 +152,7 @@ uint32 EmRegsFrameBuffer::GetByte (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::SetLong
+//		ï¿½ EmRegsFrameBuffer::SetLong
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::SetLong (emuptr address, uint32 value)
@@ -163,7 +164,7 @@ void EmRegsFrameBuffer::SetLong (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::SetWord
+//		ï¿½ EmRegsFrameBuffer::SetWord
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::SetWord (emuptr address, uint32 value)
@@ -175,7 +176,7 @@ void EmRegsFrameBuffer::SetWord (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::SetByte
+//		ï¿½ EmRegsFrameBuffer::SetByte
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::SetByte (emuptr address, uint32 value)
@@ -187,7 +188,7 @@ void EmRegsFrameBuffer::SetByte (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::ValidAddress
+//		ï¿½ EmRegsFrameBuffer::ValidAddress
 // ---------------------------------------------------------------------------
 
 int EmRegsFrameBuffer::ValidAddress (emuptr address, uint32 size)
@@ -200,7 +201,7 @@ int EmRegsFrameBuffer::ValidAddress (emuptr address, uint32 size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::SetSubBankHandlers
+//		ï¿½ EmRegsFrameBuffer::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsFrameBuffer::SetSubBankHandlers (void)
@@ -211,7 +212,7 @@ void EmRegsFrameBuffer::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::GetRealAddress
+//		ï¿½ EmRegsFrameBuffer::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegsFrameBuffer::GetRealAddress (emuptr address)
@@ -222,7 +223,7 @@ uint8* EmRegsFrameBuffer::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::GetAddressStart
+//		ï¿½ EmRegsFrameBuffer::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegsFrameBuffer::GetAddressStart (void)
@@ -232,7 +233,7 @@ emuptr EmRegsFrameBuffer::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsFrameBuffer::GetAddressRange
+//		ï¿½ EmRegsFrameBuffer::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsFrameBuffer::GetAddressRange (void)

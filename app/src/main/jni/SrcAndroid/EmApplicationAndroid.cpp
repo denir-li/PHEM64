@@ -11,6 +11,12 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// Android version of the application object. There is no main() and no event loop:
+// PHEMNativeIF.cpp starts the application on its own thread, and Java calls HandleIdle and
+// HandleEvent. Code inside #if 0 is from the FLTK (Unix) version and kept for reference.
+// Android 版的應用程式物件。這裡沒有 main() 也沒有事件迴圈：由 PHEMNativeIF.cpp 在獨立執行緒
+// 啟動應用程式，再由 Java 呼叫 HandleIdle 與 HandleEvent。#if 0 內的程式碼來自 FLTK（Unix）
+// 版，保留供參考。
 #include "EmCommon.h"
 #include "EmApplicationAndroid.h"
 
@@ -19,6 +25,8 @@
 #include "EmMenus.h"			// MenuInitialize
 #include "EmWindowAndroid.h"
 #include "PHEMNativeIF.h"
+
+using namespace std;
 
 EmApplicationAndroid*	gHostApplication;
 
@@ -135,6 +143,7 @@ EmApplicationAndroid::~EmApplicationAndroid (void)
  *
  ***********************************************************************/
 
+// 執行一次性的啟動程序：初始化基礎系統、建立視窗與選單。argc 與 argv 由 PHEMNativeIF.cpp 組成。
 Bool EmApplicationAndroid::Startup (int argc, char** argv)
 {
 	// Initialize the base system.
@@ -178,6 +187,7 @@ void EmApplicationAndroid::Run (void)
 {
 // On Android, we don't use this. We call HandleStartupActions() directly,
 // and HandleIdle() gets called from the Android/Java side.
+// Android 上不使用此函式：改為直接呼叫 HandleStartupActions()，而 HandleIdle() 由 Java 端呼叫。
 #if 0
 	this->HandleStartupActions ();
 
@@ -206,6 +216,7 @@ void EmApplicationAndroid::Run (void)
  *
  ***********************************************************************/
 
+// 執行一次性的關閉程序。
 void EmApplicationAndroid::Shutdown (void)
 {
 	// Perform common shutdown.
@@ -226,6 +237,7 @@ void EmApplicationAndroid::Shutdown (void)
  *
  ***********************************************************************/
 
+// 定期執行的工作：處理排程動作、更新文件與視窗。由 Java 的 idle 執行緒透過 JNI 呼叫。
 void EmApplicationAndroid::HandleIdle (void)
 {
 	// Idle the clipboard.  Do this first, in case the CPU
@@ -256,6 +268,7 @@ void EmApplicationAndroid::HandleIdle (void)
  *
  ***********************************************************************/
 
+// 建立顯示 LCD 與外觀的視窗物件。
 void EmApplicationAndroid::PrvCreateWindow (int argc, char** argv)
 {
 	fAppWindow = new EmWindowAndroid;
@@ -266,6 +279,7 @@ void EmApplicationAndroid::PrvCreateWindow (int argc, char** argv)
 //              ¥ EmApplicationAndroid::HandleEvent
 // ---------------------------------------------------------------------------
 // Pass events on to the window.
+// 將事件轉交給視窗。
 
 void EmApplicationAndroid::HandleEvent(PHEM_Event *evt)
 {

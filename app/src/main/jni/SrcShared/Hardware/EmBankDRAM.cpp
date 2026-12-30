@@ -33,6 +33,7 @@
 #include "Profiling.h"			// WAITSTATES_DRAM
 
 #include <cstddef>
+using namespace std;
 
 // ---------------------------------------------------------------------------
 #pragma mark ===== Types
@@ -102,21 +103,37 @@ static inline uint8* InlineGetMetaAddress (emuptr address)
 
 static void PrvReportBelowStackPointerAccess (emuptr address, size_t size, Bool forRead)
 {
+	// Guard against infinite recursion: InSysLaunch() â†’ FindFunctionName() â†’
+	// EmMemGet16() â†’ GetWord() â†’ PrvCheckBelowStackPointerAccess() â†’ here again.
+	static Bool inCheck = false;
+	if (inCheck)
+		return;
+	inCheck = true;
+
 	// Can be NULL during bootup.
 
 	if (gStackLow == EmMemNULL)
+	{
+		inCheck = false;
 		return;
+	}
 
 	// SysLaunch clears out as much RAM as it can, including the area
 	// below the stack pointer.
 
 	if (::InSysLaunch ())
+	{
+		inCheck = false;
 		return;
+	}
 
 	// We can look in the stack for CJ_TAGFENCE, etc.
 
 	if (CEnableFullAccess::AccessOK ())
+	{
+		inCheck = false;
 		return;
+	}
 
 	// If the access is in the boot stack, allow it.  There's a lot of memory
 	// allocation going on below the stack pointer, such that it's not too
@@ -124,18 +141,24 @@ static void PrvReportBelowStackPointerAccess (emuptr address, size_t size, Bool 
 
 	StackRange	bootStack = EmPalmOS::GetBootStack ();
 	if (address >= bootStack.fBottom && address < bootStack.fTop)
+	{
+		inCheck = false;
 		return;
+	}
 
 	gSession->ScheduleDeferredError (new EmDeferredErrLowStack (
 		gStackLow, gCPU->GetSP (), gStackHigh,
 		address, size, forRead));
+	inCheck = false;
 }
 
 
 static inline void PrvCheckBelowStackPointerAccess (emuptr address, size_t size, Bool forRead)
 {
 #if 1
-	if (address < gCPU->GetSP () && address >= gStackLow)
+	// Only check RAM-based user code. ROM and RAM OS components are trusted.
+	if (address < gCPU->GetSP () && address >= gStackLow
+		&& Memory::IsPCInRAM ())
 	{
 		::PrvReportBelowStackPointerAccess (address, size, forRead);
 	}
@@ -171,7 +194,7 @@ static inline void PrvScreenCheck (uint8* metaAddress, emuptr address, size_t si
 #pragma mark -
 
 // ===========================================================================
-//		¥ DRAM Bank Accessors
+//		ï¿½ DRAM Bank Accessors
 // ===========================================================================
 // These functions provide fetch and store access to the emulator's random
 // access memory.
@@ -291,7 +314,10 @@ void EmBankDRAM::SetBankHandlers (void)
 	// First few memory banks are managed by the functions in EmBankDRAM.
 
 	gDynamicHeapSize = EmHAL::GetDynamicHeapSize ();
-	
+
+	fprintf (stderr, "DRAM: gDynamicHeapSize=0x%08X gRAMBank_Size=0x%08X\n",
+		gDynamicHeapSize, gRAMBank_Size);
+
 	if (gDynamicHeapSize > gRAMBank_Size)
 		gDynamicHeapSize = gRAMBank_Size;
 
@@ -305,7 +331,7 @@ void EmBankDRAM::SetBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::GetLong
+//		ï¿½ EmBankDRAM::GetLong
 // ---------------------------------------------------------------------------
 
 uint32 EmBankDRAM::GetLong (emuptr address)
@@ -345,7 +371,7 @@ uint32 EmBankDRAM::GetLong (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::GetWord
+//		ï¿½ EmBankDRAM::GetWord
 // ---------------------------------------------------------------------------
 
 uint32 EmBankDRAM::GetWord (emuptr address)
@@ -383,7 +409,7 @@ uint32 EmBankDRAM::GetWord (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::GetByte
+//		ï¿½ EmBankDRAM::GetByte
 // ---------------------------------------------------------------------------
 
 uint32 EmBankDRAM::GetByte (emuptr address)
@@ -416,7 +442,7 @@ uint32 EmBankDRAM::GetByte (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::SetLong
+//		ï¿½ EmBankDRAM::SetLong
 // ---------------------------------------------------------------------------
 
 void EmBankDRAM::SetLong (emuptr address, uint32 value)
@@ -472,7 +498,7 @@ void EmBankDRAM::SetLong (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::SetWord
+//		ï¿½ EmBankDRAM::SetWord
 // ---------------------------------------------------------------------------
 
 void EmBankDRAM::SetWord (emuptr address, uint32 value)
@@ -526,7 +552,7 @@ void EmBankDRAM::SetWord (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::SetByte
+//		ï¿½ EmBankDRAM::SetByte
 // ---------------------------------------------------------------------------
 
 void EmBankDRAM::SetByte (emuptr address, uint32 value)
@@ -575,7 +601,7 @@ void EmBankDRAM::SetByte (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::ValidAddress
+//		ï¿½ EmBankDRAM::ValidAddress
 // ---------------------------------------------------------------------------
 
 int EmBankDRAM::ValidAddress (emuptr address, uint32 size)
@@ -587,7 +613,7 @@ int EmBankDRAM::ValidAddress (emuptr address, uint32 size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::GetRealAddress
+//		ï¿½ EmBankDRAM::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankDRAM::GetRealAddress (emuptr address)
@@ -597,7 +623,7 @@ uint8* EmBankDRAM::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::GetMetaAddress
+//		ï¿½ EmBankDRAM::GetMetaAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankDRAM::GetMetaAddress (emuptr address)
@@ -607,7 +633,7 @@ uint8* EmBankDRAM::GetMetaAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::AddOpcodeCycles
+//		ï¿½ EmBankDRAM::AddOpcodeCycles
 // ---------------------------------------------------------------------------
 
 void EmBankDRAM::AddOpcodeCycles (void)
@@ -619,7 +645,7 @@ void EmBankDRAM::AddOpcodeCycles (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::AddressError
+//		ï¿½ EmBankDRAM::AddressError
 // ---------------------------------------------------------------------------
 
 void EmBankDRAM::AddressError (emuptr address, long size, Bool forRead)
@@ -630,7 +656,7 @@ void EmBankDRAM::AddressError (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::InvalidAccess
+//		ï¿½ EmBankDRAM::InvalidAccess
 // ---------------------------------------------------------------------------
 
 void EmBankDRAM::InvalidAccess (emuptr address, long size, Bool forRead)
@@ -641,14 +667,34 @@ void EmBankDRAM::InvalidAccess (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmBankDRAM::ProbableCause
+//		ï¿½ EmBankDRAM::ProbableCause
 // ---------------------------------------------------------------------------
 
 void EmBankDRAM::ProbableCause (emuptr address, long size, Bool forRead)
 {
 	EmAssert (gSession);
 
-	Errors::EAccessType	whatHappened = MetaMemory::GetWhatHappened (address, size, forRead);
+	// Landmine #7 root fix: a site that has already been analyzed is not
+	// analyzed again â€” GetWhatHappened/AllowForBugs cost whole-chunk code
+	// scans and heap walks PER ACCESS, which pinned the CPU when a hot
+	// loop touched checked memory (measured: one PC, 3.2M analyses in
+	// ~2 min).  First occurrence per (PC, access-kind, r/w) behaves
+	// exactly as before â€” including the Report*Access pref gate inside
+	// ReportErr* â€” repeats are counted and suppressed.  Re-arming via
+	// check set/clearall invalidates and re-reports.
+
+	emuptr	pc = gCPU->GetPC ();
+
+	Errors::EAccessType	whatHappened;
+
+	if (MetaMemory::LookupCheckVerdict (pc, address, size, forRead, whatHappened))
+		return;
+
+	MetaMemory::BeginVerdictAnalysis ();
+
+	whatHappened = MetaMemory::GetWhatHappened (address, size, forRead);
+
+	MetaMemory::StoreCheckVerdict (pc, address, size, forRead, whatHappened);
 
 	switch (whatHappened)
 	{

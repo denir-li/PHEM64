@@ -27,6 +27,8 @@
 
 #include <algorithm>			// find()
 
+using namespace std;
+
 struct ButtonBounds
 {
 	SkinElementType	fButton;
@@ -70,7 +72,7 @@ static ScaleType		gCurrentScale;
 static void				PrvBuildSkinList	(SkinList&);
 static void				PrvGetSkins			(const EmDevice&, SkinList& results);
 static Bool				PrvGetNamedSkin		(const EmDevice&, const SkinName& name, Skinfo& result);
-static void				PrvGetGenericSkin	(Skinfo& skin);
+static void				PrvGetGenericSkin	(const EmDevice&, Skinfo& skin);
 static void				PrvGetDefaultSkin	(const EmDevice&, Skinfo& skin);
 static void				PrvSetSkin			(const EmDevice&, const Skinfo&, ScaleType scale);
 static EmRect			PrvGetTouchscreen	(void);
@@ -276,10 +278,17 @@ void SkinSetSkin (const EmDevice& device, ScaleType scale, const SkinName& name)
 {
 	Skinfo		skin;
 
+	fprintf (stderr, "SKIN: SkinSetSkin device=%s scale=%d name='%s'\n",
+			 device.GetIDString ().c_str (), (int)scale, name.c_str ());
+
 	if (!::PrvGetNamedSkin (device, name, skin))
 	{
+		fprintf (stderr, "SKIN: named skin not found, using default\n");
 		::PrvGetDefaultSkin (device, skin);
 	}
+
+	fprintf (stderr, "SKIN: selected skin name='%s' img1x='%s' img2x='%s'\n",
+			 skin.fName.c_str (), skin.fImageName1x.c_str (), skin.fImageName2x.c_str ());
 
 	::PrvSetSkin (device, skin, scale);
 }
@@ -381,6 +390,29 @@ EmFileRef SkinGetSkinFile (ScaleType scale)
 }
 
 
+// Return whether the current skin is the built-in one, reduced to the LCD.
+// 判斷目前的外觀是否為縮減成只剩 LCD 的內建外觀。
+
+// Return its size, or (0, 0).
+// 傳回其大小；若不是則傳回 (0, 0)。
+
+EmPoint SkinGetBareLCDSize (void)
+{
+	if (gCurrentSkin.fName != kGenericSkinName)
+		return EmPoint (0, 0);
+
+	for (size_t ii = 0; ii < gCurrentSkin.fButtons.size (); ++ii)
+	{
+		const ButtonBounds&	button = gCurrentSkin.fButtons[ii];
+
+		if (button.fButton == kElement_Touchscreen)
+			return button.fBounds.Height () == 160 ? button.fBounds.Size () : EmPoint (0, 0);
+	}
+
+	return EmPoint (0, 0);
+}
+
+
 /***********************************************************************
  *
  * FUNCTION:	SkinGetSkinStream
@@ -403,8 +435,14 @@ EmStream* SkinGetSkinStream (ScaleType scale)
 {
 	EmStream*	result = NULL;
 
+	fprintf (stderr, "SKIN: SkinGetSkinStream scale=%d currentSkin='%s'\n",
+			 (int)scale, gCurrentSkin.fName.c_str ());
+
 	if (gCurrentSkin.fName == kGenericSkinName)
+	{
+		fprintf (stderr, "SKIN: generic skin — returning NULL\n");
 		return result;
+	}
 
 	if (gApplication->IsBound ())
 	{
@@ -426,6 +464,9 @@ EmStream* SkinGetSkinStream (ScaleType scale)
 	else
 	{
 		EmFileRef	file = ::SkinGetSkinFile (scale);
+
+		fprintf (stderr, "SKIN: skin file = '%s' exists=%d\n",
+				 file.GetFullPath ().c_str (), (int)file.Exists ());
 
 		if (file.Exists ())
 		{
@@ -1177,30 +1218,40 @@ void PrvBuildSkinList (SkinList& skins)
 
 	// Look for a sub-directory named "Skins".
 
-	EmDirRef	scanDir (EmDirRef::GetEmulatorDirectory (), "Skins");
+	EmDirRef	emuDir = EmDirRef::GetEmulatorDirectory ();
+	fprintf (stderr, "SKIN: emulator dir = '%s'\n", emuDir.GetFullPath ().c_str ());
+
+	EmDirRef	scanDir (emuDir, "Skins");
 
 	if (!scanDir.Exists ())
-		scanDir = EmDirRef (EmDirRef::GetEmulatorDirectory (), "skins");
+		scanDir = EmDirRef (emuDir, "skins");
 
 #if PLATFORM_UNIX
-	// On Unix, also look in the /usr/local/share/pose and /usr/share/pose directories.
+	// On Unix, also look in the /usr/local/share/pose64 and /usr/share/pose64 directories.
 
 	if (!scanDir.Exists ())
-		scanDir = EmDirRef ("/usr/local/share/pose/Skins");
+		scanDir = EmDirRef ("/usr/local/share/pose64/Skins");
 
 	if (!scanDir.Exists ())
-		scanDir = EmDirRef ("/usr/local/share/pose/skins");
+		scanDir = EmDirRef ("/usr/local/share/pose64/skins");
 
 	if (!scanDir.Exists ())
-		scanDir = EmDirRef ("/usr/share/pose/Skins");
+		scanDir = EmDirRef ("/usr/share/pose64/Skins");
 
 	if (!scanDir.Exists ())
-		scanDir = EmDirRef ("/usr/share/pose/skins");
+		scanDir = EmDirRef ("/usr/share/pose64/skins");
 #endif
+
+	fprintf (stderr, "SKIN: scan dir = '%s' exists=%d\n",
+			 scanDir.GetFullPath ().c_str (), (int)scanDir.Exists ());
 
 	if (scanDir.Exists ())
 	{
 		::PrvScanForSkinFiles (skins, scanDir);
+		fprintf (stderr, "SKIN: found %zu skins\n", skins.size ());
+		for (size_t i = 0; i < skins.size (); ++i)
+			fprintf (stderr, "SKIN:   [%zu] name='%s' devices=%zu\n",
+					 i, skins[i].fName.c_str (), skins[i].fDevices.size ());
 	}
 }
 
@@ -1296,7 +1347,7 @@ Bool PrvGetNamedSkin (const EmDevice& device, const SkinName& name, Skinfo& resu
 {
 	if (name == kGenericSkinName)
 	{
-		::PrvGetGenericSkin (result);
+		::PrvGetGenericSkin (device, result);
 		return true;
 	}
 
@@ -1334,7 +1385,7 @@ Bool PrvGetNamedSkin (const EmDevice& device, const SkinName& name, Skinfo& resu
  *
  ***********************************************************************/
 
-void PrvGetGenericSkin (Skinfo& skin)
+void PrvGetGenericSkin (const EmDevice& device, Skinfo& skin)
 {
 	skin.fDevices.clear ();
 	skin.fButtons.clear ();
@@ -1351,6 +1402,17 @@ void PrvGetGenericSkin (Skinfo& skin)
 		ButtonBounds	button;
 		button.fButton = buttonX.fButton;
 		button.fBounds = EmRect (buttonX.fBounds);
+
+		// The LCD fills the whole window if there is no Graffiti area.
+		// 若沒有 Graffiti 手寫區，LCD 會占滿整個視窗。
+
+		EmPoint	bare = device.GetBareLCDSize ();
+		if (bare.fX > 0 &&
+			(button.fButton == kElement_Touchscreen || button.fButton == kElement_LCD))
+		{
+			button.fBounds = EmRect (0, 0, bare.fX, bare.fY);
+		}
+
 		skin.fButtons.push_back (button);
 	}
 }
@@ -1380,7 +1442,7 @@ void PrvGetDefaultSkin (const EmDevice& device, Skinfo& skin)
 
 	if (skins.size () == 0)
 	{
-		::PrvGetGenericSkin (skin);
+		::PrvGetGenericSkin (device, skin);
 	}
 	else
 	{

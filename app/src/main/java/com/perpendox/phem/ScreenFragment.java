@@ -3,7 +3,7 @@ package com.perpendox.phem;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
+import androidx.fragment.app.Fragment;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 /**
  * The fragment that shows the emulator screen (and skin, if any).
  */
+// 顯示模擬器畫面（以及外觀，若有）的 Fragment；實際工作由 PHEMView 完成。
 public class ScreenFragment extends Fragment {
 	private static final String LOG_TAG = ScreenFragment.class.getSimpleName();
 	private PHEMView the_view;

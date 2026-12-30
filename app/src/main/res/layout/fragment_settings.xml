@@ -45,11 +45,32 @@
             android:singleLine="true"
             android:textSize="@dimen/sub_heading_size" />
 
+        <TextView
+            android:id="@+id/sync_computer_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/hotsync_edittext"
+            android:text="@string/sync_computer_label"
+            android:textSize="@dimen/general_text_size" />
+
+        <EditText
+            android:id="@+id/sync_computer_edittext"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentRight="true"
+            android:layout_below="@id/hotsync_edittext"
+            android:layout_toRightOf="@id/sync_computer_title"
+            android:hint="@string/sync_computer_hint"
+            android:inputType="textUri"
+            android:maxLength="100"
+            android:singleLine="true"
+            android:textSize="@dimen/sub_heading_size" />
+
         <View
             android:id="@+id/sync_strut"
             android:layout_width="wrap_content"
             android:layout_height="@dimen/normal_separator_height"
-            android:layout_below="@id/hotsync_edittext"
+            android:layout_below="@id/sync_computer_edittext"
             android:background="@color/android_green" />
 
         <CheckBox

@@ -74,11 +74,11 @@ class InstalledLibPatchEntry
 		IEmPatchModule*			fTableP;
 };
 
-typedef vector<InstalledLibPatchEntry> PatchedLibIndex;
+typedef std::vector<InstalledLibPatchEntry> PatchedLibIndex;
 
 
 // ===========================================================================
-//		¥ TailpatchType
+//		ï¿½ TailpatchType
 // ===========================================================================
 // Structure used to hold tail-patch information.
 
@@ -89,6 +89,6 @@ struct TailpatchType
 	TailpatchProc		fTailpatch;
 };
 
-typedef vector<TailpatchType>		TailPatchIndex;
+typedef std::vector<TailpatchType>		TailPatchIndex;
 
 #endif // EmPatchModuleTypes_h

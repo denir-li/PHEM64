@@ -21,6 +21,7 @@
 #include <vector>				// vector
 #include <algorithm>			// find()
 
+using namespace std;
 
 typedef vector<EmTransport*>	EmTransportList;
 EmTransportList					gTransports;
@@ -244,7 +245,7 @@ void EmTransport::CloseAllTransports (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportNull::EmTransportNull
+//		ï¿½ EmTransportNull::EmTransportNull
 // ---------------------------------------------------------------------------
 
 EmTransportNull::EmTransportNull (void)
@@ -359,7 +360,7 @@ void EmTransportNull::GetDescriptorList (EmTransportDescriptorList& descList)
 // describes the creation parameters.
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::EmTransportDescriptor
+//		ï¿½ EmTransportDescriptor::EmTransportDescriptor
 // ---------------------------------------------------------------------------
 
 EmTransportDescriptor::EmTransportDescriptor (void) :
@@ -369,7 +370,7 @@ EmTransportDescriptor::EmTransportDescriptor (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::EmTransportDescriptor
+//		ï¿½ EmTransportDescriptor::EmTransportDescriptor
 // ---------------------------------------------------------------------------
 
 EmTransportDescriptor::EmTransportDescriptor (EmTransportType type) :
@@ -379,7 +380,7 @@ EmTransportDescriptor::EmTransportDescriptor (EmTransportType type) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::EmTransportDescriptor
+//		ï¿½ EmTransportDescriptor::EmTransportDescriptor
 // ---------------------------------------------------------------------------
 
 EmTransportDescriptor::EmTransportDescriptor (EmTransportType type, const string& s) :
@@ -389,7 +390,7 @@ EmTransportDescriptor::EmTransportDescriptor (EmTransportType type, const string
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::EmTransportDescriptor
+//		ï¿½ EmTransportDescriptor::EmTransportDescriptor
 // ---------------------------------------------------------------------------
 
 EmTransportDescriptor::EmTransportDescriptor (const string& s) :
@@ -427,7 +428,7 @@ EmTransportDescriptor::EmTransportDescriptor (const string& s) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::EmTransportDescriptor
+//		ï¿½ EmTransportDescriptor::EmTransportDescriptor
 // ---------------------------------------------------------------------------
 
 EmTransportDescriptor::EmTransportDescriptor (const EmTransportDescriptor& other) :
@@ -437,7 +438,7 @@ EmTransportDescriptor::EmTransportDescriptor (const EmTransportDescriptor& other
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::~EmTransportDescriptor
+//		ï¿½ EmTransportDescriptor::~EmTransportDescriptor
 // ---------------------------------------------------------------------------
 
 EmTransportDescriptor::~EmTransportDescriptor (void)
@@ -446,7 +447,7 @@ EmTransportDescriptor::~EmTransportDescriptor (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::operator=
+//		ï¿½ EmTransportDescriptor::operator=
 // ---------------------------------------------------------------------------
 
 EmTransportDescriptor& EmTransportDescriptor::operator= (const EmTransportDescriptor& other)
@@ -458,7 +459,7 @@ EmTransportDescriptor& EmTransportDescriptor::operator= (const EmTransportDescri
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::operator==
+//		ï¿½ EmTransportDescriptor::operator==
 // ---------------------------------------------------------------------------
 
 bool EmTransportDescriptor::operator== (const EmTransportDescriptor& other) const
@@ -468,7 +469,7 @@ bool EmTransportDescriptor::operator== (const EmTransportDescriptor& other) cons
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::CreateTransport
+//		ï¿½ EmTransportDescriptor::CreateTransport
 // ---------------------------------------------------------------------------
 
 EmTransport* EmTransportDescriptor::CreateTransport (void) const
@@ -505,7 +506,7 @@ EmTransport* EmTransportDescriptor::CreateTransport (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::GetMenuName
+//		ï¿½ EmTransportDescriptor::GetMenuName
 // ---------------------------------------------------------------------------
 
 string EmTransportDescriptor::GetMenuName (void) const
@@ -556,7 +557,7 @@ string EmTransportDescriptor::GetMenuName (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::GetDescriptor
+//		ï¿½ EmTransportDescriptor::GetDescriptor
 // ---------------------------------------------------------------------------
 
 string EmTransportDescriptor::GetDescriptor (void) const
@@ -568,7 +569,7 @@ string EmTransportDescriptor::GetDescriptor (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::GetScheme
+//		ï¿½ EmTransportDescriptor::GetScheme
 // ---------------------------------------------------------------------------
 
 string EmTransportDescriptor::GetScheme (void) const
@@ -580,7 +581,7 @@ string EmTransportDescriptor::GetScheme (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::GetSchemeSpecific
+//		ï¿½ EmTransportDescriptor::GetSchemeSpecific
 // ---------------------------------------------------------------------------
 
 string EmTransportDescriptor::GetSchemeSpecific (void) const
@@ -592,7 +593,7 @@ string EmTransportDescriptor::GetSchemeSpecific (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::GetType
+//		ï¿½ EmTransportDescriptor::GetType
 // ---------------------------------------------------------------------------
 
 EmTransportType EmTransportDescriptor::GetType (void) const
@@ -614,7 +615,7 @@ EmTransportType EmTransportDescriptor::GetType (void) const
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::GetSchemePrefix
+//		ï¿½ EmTransportDescriptor::GetSchemePrefix
 // ---------------------------------------------------------------------------
 // Return the descriptor prefix for the given scheme.  The separating ":" is
 // NOT included.
@@ -652,7 +653,7 @@ string EmTransportDescriptor::GetSchemePrefix (EmTransportType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTransportDescriptor::PrvTestType
+//		ï¿½ EmTransportDescriptor::PrvTestType
 // ---------------------------------------------------------------------------
 // Return whether or not the controlled descriptor is part of the given scheme.
 

@@ -15,11 +15,13 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.Toast;
-import android.support.v4.app.DialogFragment;
+import androidx.fragment.app.DialogFragment;
 
 
 // A progress dialog that can survive the Activity being destroyed and
 // recreated on a configuration change.
+// Shown after a crash of the native code. Offers to email the log to the author.
+// 原生程式當掉後顯示，可選擇將記錄檔以電子郵件寄給作者。
 public class CrashFragment extends DialogFragment {
 	private final static String LOG_TAG = CrashFragment.class.getSimpleName();
 	private Button report_button, close_button;
@@ -106,6 +108,7 @@ public class CrashFragment extends DialogFragment {
 							return;
 						// It's probably one of these devices where some fool
 						// broke logcat.
+						// 可能是無法使用 logcat 的裝置，因此三秒後放棄。
 						Log.d(LOG_TAG, "Couldn't get log.");
 						progress.dismiss();
 						task.cancel(true);

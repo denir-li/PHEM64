@@ -18,6 +18,7 @@
 #include "Platform.h"			// Platform::AllocateMemory
 
 #include <string.h>
+using namespace std;
 
 struct NODE
 {

@@ -101,6 +101,12 @@ inline void Byteswap(unsigned int& v)
 		v = (unsigned int) BYTE_SWAP_16(v);
 }
 
+// 64-BIT FIX: On LP64, 'long' is 8 bytes and int64_t IS 'long', so we'd have
+// duplicate overloads. Only define long overloads on 32-bit systems.
+// 64 位元修正：在 LP64 上 long 為 8 位元組，且 int64_t 就是 long，會造成重複的多載，因此只在 32 位
+// 元系統定義 long 版本。
+#if ULONG_MAX == 0xFFFFFFFFUL
+// 32-bit system: long is 4 bytes, separate from int64 (long long)
 inline void Byteswap(long& v)
 {
 	v = (long) BYTE_SWAP_32(v);
@@ -110,7 +116,10 @@ inline void Byteswap(unsigned long& v)
 {
 	v = (unsigned long) BYTE_SWAP_32(v);
 }
+#endif
 
+// 64-bit types - always needed
+// 64 位元型別，任何平台都需要。
 inline void Byteswap(int64& v)
 {
 	v = (int64) BYTE_SWAP_64(v);
@@ -130,6 +139,7 @@ inline void Byteswap(T*& v)
 void Byteswap (HwrM68328Type&);
 void Byteswap (HwrM68EZ328Type&);
 void Byteswap (HwrM68VZ328Type&);
+void Byteswap (HwrM68SZ328Type&);
 void Byteswap (regstruct& r);
 void Byteswap (SED1375RegsType& p);
 

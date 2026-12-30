@@ -15,6 +15,9 @@
 #include "EmSPISlave330Current.h"
 
 #include "Logging.h"
+
+using namespace std;
+
 #define PRINTF	if (1) ; else LogAppendMsg
 
 
@@ -24,7 +27,7 @@
  ****************************************************************************/
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave330Current::EmSPISlave330Current
+//		ï¿½ EmSPISlave330Current::EmSPISlave330Current
 // ---------------------------------------------------------------------------
 
 EmSPISlave330Current::EmSPISlave330Current () :
@@ -41,7 +44,7 @@ EmSPISlave330Current::EmSPISlave330Current () :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave330Current::~EmSPISlave330Current
+//		ï¿½ EmSPISlave330Current::~EmSPISlave330Current
 // ---------------------------------------------------------------------------
 
 EmSPISlave330Current::~EmSPISlave330Current (void)
@@ -49,7 +52,7 @@ EmSPISlave330Current::~EmSPISlave330Current (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave330Current::DoExchange
+//		ï¿½ EmSPISlave330Current::DoExchange
 // ---------------------------------------------------------------------------
 
 uint16 EmSPISlave330Current::DoExchange (uint16 control, uint16 data)
@@ -151,7 +154,7 @@ uint16 EmSPISlave330Current::DoExchange (uint16 control, uint16 data)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave330Current::ProcessCommand
+//		ï¿½ EmSPISlave330Current::ProcessCommand
 // ---------------------------------------------------------------------------
 
 void EmSPISlave330Current::ProcessCommand (uint8 command)
@@ -172,7 +175,7 @@ void EmSPISlave330Current::ProcessCommand (uint8 command)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave330Current::LoadPendingConversion
+//		ï¿½ EmSPISlave330Current::LoadPendingConversion
 // ---------------------------------------------------------------------------
 
 void EmSPISlave330Current::LoadPendingConversion (void)

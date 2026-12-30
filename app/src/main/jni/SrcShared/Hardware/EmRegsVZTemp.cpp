@@ -18,6 +18,7 @@
 #include "EmSPISlaveADS784x.h"	// EmSPISlaveADS784x
 #include "EmTransportSerial.h"	// EmTransportSerial
 
+using namespace std;
 
 const int		kNumButtonRows = 3;
 const int		kNumButtonCols = 4;
@@ -51,7 +52,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 #define	hwrVZPalmI705PortMIR_SD		0x20	// (L) Infrared Shut-down (UART 2)
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::EmRegsVZPalmI705
+//		ï¿½ EmRegsVZPalmI705::EmRegsVZPalmI705
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmI705::EmRegsVZPalmI705 (void) :
@@ -62,7 +63,7 @@ EmRegsVZPalmI705::EmRegsVZPalmI705 (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::~EmRegsVZPalmI705
+//		ï¿½ EmRegsVZPalmI705::~EmRegsVZPalmI705
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmI705::~EmRegsVZPalmI705 (void)
@@ -72,7 +73,7 @@ EmRegsVZPalmI705::~EmRegsVZPalmI705 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetLCDScreenOn
+//		ï¿½ EmRegsVZPalmI705::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmI705::GetLCDScreenOn (void)
@@ -82,7 +83,7 @@ Bool EmRegsVZPalmI705::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetLCDBacklightOn
+//		ï¿½ EmRegsVZPalmI705::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmI705::GetLCDBacklightOn (void)
@@ -92,7 +93,7 @@ Bool EmRegsVZPalmI705::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetLineDriverState
+//		ï¿½ EmRegsVZPalmI705::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -110,7 +111,7 @@ Bool EmRegsVZPalmI705::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetUARTDevice
+//		ï¿½ EmRegsVZPalmI705::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -155,7 +156,7 @@ EmUARTDeviceType EmRegsVZPalmI705::GetUARTDevice (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetVibrateOn
+//		ï¿½ EmRegsVZPalmI705::GetVibrateOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmI705::GetVibrateOn (void)
@@ -165,7 +166,7 @@ Bool EmRegsVZPalmI705::GetVibrateOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetPortInputValue
+//		ï¿½ EmRegsVZPalmI705::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -179,7 +180,7 @@ uint8 EmRegsVZPalmI705::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetPortInternalValue
+//		ï¿½ EmRegsVZPalmI705::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -204,7 +205,7 @@ uint8 EmRegsVZPalmI705::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetKeyInfo
+//		ï¿½ EmRegsVZPalmI705::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsVZPalmI705::GetKeyInfo (int* numRows, int* numCols,
@@ -227,7 +228,7 @@ void EmRegsVZPalmI705::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmI705::GetSPISlave
+//		ï¿½ EmRegsVZPalmI705::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsVZPalmI705::GetSPISlave (void)
@@ -267,7 +268,7 @@ const uint16	kButtonMapPalmM125[kNumButtonRows][kNumButtonCols] =
 };
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::EmRegsVZPalmM125
+//		ï¿½ EmRegsVZPalmM125::EmRegsVZPalmM125
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmM125::EmRegsVZPalmM125 (void) :
@@ -278,7 +279,7 @@ EmRegsVZPalmM125::EmRegsVZPalmM125 (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::~EmRegsVZPalmM125
+//		ï¿½ EmRegsVZPalmM125::~EmRegsVZPalmM125
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmM125::~EmRegsVZPalmM125 (void)
@@ -288,7 +289,7 @@ EmRegsVZPalmM125::~EmRegsVZPalmM125 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::GetLCDScreenOn
+//		ï¿½ EmRegsVZPalmM125::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM125::GetLCDScreenOn (void)
@@ -298,7 +299,7 @@ Bool EmRegsVZPalmM125::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::GetLCDBacklightOn
+//		ï¿½ EmRegsVZPalmM125::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM125::GetLCDBacklightOn (void)
@@ -308,7 +309,7 @@ Bool EmRegsVZPalmM125::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::GetLineDriverState
+//		ï¿½ EmRegsVZPalmM125::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -326,7 +327,7 @@ Bool EmRegsVZPalmM125::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::GetUARTDevice
+//		ï¿½ EmRegsVZPalmM125::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -356,7 +357,7 @@ EmUARTDeviceType EmRegsVZPalmM125::GetUARTDevice (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::GetPortInputValue
+//		ï¿½ EmRegsVZPalmM125::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -370,7 +371,7 @@ uint8 EmRegsVZPalmM125::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::GetPortInternalValue
+//		ï¿½ EmRegsVZPalmM125::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -395,7 +396,7 @@ uint8 EmRegsVZPalmM125::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::GetKeyInfo
+//		ï¿½ EmRegsVZPalmM125::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsVZPalmM125::GetKeyInfo (int* numRows, int* numCols,
@@ -418,7 +419,7 @@ void EmRegsVZPalmM125::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM125::GetSPISlave
+//		ï¿½ EmRegsVZPalmM125::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsVZPalmM125::GetSPISlave (void)
@@ -456,7 +457,7 @@ const uint16	kButtonMapPalmM130[kNumButtonRows][kNumButtonCols] =
 };
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::EmRegsVZPalmM130
+//		ï¿½ EmRegsVZPalmM130::EmRegsVZPalmM130
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmM130::EmRegsVZPalmM130 (void) :
@@ -467,7 +468,7 @@ EmRegsVZPalmM130::EmRegsVZPalmM130 (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::~EmRegsVZPalmM130
+//		ï¿½ EmRegsVZPalmM130::~EmRegsVZPalmM130
 // ---------------------------------------------------------------------------
 
 EmRegsVZPalmM130::~EmRegsVZPalmM130 (void)
@@ -477,7 +478,7 @@ EmRegsVZPalmM130::~EmRegsVZPalmM130 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::GetLCDScreenOn
+//		ï¿½ EmRegsVZPalmM130::GetLCDScreenOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM130::GetLCDScreenOn (void)
@@ -487,7 +488,7 @@ Bool EmRegsVZPalmM130::GetLCDScreenOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::GetLCDBacklightOn
+//		ï¿½ EmRegsVZPalmM130::GetLCDBacklightOn
 // ---------------------------------------------------------------------------
 
 Bool EmRegsVZPalmM130::GetLCDBacklightOn (void)
@@ -497,7 +498,7 @@ Bool EmRegsVZPalmM130::GetLCDBacklightOn (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::GetLineDriverState
+//		ï¿½ EmRegsVZPalmM130::GetLineDriverState
 // ---------------------------------------------------------------------------
 // Return whether or not the line drivers for the given object are open or
 // closed.
@@ -515,7 +516,7 @@ Bool EmRegsVZPalmM130::GetLineDriverState (EmUARTDeviceType type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::GetUARTDevice
+//		ï¿½ EmRegsVZPalmM130::GetUARTDevice
 // ---------------------------------------------------------------------------
 // Return what sort of device is hooked up to the given UART.
 
@@ -545,7 +546,7 @@ EmUARTDeviceType EmRegsVZPalmM130::GetUARTDevice (int uartNum)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::GetPortInputValue
+//		ï¿½ EmRegsVZPalmM130::GetPortInputValue
 // ---------------------------------------------------------------------------
 // Return the GPIO values for the pins on the port.  These values are used
 // if the select pins are high.
@@ -559,7 +560,7 @@ uint8 EmRegsVZPalmM130::GetPortInputValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::GetPortInternalValue
+//		ï¿½ EmRegsVZPalmM130::GetPortInternalValue
 // ---------------------------------------------------------------------------
 // Return the dedicated values for the pins on the port.  These values are
 // used if the select pins are low.
@@ -584,7 +585,7 @@ uint8 EmRegsVZPalmM130::GetPortInternalValue (int port)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::GetKeyInfo
+//		ï¿½ EmRegsVZPalmM130::GetKeyInfo
 // ---------------------------------------------------------------------------
 
 void EmRegsVZPalmM130::GetKeyInfo (int* numRows, int* numCols,
@@ -607,7 +608,7 @@ void EmRegsVZPalmM130::GetKeyInfo (int* numRows, int* numCols,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsVZPalmM130::GetSPISlave
+//		ï¿½ EmRegsVZPalmM130::GetSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave* EmRegsVZPalmM130::GetSPISlave (void)
@@ -626,8 +627,8 @@ EmSPISlave* EmRegsVZPalmM130::GetSPISlave (void)
 // Given a register (specified by its field name), return its address
 // in emulated space.
 
-#undef addressof
-#define addressof(reg)				\
+#undef hwr_addressof
+#define hwr_addressof(reg)				\
 	(this->GetAddressStart () + fRegs.offsetof_##reg ())
 
 
@@ -637,12 +638,12 @@ EmSPISlave* EmRegsVZPalmM130::GetSPISlave (void)
 #define INSTALL_HANDLER(read, write, reg)		\
 	this->SetHandler (	(ReadFunction) &EmRegsPLDPalmI705::read,	\
 						(WriteFunction) &EmRegsPLDPalmI705::write,	\
-						addressof (reg),		\
+						hwr_addressof (reg),		\
 						fRegs.reg.GetSize ())
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::EmRegsPLDPalmI705
+//		ï¿½ EmRegsPLDPalmI705::EmRegsPLDPalmI705
 // ---------------------------------------------------------------------------
 
 EmRegsPLDPalmI705::EmRegsPLDPalmI705 (emuptr baseAddr) :
@@ -652,7 +653,7 @@ EmRegsPLDPalmI705::EmRegsPLDPalmI705 (emuptr baseAddr) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::~EmRegsPLDPalmI705
+//		ï¿½ EmRegsPLDPalmI705::~EmRegsPLDPalmI705
 // ---------------------------------------------------------------------------
 
 EmRegsPLDPalmI705::~EmRegsPLDPalmI705 (void)
@@ -661,7 +662,7 @@ EmRegsPLDPalmI705::~EmRegsPLDPalmI705 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::Initialize
+//		ï¿½ EmRegsPLDPalmI705::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmI705::Initialize (void)
@@ -671,7 +672,7 @@ void EmRegsPLDPalmI705::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::Reset
+//		ï¿½ EmRegsPLDPalmI705::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmI705::Reset (Bool hardwareReset)
@@ -686,7 +687,7 @@ void EmRegsPLDPalmI705::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::Save
+//		ï¿½ EmRegsPLDPalmI705::Save
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmI705::Save (SessionFile& f)
@@ -696,7 +697,7 @@ void EmRegsPLDPalmI705::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::Load
+//		ï¿½ EmRegsPLDPalmI705::Load
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmI705::Load (SessionFile& f)
@@ -706,7 +707,7 @@ void EmRegsPLDPalmI705::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::Dispose
+//		ï¿½ EmRegsPLDPalmI705::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmI705::Dispose (void)
@@ -716,7 +717,7 @@ void EmRegsPLDPalmI705::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::GetLEDState
+//		ï¿½ EmRegsPLDPalmI705::GetLEDState
 // ---------------------------------------------------------------------------
 
 uint16 EmRegsPLDPalmI705::GetLEDState (void)
@@ -734,7 +735,7 @@ uint16 EmRegsPLDPalmI705::GetLEDState (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::SetSubBankHandlers
+//		ï¿½ EmRegsPLDPalmI705::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsPLDPalmI705::SetSubBankHandlers (void)
@@ -770,7 +771,7 @@ void EmRegsPLDPalmI705::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::GetRealAddress
+//		ï¿½ EmRegsPLDPalmI705::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegsPLDPalmI705::GetRealAddress (emuptr address)
@@ -780,7 +781,7 @@ uint8* EmRegsPLDPalmI705::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::GetAddressStart
+//		ï¿½ EmRegsPLDPalmI705::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegsPLDPalmI705::GetAddressStart (void)
@@ -790,7 +791,7 @@ emuptr EmRegsPLDPalmI705::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::GetAddressRange
+//		ï¿½ EmRegsPLDPalmI705::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsPLDPalmI705::GetAddressRange (void)
@@ -800,7 +801,7 @@ uint32 EmRegsPLDPalmI705::GetAddressRange (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::low_battRead
+//		ï¿½ EmRegsPLDPalmI705::low_battRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsPLDPalmI705::low_battRead (emuptr address, int size)
@@ -823,7 +824,7 @@ uint32 EmRegsPLDPalmI705::low_battRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::usb_intRead
+//		ï¿½ EmRegsPLDPalmI705::usb_intRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsPLDPalmI705::usb_intRead (emuptr /*address*/, int /*size*/)
@@ -835,7 +836,7 @@ uint32 EmRegsPLDPalmI705::usb_intRead (emuptr /*address*/, int /*size*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsPLDPalmI705::bullet_detRead
+//		ï¿½ EmRegsPLDPalmI705::bullet_detRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsPLDPalmI705::bullet_detRead (emuptr /*address*/, int /*size*/)

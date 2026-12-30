@@ -63,6 +63,7 @@ class EmWindow
 
 		void					WindowInit			(void);
 		void					WindowReset			(void);
+		void					WindowResetDefault	(void);
 
 		void					HandlePenEvent		(const EmPoint&, Bool down);
 		void					HandleUpdate		(void);
@@ -77,7 +78,6 @@ class EmWindow
 		void					GetLCDContents		(EmScreenUpdateInfo& info);
 
 	private:
-		void					PaintScreen			(Bool drawCase, Bool always);
 		void					PaintCase			(const EmScreenUpdateInfo& info);
 		void					PaintLCDFrame		(const EmScreenUpdateInfo& info);
 		void					PaintLCD			(const EmScreenUpdateInfo& info);
@@ -87,13 +87,13 @@ class EmWindow
 		static void				PrefsChangedCB		(PrefKeyType key, void* data);
 		void					PrefsChanged		(PrefKeyType key);
 
-		EmRect					GetLCDBounds		(void);
-		EmRect					GetLEDBounds		(void);
-
 		Bool					GetSkin				(EmPixMap&);
 		void					GetDefaultSkin		(EmPixMap&);
 
 	protected:
+		void					PaintScreen			(Bool drawCase, Bool always);
+		EmRect					GetLCDBounds		(void);
+		EmRect					GetLEDBounds		(void);
 		void					PreDestroy			(void);
 		Bool					PrevLCDColorsChanged(const RGBList& newLCDColors);
 		void					SaveLCDColors		(const RGBList& newLCDColors);
@@ -106,6 +106,7 @@ class EmWindow
 		const EmPixMap&			GetCurrentSkin		(void);
 		const RGBList&			GetCurrentSkinColors(Bool polite);
 		const EmRegion&			GetCurrentSkinRegion(void);
+		const EmPixMap&			GetCurrentSkinMask	(void);
 
 	private:
 		virtual void			HostWindowReset		(void) = 0;
@@ -154,6 +155,7 @@ class EmWindow
 		RGBList					fSkinColors[16];
 
 		EmRegion				fSkinRegion;
+		EmPixMap				fSkinMask;
 
 		RGBList					fPrevLCDColors;
 
@@ -166,8 +168,8 @@ class EmWindow
 		Bool					fOldBacklightOn;
 		uint16					fOldLEDState;
 
-		Bool					fWiggled;
 		Bool					fActive;
+		Bool					fWiggled;		// host vibration motor is running
 		Bool					fDebugMode;
 		Bool					fGremlinMode;
 };

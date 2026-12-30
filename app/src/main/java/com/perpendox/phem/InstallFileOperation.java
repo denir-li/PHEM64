@@ -4,6 +4,7 @@ import android.util.Log;
 
 // Installing a file to the emulator can take a while. So we do it on a separate
 // thread using an AsyncTask.
+// 將檔案安裝到模擬器可能需要一段時間，因此以 AsyncTask 在獨立執行緒上執行。
 public class InstallFileOperation extends PHEMOperation {
 	private static final String LOG_TAG = InstallFileOperation.class.getSimpleName();
 	OperationFragment mFragment;

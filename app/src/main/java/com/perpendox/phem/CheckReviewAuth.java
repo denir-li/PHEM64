@@ -10,6 +10,7 @@ import java.net.URL;
 import android.util.Log;
 
 // Special check for review copies.
+// 供評測版使用的特別檢查。review_copy 為 false，因此目前不會執行，且原網站也已關閉。
 public class CheckReviewAuth extends PHEMOperation {
 	private static final String LOG_TAG = CheckReviewAuth.class.getSimpleName();
 	OperationFragment mFragment;

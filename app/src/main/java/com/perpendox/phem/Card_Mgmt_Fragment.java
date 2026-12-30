@@ -3,8 +3,8 @@ package com.perpendox.phem;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
-import android.support.v4.content.LocalBroadcastManager;
+import androidx.fragment.app.Fragment;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,6 +15,9 @@ import android.widget.CheckBox;
 import android.widget.TextView;
 
 
+// Mounts or unmounts the emulated memory card. If HostFS isn't installed yet, it offers to
+// do that instead.
+// 掛載或卸載模擬的記憶卡；若尚未安裝 HostFS，則改為提供安裝。
 public class Card_Mgmt_Fragment extends Fragment implements OnClickListener {
 
 	private String default_dir;
@@ -77,6 +80,7 @@ public class Card_Mgmt_Fragment extends Fragment implements OnClickListener {
 		mount_strut = the_view.findViewById(R.id.mount_strut);
 		
 		// So... what are we doing today?
+		// 有預設目錄表示 HostFS 已安裝；否則顯示安裝按鈕。
 		if (null != default_dir && default_dir.length() > 0) {
 			dir_val.setText(default_dir);
 			Log.d("PHEM cardemu", "Default dir found.");

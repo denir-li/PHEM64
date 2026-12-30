@@ -25,6 +25,8 @@
 #include <netinet/in.h>			// ntohs, ntohs
 #endif
 
+using namespace std;
+
 
 // ======================================================================
 //	Patches for NetLib functions
@@ -244,7 +246,7 @@ static const char*			PrvGetErrorString (Err err);
 #pragma mark -
 
 // ===========================================================================
-//		¥ EmPatchModuleNetLib
+//		ï¿½ EmPatchModuleNetLib
 // ===========================================================================
 
 /***********************************************************************
@@ -798,7 +800,7 @@ CallROMType NetLibHeadpatch::NetLibSocketOptionSet (void)
 	PRINTF ("\tsocket = 0x%08X", (long) socket);
 	PRINTF ("\tlevel = %s (0x%08X)", PrvGetOptLevelString ((NetSocketOptLevelEnum) (UInt16) level), (long) (UInt16) level);
 	PRINTF ("\toption = %s (0x%08X)", PrvGetOptString ((NetSocketOptLevelEnum) (UInt16) level, (NetSocketOptEnum) (UInt16) option), (long) (UInt16) option);
-	PRINTF ("\toptValueP = 0x%08X", (long) (void*) optValueP);
+	PRINTF ("\toptValueP = 0x%08X", (int)(intptr_t) (void*) optValueP);
 	PRINTF ("\toptValueLen = 0x%08X", (long) optValueLen);
 
 	if (Platform_NetLib::Redirecting ())
@@ -897,7 +899,7 @@ CallROMType NetLibHeadpatch::NetLibSocketOptionGet (void)
 	PRINTF ("\tsocket = 0x%08X", (long) socket);
 	PRINTF ("\tlevel = 0x%08X", (long) level);
 	PRINTF ("\toption = 0x%08X", (long) option);
-	PRINTF ("\toptValueP = 0x%08X", (long) (void*) optValueP);
+	PRINTF ("\toptValueP = 0x%08X", (int)(intptr_t) (void*) optValueP);
 	PRINTF ("\toptValueLenP = 0x%08X", (long) *optValueLenP);
 	PRINTF ("\ttimeout = 0x%08X", (long) timeout);
 
@@ -3915,7 +3917,7 @@ const char* PrvGetOptString (NetSocketOptLevelEnum level, NetSocketOptEnum opt)
 const char* PrvGetDottedIPString (const NetSocketAddrType& addr)
 {
 	NetSocketAddrINType	ipAddr = (const NetSocketAddrINType&) addr;
-	long				tempIP = ntohl (ipAddr.addr);
+	int32				tempIP = ntohl (ipAddr.addr);
 
 	static char			dottedIPStr[20];
 

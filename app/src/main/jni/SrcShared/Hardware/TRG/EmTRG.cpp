@@ -23,6 +23,7 @@
 #include "EmTRGCF.h"
 #include "EmTRGSD.h"
 
+using namespace std;
 
 /***********************************************************************
  *

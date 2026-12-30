@@ -19,6 +19,8 @@
 #include "EmStreamFile.h"		// EmStreamFile
 #include "Miscellaneous.h"		// Strip
 
+using namespace std;
+
 Bool
 EmMapFile::Read (const EmFileRef& f, StringStringMap& mapData)
 {

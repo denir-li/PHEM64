@@ -102,7 +102,7 @@ class EmROMReader
 				} 				type;
 		};
 
-		typedef map<unsigned long, ChunkType> ChunkList;
+		typedef std::map<unsigned long, ChunkType> ChunkList;
 
 		class DatabaseItemType
 		{
@@ -141,7 +141,7 @@ class EmROMReader
 				ChunkType*		fChunk;
 		};
 
-		typedef vector<DatabaseItemType>	DatabaseItemList;
+		typedef std::vector<DatabaseItemType>	DatabaseItemList;
 
 		class DatabaseType
 		{
@@ -152,8 +152,8 @@ class EmROMReader
 
 			public:
 
-				string&				Name(void)				{ return fName; }
-				const string&		Name(void)	const		{ return fName; }
+				std::string&			Name(void)				{ return fName; }
+				const std::string&		Name(void)	const		{ return fName; }
 				DatabaseItemList&	Items(void)				{ return fItems; }
 
 				unsigned long 		CreationTime(void)		{ return fCreationTime; }
@@ -171,7 +171,7 @@ class EmROMReader
 				friend class EmROMReader;
 
 				DatabaseItemList	fItems;
-				string				fName;
+				std::string				fName;
 				unsigned long		fCreator, fType;
 				unsigned long		fCreationTime, fModificationTime, fBackupTime;
 				unsigned int		fFlags, fVersion;
@@ -180,8 +180,8 @@ class EmROMReader
 				ChunkType*			fSortInfoChunk;
 		};
 
-		typedef vector<DatabaseType> DatabaseList;
-		typedef map<unsigned long, map<int, int> > FeatureList;
+		typedef std::vector<DatabaseType> DatabaseList;
+		typedef std::map<unsigned long, std::map<int, int> > FeatureList;
 
 	public:
 
@@ -196,7 +196,7 @@ class EmROMReader
 		bool AcquireFeatures(void);
 		bool AcquireSplashDB(void);
 
-		bool ContainsDB(string dbName)	const;
+		bool ContainsDB(std::string dbName)	const;
 
 		void			Version(int& major,
 								int& minor,
@@ -220,13 +220,13 @@ class EmROMReader
 		bool GetFlagVZ(void)			const { return fFlagVZ; }
 		bool GetFlagSZ(void)			const { return fFlagSZ; }
 		UInt16 GetCardVersion(void)		const { return fCardVersion; }
-		string GetCardName(void)		const { return fCardName; }
-		string GetCardManufacturer(void) const { return fCardManuf; }
+		std::string GetCardName(void)		const { return fCardName; }
+		std::string GetCardManufacturer(void) const { return fCardManuf; }
 		UInt16 GetStoreVersion(void)	const { return fStoreVersion; }
 		UInt32 GetCompanyID(void)		const { return fCompanyID; }
 		UInt32 GetHalID(void)			const { return fHalID; }
 		UInt32 GetRomVersion(void)		const { return fRomVersion; }
-		string GetRomVersionString(void) const { return fRomVersionString; }
+		std::string GetRomVersionString(void) const { return fRomVersionString; }
 
 	private:
 
@@ -246,13 +246,13 @@ class EmROMReader
 		bool			fFlagSZ;
 
 		UInt16			fCardVersion;
-		string			fCardName, fCardManuf;
+		std::string			fCardName, fCardManuf;
 
 		UInt16			fStoreVersion;
 
 		UInt32			fCompanyID, fHalID;
 		UInt32			fRomVersion;
-		string			fRomVersionString;
+		std::string			fRomVersionString;
 
 		ChunkType*		fSplashChunk;
 };

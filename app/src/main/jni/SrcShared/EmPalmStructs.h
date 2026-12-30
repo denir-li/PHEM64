@@ -512,13 +512,13 @@ class PAS
 	template <class A>																\
 	INLINE_ EmAlias##type<A> EmAlias##type<A>::operator [] (int index)				\
 	{																				\
-		return EmAlias##type<A> ((ptr_type) (((char*) this->GetPtr ()) + index * this->GetSize ()));	\
+		return EmAlias##type<A> ((ptr_type)(uintptr_t) (((char*)(uintptr_t) this->GetPtr ()) + index * this->GetSize ()));	\
 	}																				\
 																					\
 	template <class A>																\
 	INLINE_ const EmAlias##type<A> EmAlias##type<A>::operator [] (int index) const	\
 	{																				\
-		return EmAlias##type<A> ((ptr_type) (((char*) this->GetPtr ()) + index * this->GetSize ()));	\
+		return EmAlias##type<A> ((ptr_type)(uintptr_t) (((char*)(uintptr_t) this->GetPtr ()) + index * this->GetSize ()));	\
 	}
 
 #define DEFINE_SCALAR_PROXY(type, asType)											\
@@ -585,9 +585,9 @@ class PAS
 	template <class A>																\
 	INLINE_ EmAlias##type<A>& EmAlias##type<A>::operator= (rhs_type val)			\
 	{																				\
-		if (sizeof (asType) == 1)		A::PutByte (this->GetPtr (), (unsigned char) (asType) val);		\
-		else if (sizeof (asType) == 2)	A::PutWord (this->GetPtr (), (unsigned short) (asType) val);	\
-		else if (sizeof (asType) == 4)	A::PutLong (this->GetPtr (), (unsigned long) (asType) val);		\
+		if (sizeof (asType) == 1)		A::PutByte (this->GetPtr (), (unsigned char) (asType)(uintptr_t) val);		\
+		else if (sizeof (asType) == 2)	A::PutWord (this->GetPtr (), (unsigned short) (asType)(uintptr_t) val);	\
+		else if (sizeof (asType) == 4)	A::PutLong (this->GetPtr (), (unsigned long) (asType)(uintptr_t) val);		\
 		else BadSetter ();															\
 																					\
 		return *this;																\
@@ -597,9 +597,9 @@ class PAS
 																					\
 	INLINE_ EmProxy##type& EmProxy##type::operator= (rhs_type val)					\
 	{																				\
-		if (sizeof (asType) == 1)		LAS::PutByte (this->GetPtr (), (unsigned char) (asType) val);	\
-		else if (sizeof (asType) == 2)	LAS::PutWord (this->GetPtr (), (unsigned short) (asType) val);	\
-		else if (sizeof (asType) == 4)	LAS::PutLong (this->GetPtr (), (unsigned long) (asType) val);	\
+		if (sizeof (asType) == 1)		LAS::PutByte (this->GetPtr (), (unsigned char) (asType)(uintptr_t) val);	\
+		else if (sizeof (asType) == 2)	LAS::PutWord (this->GetPtr (), (unsigned short) (asType)(uintptr_t) val);	\
+		else if (sizeof (asType) == 4)	LAS::PutLong (this->GetPtr (), (unsigned long) (asType)(uintptr_t) val);	\
 		else BadSetter ();															\
 																					\
 		return *this;																\
@@ -708,13 +708,13 @@ class PAS
 	template <class A>																\
 	INLINE_ EmAlias##type<A> EmAlias##type<A>::operator [] (int index)				\
 	{																				\
-		return EmAlias##type<A> ((ptr_type) (((char*) this->GetPtr ()) + index * this->GetSize ()));	\
+		return EmAlias##type<A> ((ptr_type)(uintptr_t) (((char*)(uintptr_t) this->GetPtr ()) + index * this->GetSize ()));	\
 	}																				\
 																					\
 	template <class A>																\
 	INLINE_ const EmAlias##type<A> EmAlias##type<A>::operator [] (int index) const	\
 	{																				\
-		return EmAlias##type<A> ((ptr_type) (((char*) this->GetPtr ()) + index * this->GetSize ()));	\
+		return EmAlias##type<A> ((ptr_type)(uintptr_t) (((char*)(uintptr_t) this->GetPtr ()) + index * this->GetSize ()));	\
 	}
 
 #define DEFINE_STRUCT_PROXY(type, size, FOR_EACH_FIELD)								\
@@ -778,12 +778,12 @@ class PAS
 
 #define MAKE_MEMBER_INITIALIZER_ALIAS(field_offset, field_type, field_name)			\
 																					\
-	, field_name((ptr_type) (((char*) fPtr) + field_offset))
+	, field_name((ptr_type)(uintptr_t) (((char*)(uintptr_t) fPtr) + field_offset))
 
 
 #define MAKE_MEMBER_INITIALIZER_PROXY(field_offset, field_type, field_name)			\
 																					\
-	, field_name((ptr_type) (((char*) this->GetPtr ()) + field_offset))
+	, field_name((ptr_type)(uintptr_t) (((char*)(uintptr_t) this->GetPtr ()) + field_offset))
 
 
 

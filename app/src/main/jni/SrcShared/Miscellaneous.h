@@ -103,7 +103,7 @@ class EmValueChanger
 };
 
 void		ValidateFormObjects		(FormPtr frm);
-void		CollectOKObjects		(FormPtr frm, vector<UInt16>& okObjects);
+void		CollectOKObjects		(FormPtr frm, std::vector<UInt16>& okObjects);
 
 Bool		PinRectInRect			(EmRect& inner, const EmRect& outer);
 
@@ -114,23 +114,24 @@ void		GetDatabases			(DatabaseInfoList& appList, Bool applicationsOnly);
 
 Bool		IsExecutable			(UInt32 dbType, UInt32 dbCreator, UInt16 dbAttrs);
 Bool		IsVisible				(UInt32 dbType, UInt32 dbCreator, UInt16 dbAttrs);
-void 		GetLoadableFileList 	(string directoryName, EmFileRefList& fileList);
+void 		GetLoadableFileList 	(std::string directoryName, EmFileRefList& fileList);
 void		GetFileContents			(const EmFileRef& file, Chunk& contents);
 
+void	TransformPenCoordinates (PointType& pt);
 void		InstallCalibrationInfo	(void);
 void		ResetCalibrationInfo	(void);
 void		ResetClocks				(void);
 void		SetHotSyncUserName		(const char*);
 
-void		SeparateList			(StringList& stringList, string str, char delimiter);
+void		SeparateList			(StringList& stringList, std::string str, char delimiter);
 
-void		RunLengthEncode			(void** srcPP, void** dstPP, long srcBytes, long dstBytes);
-void		RunLengthDecode			(void** srcPP, void** dstPP, long srcBytes, long dstBytes);
-long		RunLengthWorstSize		(long);
+void		RunLengthEncode			(void** srcPP, void** dstPP, int32 srcBytes, int32 dstBytes);
+void		RunLengthDecode			(void** srcPP, void** dstPP, int32 srcBytes, int32 dstBytes);
+int32		RunLengthWorstSize		(int32);
 
-void		GzipEncode				(void** srcPP, void** dstPP, long srcBytes, long dstBytes);
-void		GzipDecode				(void** srcPP, void** dstPP, long srcBytes, long dstBytes);
-long		GzipWorstSize			(long);
+void		GzipEncode				(void** srcPP, void** dstPP, int32 srcBytes, int32 dstBytes);
+void		GzipDecode				(void** srcPP, void** dstPP, int32 srcBytes, int32 dstBytes);
+int32		GzipWorstSize			(int32);
 
 int			CountBits				(uint32 v);
 inline int	CountBits				(uint16 v) { return CountBits ((uint32) (uint16) v); }
@@ -146,32 +147,32 @@ inline Bool	IsOdd					(uint32 v) { return (v & 1) != 0; }
 uint32		NextPowerOf2			(uint32 x);
 uint32		DateToDays				(uint32 year, uint32 month, uint32 day);
 
-string		GetLibraryName			(uint16 refNum);
+std::string	GetLibraryName			(uint16 refNum);
 
 Bool		GetSystemCallContext	(emuptr, SystemCallContext&);
 
-void		GetHostTime				(long* hour, long* min, long* sec);
-void		GetHostDate				(long* year, long* month, long* day);
+void		GetHostTime				(int32* hour, int32* min, int32* sec);
+void		GetHostDate				(int32* year, int32* month, int32* day);
 
 Bool		StartsWith				(const char* s, const char* pattern);
 Bool		EndsWith				(const char* s, const char* pattern);
-string		Strip					(const char* s, const char*, Bool leading, Bool trailing);
-string		Strip					(const string& s, const char*, Bool leading, Bool trailing);
-string		ReplaceString			(const string& source,
-									 const string& pattern,
-									 const string& replacement);
+std::string	Strip					(const char* s, const char*, Bool leading, Bool trailing);
+std::string	Strip					(const std::string& s, const char*, Bool leading, Bool trailing);
+std::string	ReplaceString			(const std::string& source,
+									 const std::string& pattern,
+									 const std::string& replacement);
 void		FormatInteger			(char* dest, uint32 integer);
-string		FormatInteger			(uint32 integer);
-string		FormatElapsedTime		(uint32 mSecs);
+std::string	FormatInteger			(uint32 integer);
+std::string	FormatElapsedTime		(uint32 mSecs);
 const char*	LaunchCmdToString		(UInt16 cmd);
 void		StackCrawlStrings		(const EmStackFrameList& stackCrawl,
 									 StringList& stackCrawlStrings);
-string		StackCrawlString 		(const EmStackFrameList& stackCrawl,
+std::string	StackCrawlString 		(const EmStackFrameList& stackCrawl,
 									 long maxLen, Bool includeFrameSize,
 									 emuptr oldStackLow);
 
-typedef pair <RAMSizeType, string>	MemoryText;
-typedef vector <MemoryText>			MemoryTextList;
+typedef std::pair<RAMSizeType, std::string>	MemoryText;
+typedef std::vector<MemoryText>			MemoryTextList;
 
 void		GetMemoryTextList		(MemoryTextList& memoryList);
 

@@ -18,11 +18,12 @@
 #include "EmHAL.h"				// EmHAL::GetROMSize
 #include "EmBankROM.h"			// EmBankROM::GetMemoryStart
 
+using namespace std;
 
 // Given a register (specified by its field name), return its address
 // in emulated space.
 
-#define addressof(reg)				\
+#define hwr_addressof(reg)				\
 	(this->GetAddressStart () + fRegs.offsetof_##reg ())
 
 
@@ -31,12 +32,12 @@
 #define INSTALL_HANDLER(read, write, reg)			\
 	this->SetHandler (	(ReadFunction) &EmRegsUSBVisor::read,		\
 						(WriteFunction) &EmRegsUSBVisor::write,		\
-						addressof (reg),			\
+						hwr_addressof (reg),			\
 						fRegs.reg.GetSize ())
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::EmRegsUSBVisor
+//		ï¿½ EmRegsUSBVisor::EmRegsUSBVisor
 // ---------------------------------------------------------------------------
 
 EmRegsUSBVisor::EmRegsUSBVisor (void)
@@ -45,7 +46,7 @@ EmRegsUSBVisor::EmRegsUSBVisor (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::~EmRegsUSBVisor
+//		ï¿½ EmRegsUSBVisor::~EmRegsUSBVisor
 // ---------------------------------------------------------------------------
 
 EmRegsUSBVisor::~EmRegsUSBVisor (void)
@@ -54,7 +55,7 @@ EmRegsUSBVisor::~EmRegsUSBVisor (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::Initialize
+//		ï¿½ EmRegsUSBVisor::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBVisor::Initialize (void)
@@ -64,7 +65,7 @@ void EmRegsUSBVisor::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::Reset
+//		ï¿½ EmRegsUSBVisor::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBVisor::Reset (Bool hardwareReset)
@@ -79,7 +80,7 @@ void EmRegsUSBVisor::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::Save
+//		ï¿½ EmRegsUSBVisor::Save
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBVisor::Save (SessionFile& f)
@@ -89,7 +90,7 @@ void EmRegsUSBVisor::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::Load
+//		ï¿½ EmRegsUSBVisor::Load
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBVisor::Load (SessionFile& f)
@@ -99,7 +100,7 @@ void EmRegsUSBVisor::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::Dispose
+//		ï¿½ EmRegsUSBVisor::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBVisor::Dispose (void)
@@ -109,7 +110,7 @@ void EmRegsUSBVisor::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::SetSubBankHandlers
+//		ï¿½ EmRegsUSBVisor::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBVisor::SetSubBankHandlers (void)
@@ -126,7 +127,7 @@ void EmRegsUSBVisor::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::GetRealAddress
+//		ï¿½ EmRegsUSBVisor::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegsUSBVisor::GetRealAddress (emuptr address)
@@ -136,7 +137,7 @@ uint8* EmRegsUSBVisor::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::GetAddressStart
+//		ï¿½ EmRegsUSBVisor::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegsUSBVisor::GetAddressStart (void)
@@ -155,7 +156,7 @@ emuptr EmRegsUSBVisor::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBVisor::GetAddressRange
+//		ï¿½ EmRegsUSBVisor::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsUSBVisor::GetAddressRange (void)

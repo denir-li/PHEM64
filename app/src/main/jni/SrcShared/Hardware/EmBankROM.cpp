@@ -27,6 +27,7 @@
 #include "SessionFile.h"		// WriteROMFileReference
 #include "Strings.r.h"			// kStr_BadChecksum
 
+using namespace std;
 
 // Private function declarations
 
@@ -48,7 +49,7 @@ class Card
 emuptr	  EmBankROM::gROMMemoryStart	  = kDefaultROMMemoryStart;
 
 // ===========================================================================
-//		� ROM Bank Accessors
+//		• ROM Bank Accessors
 // ===========================================================================
 // These functions provide fetch and store access to the emulator's read only
 // memory.
@@ -122,7 +123,7 @@ void EmBankROM::Initialize (EmStream& romStream)
 
 void EmBankROM::Reset (Bool /*hardwareReset*/)
 {
-	memset (gROM_MetaMemory, 0, gROMImage_Size);
+	memset (gROM_MetaMemory, 0, gROMBank_Size);
 }
 
 
@@ -237,7 +238,7 @@ void EmBankROM::SetBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::GetLong
+//		• EmBankROM::GetLong
 // ---------------------------------------------------------------------------
 
 uint32 EmBankROM::GetLong (emuptr address)
@@ -290,7 +291,7 @@ uint32 EmBankROM::GetLong (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::GetWord
+//		• EmBankROM::GetWord
 // ---------------------------------------------------------------------------
 
 uint32 EmBankROM::GetWord (emuptr address)
@@ -341,7 +342,7 @@ uint32 EmBankROM::GetWord (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::GetByte
+//		• EmBankROM::GetByte
 // ---------------------------------------------------------------------------
 
 uint32 EmBankROM::GetByte (emuptr address)
@@ -385,7 +386,7 @@ uint32 EmBankROM::GetByte (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::SetLong
+//		• EmBankROM::SetLong
 // ---------------------------------------------------------------------------
 
 void EmBankROM::SetLong (emuptr address, uint32 value)
@@ -436,7 +437,7 @@ void EmBankROM::SetLong (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::SetWord
+//		• EmBankROM::SetWord
 // ---------------------------------------------------------------------------
 
 void EmBankROM::SetWord (emuptr address, uint32 value)
@@ -485,7 +486,7 @@ void EmBankROM::SetWord (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::SetByte
+//		• EmBankROM::SetByte
 // ---------------------------------------------------------------------------
 
 void EmBankROM::SetByte (emuptr address, uint32 value)
@@ -527,7 +528,7 @@ void EmBankROM::SetByte (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::ValidAddress
+//		• EmBankROM::ValidAddress
 // ---------------------------------------------------------------------------
 
 int EmBankROM::ValidAddress (emuptr address, uint32 size)
@@ -540,7 +541,7 @@ int EmBankROM::ValidAddress (emuptr address, uint32 size)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::GetRealAddress
+//		• EmBankROM::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankROM::GetRealAddress (emuptr address)
@@ -554,7 +555,7 @@ uint8* EmBankROM::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::GetMetaAddress
+//		• EmBankROM::GetMetaAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankROM::GetMetaAddress (emuptr address)
@@ -568,7 +569,7 @@ uint8* EmBankROM::GetMetaAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::AddOpcodeCycles
+//		• EmBankROM::AddOpcodeCycles
 // ---------------------------------------------------------------------------
 
 void EmBankROM::AddOpcodeCycles (void)
@@ -580,7 +581,7 @@ void EmBankROM::AddOpcodeCycles (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::AddressError
+//		• EmBankROM::AddressError
 // ---------------------------------------------------------------------------
 
 void EmBankROM::AddressError (emuptr address, long size, Bool forRead)
@@ -591,7 +592,7 @@ void EmBankROM::AddressError (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankROM::InvalidAccess
+//		• EmBankROM::InvalidAccess
 // ---------------------------------------------------------------------------
 
 void EmBankROM::InvalidAccess (emuptr address, long size, Bool forRead)
@@ -699,8 +700,17 @@ void EmBankROM::LoadROM (EmStream& hROM)
 
 	// Read in the ROM image.
 
-	StMemory	romImage (gROMImage_Size);
-	StMemory	romMetaImage (gROMImage_Size);
+	// Some ROM files, such as those of the AlphaSmart Dana, are smaller than the chip. Addresses
+	// are masked with the size of the chip, so provide all of it and make the rest look like
+	// erased flash.
+	// 有些 ROM 檔（例如 AlphaSmart Dana）比晶片容量小。位址是以晶片容量遮罩，因此要配置完整容量，
+	// 並讓其餘部分看起來像已抹除的快閃記憶體。
+
+	StMemory	romImage (gROMBank_Size);
+	StMemory	romMetaImage (gROMBank_Size);
+
+	memset (romImage.Get () + gROMImage_Size, 0xFF, gROMBank_Size - gROMImage_Size);
+	memset (romMetaImage.Get (), 0, gROMBank_Size);
 
 	hROM.SetMarker (0, kStreamFromStart);
 	hROM.GetBytes (romImage.Get () + bufferOffset, hROM.GetLength());
@@ -739,7 +749,13 @@ void EmBankROM::LoadROM (EmStream& hROM)
 	EmAliasCardHeaderType<LAS>	cardHdr (romImage.Get ());
 
 	EmAssert (gSession);
-	if (Card::SupportsEZ (cardHdr))
+	if (gSession->GetDevice ().Supports68SZ328 ())
+	{
+		// ROMs for the 68SZ328 do not reliably set the flag for it.
+		// EmDevice::SupportsROM has already checked the HAL ID.
+		// 68SZ328 的 ROM 不一定會正確設定對應旗標；EmDevice::SupportsROM 已檢查過 HAL 識別碼。
+	}
+	else if (Card::SupportsEZ (cardHdr))
 	{
 		if (!gSession->GetDevice ().Supports68EZ328 ())
 		{
@@ -807,7 +823,7 @@ void EmBankROM::LoadROM (EmStream& hROM)
 #pragma mark -
 
 // ===========================================================================
-//		� Flash Bank Accessors
+//		• Flash Bank Accessors
 // ===========================================================================
 // These functions provide fetch and store access to the emulator's read only
 // memory.
@@ -1093,7 +1109,7 @@ void EmBankFlash::SetBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::GetLong
+//		• EmBankFlash::GetLong
 // ---------------------------------------------------------------------------
 
 uint32 EmBankFlash::GetLong (emuptr address)
@@ -1103,7 +1119,7 @@ uint32 EmBankFlash::GetLong (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::GetWord
+//		• EmBankFlash::GetWord
 // ---------------------------------------------------------------------------
 
 uint32 EmBankFlash::GetWord (emuptr address)
@@ -1189,7 +1205,7 @@ uint32 EmBankFlash::GetWord (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::GetByte
+//		• EmBankFlash::GetByte
 // ---------------------------------------------------------------------------
 
 uint32 EmBankFlash::GetByte (emuptr address)
@@ -1199,7 +1215,7 @@ uint32 EmBankFlash::GetByte (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::SetLong
+//		• EmBankFlash::SetLong
 // ---------------------------------------------------------------------------
 
 void EmBankFlash::SetLong (emuptr address, uint32 value)
@@ -1209,7 +1225,7 @@ void EmBankFlash::SetLong (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::SetWord
+//		• EmBankFlash::SetWord
 // ---------------------------------------------------------------------------
 
 void EmBankFlash::SetWord (emuptr address, uint32 value)
@@ -1394,7 +1410,7 @@ void EmBankFlash::SetWord (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::SetByte
+//		• EmBankFlash::SetByte
 // ---------------------------------------------------------------------------
 
 void EmBankFlash::SetByte (emuptr address, uint32 value)
@@ -1404,7 +1420,7 @@ void EmBankFlash::SetByte (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::ValidAddress
+//		• EmBankFlash::ValidAddress
 // ---------------------------------------------------------------------------
 
 int EmBankFlash::ValidAddress (emuptr address, uint32 size)
@@ -1414,7 +1430,7 @@ int EmBankFlash::ValidAddress (emuptr address, uint32 size)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::GetRealAddress
+//		• EmBankFlash::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankFlash::GetRealAddress (emuptr address)
@@ -1428,7 +1444,7 @@ uint8* EmBankFlash::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::GetMetaAddress
+//		• EmBankFlash::GetMetaAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmBankFlash::GetMetaAddress (emuptr address)
@@ -1442,7 +1458,7 @@ uint8* EmBankFlash::GetMetaAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		� EmBankFlash::AddOpcodeCycles
+//		• EmBankFlash::AddOpcodeCycles
 // ---------------------------------------------------------------------------
 
 void EmBankFlash::AddOpcodeCycles (void)
@@ -1456,11 +1472,11 @@ void EmBankFlash::AddOpcodeCycles (void)
 #pragma mark -
 
 // ===========================================================================
-//		� Card
+//		• Card
 // ===========================================================================
 
 // ---------------------------------------------------------------------------
-//		� Card::CheckCardHeader
+//		• Card::CheckCardHeader
 // ---------------------------------------------------------------------------
 // Determines if the memory pointed to looks like a card header.
 
@@ -1491,7 +1507,7 @@ Bool Card::CheckCardHeader (const EmProxyCardHeaderType& cardHdr)
 
 
 // ---------------------------------------------------------------------------
-//		� Card::CheckChecksum
+//		• Card::CheckChecksum
 // ---------------------------------------------------------------------------
 // Determines if the memory pointed to looks like a card header.
 
@@ -1530,6 +1546,16 @@ Bool Card::CheckChecksum (const void* p, uint32 fileLength)
 		// Now calculate the second part.
 
 		UInt32	skipSize = chunkSize + cardHdr.checksumValue.GetSize ();
+
+		// Don't run off the end of the buffer if the header is corrupt.
+		// 標頭損毀時，避免讀取超出緩衝區範圍。
+
+		if (cardHdr.checksumBytes < skipSize || cardHdr.checksumBytes > fileLength)
+		{
+			Errors::DoDialog (kStr_BadChecksum, kDlgFlags_OK);
+			return false;
+		}
+
 		checksumValue = Crc16CalcBigBlock (
 			((char*) p) + skipSize,
 			cardHdr.checksumBytes - skipSize,
@@ -1548,7 +1574,7 @@ Bool Card::CheckChecksum (const void* p, uint32 fileLength)
 
 
 // ---------------------------------------------------------------------------
-//		� Card::Supports328
+//		• Card::Supports328
 // ---------------------------------------------------------------------------
 
 Bool Card::Supports328 (const EmAliasCardHeaderType<LAS>& cardHdr)
@@ -1565,7 +1591,7 @@ Bool Card::Supports328 (const EmAliasCardHeaderType<LAS>& cardHdr)
 
 
 // ---------------------------------------------------------------------------
-//		� Card::SupportsEZ
+//		• Card::SupportsEZ
 // ---------------------------------------------------------------------------
 
 Bool Card::SupportsEZ (const EmAliasCardHeaderType<LAS>& cardHdr)
@@ -1582,7 +1608,7 @@ Bool Card::SupportsEZ (const EmAliasCardHeaderType<LAS>& cardHdr)
 
 
 // ---------------------------------------------------------------------------
-//		� Card::SupportsVZ
+//		• Card::SupportsVZ
 // ---------------------------------------------------------------------------
 #define	memCardHeaderFlagVZ			0x0040	// ROM Supports 68VZ328 processor
 
@@ -1600,7 +1626,7 @@ Bool Card::SupportsVZ (const EmAliasCardHeaderType<LAS>& cardHdr)
 
 
 // ---------------------------------------------------------------------------
-//		� Card::SupportsSZ
+//		• Card::SupportsSZ
 // ---------------------------------------------------------------------------
 #define	memCardHeaderFlagSZ			0x0080	// ROM Supports 68SZ328 processor
 

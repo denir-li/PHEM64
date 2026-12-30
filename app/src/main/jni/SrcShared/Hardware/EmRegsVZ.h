@@ -42,7 +42,7 @@ class EmRegsVZ : public EmRegs, public EmHALHandler
 		virtual uint32			GetAddressRange			(void);
 
 		// EmHALHandler overrides
-		virtual void			Cycle					(Bool sleeping);
+		virtual void			Cycle					(Bool sleeping, int cycles);
 		virtual void			CycleSlowly				(Bool sleeping);
 
 		virtual void			ButtonEvent				(SkinElementType, Bool buttonIsDown);
@@ -67,6 +67,10 @@ class EmRegsVZ : public EmRegs, public EmHALHandler
 		virtual Bool			GetCanStop				(void);
 		virtual Bool			GetAsleep				(void);
 
+		virtual void			SetAccurateTimers		(bool accurate);
+		virtual int				GetSleepCyclesPerTick	(void);
+		virtual int32			GetCyclesUntilNextInterrupt (void);
+
 		virtual uint8			GetPortInputValue		(int);
 		virtual uint8			GetPortInternalValue	(int);
 		virtual void			PortDataChanged			(int, uint8, uint8);
@@ -90,7 +94,11 @@ class EmRegsVZ : public EmRegs, public EmHALHandler
 		void					intStatusHiWrite		(emuptr address, int size, uint32 value);
 		void					portXDataWrite			(emuptr address, int size, uint32 value);
 		void					portDIntReqEnWrite		(emuptr address, int size, uint32 value);
+		void					tmr1ControlWrite		(emuptr address, int size, uint32 value);
+		void					tmr1PrescalerWrite		(emuptr address, int size, uint32 value);
+		void					UpdateTimer1Divider		(void);
 		void					tmr1StatusWrite			(emuptr address, int size, uint32 value);
+		void					tmr2ControlWrite		(emuptr address, int size, uint32 value);
 		void					tmr2StatusWrite			(emuptr address, int size, uint32 value);
 		void					spiCont1Write			(emuptr address, int size, uint32 value);
 		void					spiMasterControlWrite	(emuptr address, int size, uint32 value);
@@ -101,16 +109,16 @@ class EmRegsVZ : public EmRegs, public EmHALHandler
 		void					rtcIntStatusWrite		(emuptr address, int size, uint32 value);
 		void					rtcIntEnableWrite		(emuptr address, int size, uint32 value);
 
-	protected:
-		void					HotSyncEvent			(Bool buttonIsDown);
+		virtual void			HotSyncEvent			(Bool buttonIsDown) override;
 
+	protected:
 		virtual uint8			GetKeyBits				(void);
 		virtual uint16			ButtonToBits			(SkinElementType);
 		virtual EmSPISlave*		GetSPISlave				(void);
 
 	protected:
 		void					UpdateInterrupts		(void);
-		void					UpdatePortDInterrupts	(void);
+		virtual void			UpdatePortDInterrupts	(void);
 		void					UpdateRTCInterrupts		(void);
 
 	protected:
@@ -138,6 +146,13 @@ class EmRegsVZ : public EmRegs, public EmHALHandler
 		uint32					fSec;
 		uint32					fTick;
 		uint32					fCycle;
+
+		bool					fAccurateTimers;
+		int						fTmr1CycleAccum;
+		int						fTmr1Shift;
+		int						fTmr1ShiftMask;
+		int						fTmr1Divider;		// CPU cycles per tick of timer 1
+		int						fTmr2CycleAccum;
 
 		EmUARTDragonball*		fUART[2];
 };

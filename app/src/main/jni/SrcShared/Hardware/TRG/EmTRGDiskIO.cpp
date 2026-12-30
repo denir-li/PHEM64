@@ -22,6 +22,8 @@
 #include "EmCommon.h"
 #include "EmTRGDiskIO.h"
 
+using namespace std;
+
 #define CFFILE_NAME   "trgdrv.dat"
 #define SDFILE_NAME   "trgdrvsd.dat"
 

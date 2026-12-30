@@ -14,9 +14,10 @@
 #include "EmCommon.h"
 #include "EmThreadSafeQueue.h"
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue
+//		ï¿½ EmThreadSafeQueue
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -32,7 +33,7 @@ EmThreadSafeQueue<T>::EmThreadSafeQueue (int maxSize) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue
+//		ï¿½ EmThreadSafeQueue
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -42,7 +43,7 @@ EmThreadSafeQueue<T>::~EmThreadSafeQueue (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue::Put
+//		ï¿½ EmThreadSafeQueue::Put
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -62,7 +63,7 @@ void EmThreadSafeQueue<T>::Put (const T& value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue::Get
+//		ï¿½ EmThreadSafeQueue::Get
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -83,7 +84,7 @@ T EmThreadSafeQueue<T>::Get (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue::Peek
+//		ï¿½ EmThreadSafeQueue::Peek
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -103,7 +104,7 @@ T EmThreadSafeQueue<T>::Peek (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue::GetFree
+//		ï¿½ EmThreadSafeQueue::GetFree
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -116,7 +117,7 @@ int EmThreadSafeQueue<T>::GetFree (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue::GetUsed
+//		ï¿½ EmThreadSafeQueue::GetUsed
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -129,7 +130,7 @@ int EmThreadSafeQueue<T>::GetUsed (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue::WaitForDataAvailable
+//		ï¿½ EmThreadSafeQueue::WaitForDataAvailable
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -154,7 +155,7 @@ Bool EmThreadSafeQueue<T>::WaitForDataAvailable (long timeoutms)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue::Clear
+//		ï¿½ EmThreadSafeQueue::Clear
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -167,7 +168,7 @@ void EmThreadSafeQueue<T>::Clear (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmThreadSafeQueue::GetMaxSize
+//		ï¿½ EmThreadSafeQueue::GetMaxSize
 // ---------------------------------------------------------------------------
 
 template <class T>
@@ -178,9 +179,9 @@ int EmThreadSafeQueue<T>::GetMaxSize (void)
 
 // Instantiate the ones we want.
 
-#include "EmSession.h"			// uint8 (Byte), EmButtonEvent, EmKeyEvent, EmPenEvent
+#include "EmSession.h"			// uint8 (Byte), EmKeyEvent, EmPenEvent
 
 template class EmThreadSafeQueue<uint8>;
-template class EmThreadSafeQueue<EmButtonEvent>;
 template class EmThreadSafeQueue<EmKeyEvent>;
+template class EmThreadSafeQueue<uint16>;
 template class EmThreadSafeQueue<EmPenEvent>;

@@ -41,6 +41,7 @@
 
 #include "ctype.h"				// isspace, isdigit, isxdigit
 
+using namespace std;
 
 #define PRINTF	if (!LogHLDebugger ()) ; else LogAppendMsg
 
@@ -122,12 +123,14 @@ static CSocket*			gDebuggerSocket1;	 // TCP socket on user-defined port
 static CSocket*			gDebuggerSocket2;	 // TCP socket on port 2000
 static CSocket*			gDebuggerSocket3;	 // Platform-specific socket
 static CTCPSocket*		gConnectedDebugSocket;
+static Bool				gForceDebuggerSockets;	// --slp-debugger CLI flag (this run only,
+												// never persisted to preferences)
 
 
 #pragma mark -
 
 // ===========================================================================
-//		� Debug
+//		� Debug
 // ===========================================================================
 
 /***********************************************************************
@@ -417,7 +420,7 @@ void Debug::Reset (void)
 
 void Debug::Save (SessionFile& f)
 {
-	const long	kCurrentVersion = 1;
+	const int32	kCurrentVersion = 1;
 
 	Chunk			chunk;
 	EmStreamChunk	s (chunk);
@@ -440,7 +443,7 @@ void Debug::Save (SessionFile& f)
 	int ii;
 	for (ii = 0; ii < dbgTotalBreakpoints; ++ii)
 	{
-		s << (emuptr) gDebuggerGlobals.bp[ii].addr;
+		s << (emuptr)(uintptr_t) gDebuggerGlobals.bp[ii].addr;
 		s << gDebuggerGlobals.bp[ii].enabled;
 		s << gDebuggerGlobals.bp[ii].installed;
 
@@ -505,7 +508,7 @@ void Debug::Load (SessionFile& f)
 	Chunk	chunk;
 	if (f.ReadDebugInfo (chunk))
 	{
-		long			version;
+		int32			version;
 		EmStreamChunk	s (chunk);
 
 		bool			dummyBool;
@@ -532,7 +535,7 @@ void Debug::Load (SessionFile& f)
 			for (ii = 0; ii < dbgTotalBreakpoints; ++ii)
 			{
 				emuptr temp;
-				s >> temp; gDebuggerGlobals.bp[ii].addr = (MemPtr) temp;
+				s >> temp; gDebuggerGlobals.bp[ii].addr = (MemPtr)(uintptr_t) temp;
 				s >> gDebuggerGlobals.bp[ii].enabled;
 				s >> gDebuggerGlobals.bp[ii].installed;
 				
@@ -1103,6 +1106,25 @@ Bool Debug::HandleSystemCall (const SystemCallContext& context)
 }
 
 
+// Find which enabled breakpoint slot covers the given PC (dialog text only).
+// -1 when none matches (e.g. an explicit DbgBreak from guest code, or an
+// A-Trap break).
+
+static int PrvBreakpointIndexForPC (emuptr pc)
+{
+	for (int ii = 0; ii < dbgTotalBreakpoints; ++ii)
+	{
+		if (gDebuggerGlobals.bp[ii].enabled &&
+			gDebuggerGlobals.bp[ii].addr == (MemPtr)(uintptr_t) pc)
+		{
+			return ii;
+		}
+	}
+
+	return -1;
+}
+
+
 /***********************************************************************
  *
  * FUNCTION:	Debug::EnterDebugger
@@ -1240,7 +1262,35 @@ ErrCode Debug::EnterDebugger (ExceptionNumber reason, SLP* slp)
 	}
 	else
 	{
-		PRINTF ("Failed to enter debug mode.");
+		// No external SLP debugger is attached.  Pre-Phase-3 the hit was
+		// silently ignored here (landmine #1).  Surface it instead as the
+		// same deferred-error dialog watch/spy use: the CPU blocks on a
+		// Continue/Debug/Reset dialog (blocked_on_ui) that ReControl's
+		// `dialog` / `dialog respond continue` can drive.  Scheduling is
+		// CPU-thread-safe — identical to Debug::DoCheckWatchpoint.
+
+		emuptr	pc = m68k_getpc ();
+
+		EmAssert (gSession);
+
+		// Schedule the breakpoint dialog ONLY for a fresh hit during normal
+		// execution.  If a deferred-error dialog is already being handled
+		// (AreDeferredErrorsBeingHandled) — e.g. the user clicked "Debug" on
+		// this very dialog with no external debugger attached, re-entering us
+		// through HandleDialog → EnterDebugger — scheduling would push onto
+		// the deferred-error queue mid-iteration (asserts under POSE_DEBUG,
+		// mutates the in-flight std::list in release).  Skip it; HandleDialog's
+		// do/while simply re-shows the current dialog, matching the watchpoint
+		// twin's Debug-button behavior.
+
+		if (!EmSession::AreDeferredErrorsBeingHandled ())
+			gSession->ScheduleDeferredError (
+					new EmDeferredErrBreakpoint (::PrvBreakpointIndexForPC (pc), pc));
+
+		PRINTF ("No debugger attached; breakpoint dialog %s.",
+				EmSession::AreDeferredErrorsBeingHandled ()
+						? "already up (re-entrant Debug); re-showing"
+						: "scheduled");
 	}
 
 	PRINTF ("Exiting Debug::EnterDebugger.");
@@ -1273,7 +1323,7 @@ ErrCode Debug::ExitDebugger (void)
 		if (gDebuggerGlobals.bp[ii].enabled == false)
 			continue;
 
-		emuptr addr = (emuptr) gDebuggerGlobals.bp[ii].addr;
+		emuptr addr = (emuptr)(uintptr_t) gDebuggerGlobals.bp[ii].addr;
 		if (!addr)
 			continue;
 
@@ -1365,7 +1415,7 @@ void Debug::InstallInstructionBreaks (void)
 	{
 		if (gDebuggerGlobals.bp[ii].enabled)
 		{
-			MetaMemory::MarkInstructionBreak ((emuptr) gDebuggerGlobals.bp[ii].addr);
+			MetaMemory::MarkInstructionBreak ((emuptr)(uintptr_t) gDebuggerGlobals.bp[ii].addr);
 		}
 	}
 }
@@ -1391,7 +1441,7 @@ void Debug::RemoveInstructionBreaks (void)
 	{
 		if (gDebuggerGlobals.bp[ii].enabled)
 		{
-			MetaMemory::UnmarkInstructionBreak ((emuptr) gDebuggerGlobals.bp[ii].addr);
+			MetaMemory::UnmarkInstructionBreak ((emuptr)(uintptr_t) gDebuggerGlobals.bp[ii].addr);
 		}
 	}
 }
@@ -1541,7 +1591,7 @@ void Debug::SetBreakpoint (int index, emuptr addr, BreakpointCondition* c)
 
 	gDebuggerGlobals.bp[index].enabled		= true;
 	gDebuggerGlobals.bp[index].installed	= false;
-	gDebuggerGlobals.bp[index].addr			= (MemPtr) addr;
+	gDebuggerGlobals.bp[index].addr			= (MemPtr)(uintptr_t) addr;
 	gDebuggerGlobals.bpCondition[index]		= c;
 
 	gSession->InstallInstructionBreaks ();
@@ -1869,7 +1919,7 @@ Bool BreakpointCondition::Evaluate (void)
 
 void Debug::ConditionalBreak (void)
 {
-	MemPtr	bpAddress = (MemPtr) m68k_getpc ();
+	MemPtr	bpAddress = (MemPtr)(uintptr_t) m68k_getpc ();
 
 	// Loop over the breakpoints to see if we've hit one.
 
@@ -1933,13 +1983,25 @@ static void PrvFireUpSocket (CSocket*& s)
 	}
 }
 
+void Debug::ForceSocketsThisRun (void)
+{
+	gForceDebuggerSockets = true;
+}
+
 void Debug::CreateListeningSockets (void)
 {
+	// Phase 3b (landmine #8): the SLP debugger sockets are OFF by default.
+	// Opt in with the SLPDebugger preference or the --slp-debugger CLI flag.
+	// (Off also disarms the EventCallback stop-on-connect path entirely.)
+	Preference<bool>	enabledPref (kPrefKeySLPDebugger);
 	Preference<long>	portPref (kPrefKeyDebuggerSocketPort);
 
 	EmAssert (gDebuggerSocket1 == NULL);
 	EmAssert (gDebuggerSocket2 == NULL);
 	EmAssert (gDebuggerSocket3 == NULL);
+
+	if (!*enabledPref && !gForceDebuggerSockets)
+		return;
 
 	if (*portPref != 0)
 	{
@@ -2051,10 +2113,19 @@ void Debug::EventCallback (CSocket* s, int event)
 
 			if (EmPatchState::UIInitialized ())
 			{
-				EmSessionStopper	stopper (gSession, kStopOnSysCall);
+				// Bounded (Phase 3b): an unstoppable CPU must not wedge the
+				// UI thread on a debugger connect (landmine #8).  The 'gdbS'
+				// feature is best-effort; skipping it degrades prc-tools
+				// auto-break, nothing else.
+				EmSessionStopper	stopper (gSession, kStopOnSysCall, 5000);
 				if (stopper.Stopped ())
 				{
 					::FtrSet ('gdbS', 0, 0x12BEEF34);
+				}
+				else
+				{
+					fprintf (stderr, "POSE64: SLP connect: CPU did not stop "
+							 "within 5000ms; skipping gdbS feature set\n");
 				}
 			}
 			break;
@@ -2081,10 +2152,19 @@ void Debug::EventCallback (CSocket* s, int event)
 
 			if (EmPatchState::UIInitialized ())
 			{
-				EmSessionStopper	stopper (gSession, kStopOnSysCall);
+				// Bounded (Phase 3b): an unstoppable CPU must not wedge the
+				// UI thread on a debugger disconnect (landmine #8).  The 'gdbS'
+				// feature is best-effort; skipping it degrades prc-tools
+				// auto-break, nothing else.
+				EmSessionStopper	stopper (gSession, kStopOnSysCall, 5000);
 				if (stopper.Stopped ())
 				{
 					::FtrUnregister ('gdbS', 0);
+				}
+				else
+				{
+					fprintf (stderr, "POSE64: SLP disconnect: CPU did not stop "
+							 "within 5000ms; skipping gdbS feature unregister\n");
 				}
 			}
 

@@ -20,6 +20,7 @@
 #include "EmStructs.h"
 #include "Miscellaneous.h"
 
+using namespace std;
 
 
 /***********************************************************************

@@ -11,6 +11,9 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// Android version of the document, which represents the current session. Everything of interest
+// is in EmDocument.
+// Android 版的文件物件，代表目前的工作階段。主要功能都在 EmDocument。
 #include "EmCommon.h"
 #include "EmDocumentAndroid.h"
 
@@ -22,16 +25,20 @@
 #include <stdlib.h>
 #include <string.h>
 
+using namespace std;
+
 
 EmDocumentAndroid*	gHostDocument;
 
 // ---------------------------------------------------------------------------
-//		� EmDocument::HostCreateDocument
+//		• EmDocument::HostCreateDocument
 // ---------------------------------------------------------------------------
 // Create our document instance.  This is the one and only function that
 // creates the document.  Being in a platform-specific file, it can create
 // any subclass of EmDocument it likes (in particular, one specific to our
 // platform).
+// 建立文件物件；整個程式只有這個函式會建立它。由於位於平台專屬檔案，可建立任何
+// EmDocument 的衍生類別。
 
 EmDocument* EmDocument::HostCreateDocument (void)
 {
@@ -85,9 +92,10 @@ EmDocumentAndroid::~EmDocumentAndroid (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmDocumentAndroid::HostSaveScreen
+//		• EmDocumentAndroid::HostSaveScreen
 // ---------------------------------------------------------------------------
 // Save the current contents of the LCD buffer to the given file.
+// 將 LCD 內容存成檔案。（Android 上尚未實作。）
 
 void EmDocumentAndroid::HostSaveScreen (const EmFileRef& destRef)
 {

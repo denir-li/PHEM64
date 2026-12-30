@@ -31,7 +31,11 @@
 #include "SessionFile.h"		// SessionFile::Write
 
 #include <algorithm>			// find
+#include <atomic>				// std::atomic (verdict-cache generation)
 #include <ctype.h>				// islower
+#include <map>					// std::map (verdict cache)
+
+using namespace std;
 
 struct EmTaggedPalmChunk : public EmPalmChunk
 {
@@ -53,6 +57,48 @@ static EmTaggedPalmChunk		gLastChunk;
 static vector<MemHandle>		gBitmapHandleList;
 static vector<MemPtr>			gBitmapPointerList;
 
+// ---------------------------------------------------------------------------
+// Landmine #7: per-site verdict cache.  A "site" is (PC, meta-bit
+// signature, r/w).  GetWhatHappened/AllowForBugs cost whole-chunk code
+// scans and heap walks PER ACCESS; analyzing each site once per arming
+// and suppressing repeats is what makes the check flags usable.  All
+// mutation of gCheckVerdicts happens on the CPU thread (ProbableCause /
+// ChunkUnlocked / lazy generation-clear); other threads request
+// invalidation by bumping gVerdictGenRequested.
+// ---------------------------------------------------------------------------
+
+struct EmCheckVerdictKey
+{
+	emuptr	pc;
+	long	size;		// several forgiveness checks are size-conditioned
+	uint8	metaSig;
+	Bool	forRead;
+
+	bool operator< (const EmCheckVerdictKey& o) const
+	{
+		if (pc != o.pc)				return pc < o.pc;
+		if (size != o.size)			return size < o.size;
+		if (metaSig != o.metaSig)	return metaSig < o.metaSig;
+		return forRead < o.forRead;
+	}
+};
+
+struct EmCheckVerdictEntry
+{
+	Errors::EAccessType	verdict;
+	emuptr				chunkStart;		// containing chunk body, for ChunkUnlocked
+	emuptr				chunkEnd;
+	uint64				hits;
+};
+
+typedef map<EmCheckVerdictKey, EmCheckVerdictEntry>	EmCheckVerdictMap;
+
+static EmCheckVerdictMap		gCheckVerdicts;
+static std::atomic<uint32_t>	gVerdictGenRequested (0);
+static uint32_t					gVerdictGenApplied;		// CPU thread only
+static Bool						gVerdictCacheable;		// CPU thread only
+static const size_t				kMaxVerdictEntries = 512;
+
 enum
 {
 	kUIWindow,
@@ -71,7 +117,7 @@ static Bool PrvForEachUIObject (IterFn fn, void* data);
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::Initialize
+//		ï¿½ MetaMemory::Initialize
 // ---------------------------------------------------------------------------
 
 void MetaMemory::Initialize (void)
@@ -80,7 +126,7 @@ void MetaMemory::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::Reset
+//		ï¿½ MetaMemory::Reset
 // ---------------------------------------------------------------------------
 
 void MetaMemory::Reset (void)
@@ -90,16 +136,18 @@ void MetaMemory::Reset (void)
 
 	gBitmapHandleList.clear ();
 	gBitmapPointerList.clear ();
+
+	MetaMemory::InvalidateCheckVerdicts ();
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::Save
+//		ï¿½ MetaMemory::Save
 // ---------------------------------------------------------------------------
 
 void MetaMemory::Save (SessionFile& f)
 {
-	const long	kCurrentVersion = 1;
+	const int32	kCurrentVersion = 1;
 
 	Chunk			chunk;
 	EmStreamChunk	s (chunk);
@@ -117,7 +165,7 @@ void MetaMemory::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::Load
+//		ï¿½ MetaMemory::Load
 // ---------------------------------------------------------------------------
 
 void MetaMemory::Load (SessionFile& f)
@@ -125,10 +173,12 @@ void MetaMemory::Load (SessionFile& f)
 	gTaggedChunks.clear ();
 	gHaveLastChunk = false;
 
+	MetaMemory::InvalidateCheckVerdicts ();
+
 	Chunk	chunk;
 	if (f.ReadMetaInfo (chunk))
 	{
-		long			version;
+		int32			version;
 		EmStreamChunk	s (chunk);
 
 		s >> version;
@@ -145,8 +195,109 @@ void MetaMemory::Load (SessionFile& f)
 }
 
 
+#pragma mark -
+
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::Dispose
+//		ï¿½ MetaMemory::LookupCheckVerdict
+// ---------------------------------------------------------------------------
+// Landmine #7: return the cached verdict for this site, counting the hit.
+// CPU thread only.  Lazily applies any invalidation requested by other
+// threads (pref change, Reset, Load) before looking up.
+
+Bool MetaMemory::LookupCheckVerdict (emuptr pc, emuptr address, long size, Bool forRead, Errors::EAccessType& verdict)
+{
+	uint32_t	gen = gVerdictGenRequested.load (std::memory_order_acquire);
+	if (gen != gVerdictGenApplied)
+	{
+		gCheckVerdicts.clear ();
+		gVerdictGenApplied = gen;
+	}
+
+	uint8	metaSig = (uint8) (*(EmMemGetMetaAddress (address)) &
+				(kAccessBitMask | kScreenBuffer | kStackBuffer));
+
+	EmCheckVerdictKey	key = { pc, size, metaSig, forRead };
+	EmCheckVerdictMap::iterator	iter = gCheckVerdicts.find (key);
+	if (iter == gCheckVerdicts.end ())
+		return false;
+
+	iter->second.hits++;
+	verdict = iter->second.verdict;
+	return true;
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ MetaMemory::BeginVerdictAnalysis
+// ---------------------------------------------------------------------------
+// Reset the cacheable flag before a full GetWhatHappened analysis; any
+// forgiveness path whose decision rests on dynamic context (stack walks,
+// live UI objects, transient patch state, the specific address) calls
+// MarkVerdictUncacheable so the verdict is re-derived on every access.
+
+void MetaMemory::BeginVerdictAnalysis (void)
+{
+	gVerdictCacheable = true;
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ MetaMemory::MarkVerdictUncacheable
+// ---------------------------------------------------------------------------
+
+void MetaMemory::MarkVerdictUncacheable (void)
+{
+	gVerdictCacheable = false;
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ MetaMemory::StoreCheckVerdict
+// ---------------------------------------------------------------------------
+// Cache the analyzed verdict for this site.  Only PCs anchored to a known
+// heap chunk are cacheable: the chunk range is what lets ChunkUnlocked
+// invalidate this entry when the code unloads or moves.  (META_CHECK only
+// fires for RAM PCs, so ROM PCs never get here.)
+
+void MetaMemory::StoreCheckVerdict (emuptr pc, emuptr address, long size, Bool forRead, Errors::EAccessType verdict)
+{
+	if (!gVerdictCacheable)
+		return;
+
+	const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr)(uintptr_t) pc);
+	if (!heap)
+		return;
+
+	const EmPalmChunk*	chunk = heap->GetChunkBodyContaining (pc);
+	if (!chunk)
+		return;
+
+	if (gCheckVerdicts.size () >= kMaxVerdictEntries)
+		gCheckVerdicts.clear ();	// pathological cardinality; start over
+
+	uint8	metaSig = (uint8) (*(EmMemGetMetaAddress (address)) &
+				(kAccessBitMask | kScreenBuffer | kStackBuffer));
+
+	EmCheckVerdictKey	key = { pc, size, metaSig, forRead };
+	EmCheckVerdictEntry	entry = { verdict, chunk->BodyStart (), chunk->BodyEnd (), 0 };
+	gCheckVerdicts[key] = entry;
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ MetaMemory::InvalidateCheckVerdicts
+// ---------------------------------------------------------------------------
+// Thread-safe invalidation request; the CPU thread applies it lazily in
+// LookupCheckVerdict.
+
+void MetaMemory::InvalidateCheckVerdicts (void)
+{
+	gVerdictGenRequested.fetch_add (1, std::memory_order_release);
+}
+
+
+// ---------------------------------------------------------------------------
+//		ï¿½ MetaMemory::Dispose
 // ---------------------------------------------------------------------------
 
 void MetaMemory::Dispose (void)
@@ -156,7 +307,7 @@ void MetaMemory::Dispose (void)
 
 #if FOR_LATER
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::MarkUninitialized
+//		ï¿½ MetaMemory::MarkUninitialized
 // ---------------------------------------------------------------------------
 
 void MetaMemory::MarkUninitialized (emuptr begin, emuptr end)
@@ -168,7 +319,7 @@ void MetaMemory::MarkUninitialized (emuptr begin, emuptr end)
 
 #if FOR_LATER
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::MoveUninitialized
+//		ï¿½ MetaMemory::MoveUninitialized
 // ---------------------------------------------------------------------------
 //	Transfer the initialized/uninitialized state of a range of bytes to a
 //	new location.  Called during MemMove, so that the state of the bytes
@@ -206,7 +357,7 @@ void MetaMemory::MoveUninitialized (emuptr source, emuptr dest, uint32 size)
 
 #if FOR_LATER
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::MarkInitialized
+//		ï¿½ MetaMemory::MarkInitialized
 // ---------------------------------------------------------------------------
 
 void MetaMemory::MarkInitialized (emuptr begin, emuptr end)
@@ -217,7 +368,7 @@ void MetaMemory::MarkInitialized (emuptr begin, emuptr end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::SyncHeap
+//		ï¿½ MetaMemory::SyncHeap
 // ---------------------------------------------------------------------------
 //	Find chunk headers and mark them as memory manager structures.  Mark
 //	unlocked relocatable chunks as "unlocked" and "initialized" (as we don't
@@ -225,7 +376,7 @@ void MetaMemory::MarkInitialized (emuptr begin, emuptr end)
 //	Mark free blocks as "uninitialized".
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::SyncOneChunk
+//		ï¿½ MetaMemory::SyncOneChunk
 // ---------------------------------------------------------------------------
 //	Mark the chunk header, free chunks, and unlocked chunks.
 
@@ -268,7 +419,7 @@ void MetaMemory::SyncOneChunk (const EmPalmChunk& chunk)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::Resync
+//		ï¿½ MetaMemory::Resync
 // ---------------------------------------------------------------------------
 
 void MetaMemory::Resync (const EmPalmChunkList& delta)
@@ -323,7 +474,7 @@ void MetaMemory::Resync (const EmPalmChunkList& delta)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::GetWhatHappened
+//		ï¿½ MetaMemory::GetWhatHappened
 // ---------------------------------------------------------------------------
 //	Some memory access violation was detected.  Nail down more closely what
 //	it was.  These checks can be expensive, as they only occur when we're
@@ -388,6 +539,8 @@ Errors::EAccessType MetaMemory::GetWhatHappened (emuptr address, long size, Bool
 			// error or check "butItsOK", since if an error occurred,
 			// an error object will be scheduled with the EmSession.
 
+			MetaMemory::MarkVerdictUncacheable ();	// live UI-object state
+
 			whatHappened = Errors::kOKAccess;
 		}
 		else
@@ -417,7 +570,7 @@ Errors::EAccessType MetaMemory::GetWhatHappened (emuptr address, long size, Bool
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::AllowForBugs
+//		ï¿½ MetaMemory::AllowForBugs
 // ---------------------------------------------------------------------------
 
 Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool forRead, Errors::EAccessType whatHappened)
@@ -447,6 +600,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 				::InCrc16CalcBlock () &&
 				::InSecPrvRandomSeed (rtnAddr))
 			{
+				MetaMemory::MarkVerdictUncacheable ();	// stack-walk + address-conditioned
 				return Errors::kOKAccess;
 			}
 		}
@@ -467,6 +621,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 				address == 0x0000 && size == 2 &&
 				InBackspaceChar ())
 			{
+				MetaMemory::MarkVerdictUncacheable ();	// address-conditioned
 				return Errors::kOKAccess;
 			}
 
@@ -476,6 +631,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 				address == 0x0000 && size == 2 &&
 				::InFldDelete ())
 			{
+				MetaMemory::MarkVerdictUncacheable ();	// address-conditioned
 				return Errors::kOKAccess;
 			}
 
@@ -485,6 +641,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 				address == 0x0002 && size == 2 &&
 				::InGrfProcessStroke ())
 			{
+				MetaMemory::MarkVerdictUncacheable ();	// address-conditioned
 				return Errors::kOKAccess;
 			}
 
@@ -504,6 +661,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 		if (EmPatchState::HasSysBinarySearchBug () &&
 			EmPatchState::IsInSysBinarySearch ())
 		{
+			MetaMemory::MarkVerdictUncacheable ();	// transient patch state
 			return Errors::kOKAccess;
 		}
 
@@ -536,6 +694,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 
 		if (size == 4 && address == 0x0008 && (::InHsPrvInit () || ::InHsPrvInitCard ()))
 		{
+			MetaMemory::MarkVerdictUncacheable ();	// address-conditioned
 			return Errors::kOKAccess;
 		}
 	}
@@ -550,6 +709,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 			 address == EmLowMem_AddressOf (tsmFepLibRefNum)) &&
 			 ::InTsmGlueGetFepGlobals ())
 		{
+			MetaMemory::MarkVerdictUncacheable ();	// address-conditioned
 			return Errors::kOKAccess;
 		}
 
@@ -559,6 +719,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 			(::InPrvGetIntlMgrGlobalsP() ||
 			 ::InPrvSetIntlMgrGlobalsP()))
 		{
+			MetaMemory::MarkVerdictUncacheable ();	// address-conditioned
 			return Errors::kOKAccess;
 		}
 
@@ -566,6 +727,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 
 		if (address == EmLowMem_AddressOf (testHarnessGlobalsP))
 		{
+			MetaMemory::MarkVerdictUncacheable ();	// address-conditioned
 			return Errors::kOKAccess;
 		}
 	}
@@ -575,7 +737,7 @@ Errors::EAccessType MetaMemory::AllowForBugs (emuptr address, long size, Bool fo
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::GetLowMemoryBegin
+//		ï¿½ MetaMemory::GetLowMemoryBegin
 // ---------------------------------------------------------------------------
 
 emuptr MetaMemory::GetLowMemoryBegin (void)
@@ -585,7 +747,7 @@ emuptr MetaMemory::GetLowMemoryBegin (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::GetLowMemoryEnd
+//		ï¿½ MetaMemory::GetLowMemoryEnd
 // ---------------------------------------------------------------------------
 
 emuptr MetaMemory::GetLowMemoryEnd (void)
@@ -595,7 +757,7 @@ emuptr MetaMemory::GetLowMemoryEnd (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::GetSysGlobalsBegin
+//		ï¿½ MetaMemory::GetSysGlobalsBegin
 // ---------------------------------------------------------------------------
 
 emuptr MetaMemory::GetSysGlobalsBegin (void)
@@ -605,7 +767,7 @@ emuptr MetaMemory::GetSysGlobalsBegin (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::GetSysGlobalsEnd
+//		ï¿½ MetaMemory::GetSysGlobalsEnd
 // ---------------------------------------------------------------------------
 
 emuptr MetaMemory::GetSysGlobalsEnd (void)
@@ -613,10 +775,10 @@ emuptr MetaMemory::GetSysGlobalsEnd (void)
 	CEnableFullAccess	munge;	// Remove blocks on memory access.
 
 	return EmLowMem_GetGlobal (sysDispatchTableP) + 
-			EmLowMem_GetGlobal (sysDispatchTableSize) * (sizeof (void*));
+			EmLowMem_GetGlobal (sysDispatchTableSize) * sizeof (emuptr);
 }
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::GetHeapHdrBegin
+//		ï¿½ MetaMemory::GetHeapHdrBegin
 // ---------------------------------------------------------------------------
 
 emuptr MetaMemory::GetHeapHdrBegin (UInt16 heapID)
@@ -630,7 +792,7 @@ emuptr MetaMemory::GetHeapHdrBegin (UInt16 heapID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::GetHeapHdrEnd
+//		ï¿½ MetaMemory::GetHeapHdrEnd
 // ---------------------------------------------------------------------------
 
 emuptr MetaMemory::GetHeapHdrEnd (UInt16 heapID)
@@ -768,8 +930,21 @@ Bool MetaMemory::IsAllocatedChunk (emuptr testAddress, uint32 size)
 }
 
 
+// Whether the metadata of the whole range is in one piece. That is not the case for areas without
+// metadata, such as the LCD controller of the Fossil Wrist PDA: all of their addresses share a
+// single dummy byte, and marking a range would overwrite whatever follows it.
+// æ•´å€‹ç¯„åœçš„ä¸­ç¹¼è³‡æ–™æ˜¯å¦é€£çºŒã€‚æ²’æœ‰ä¸­ç¹¼è³‡æ–™çš„å€åŸŸï¼ˆä¾‹å¦‚ Fossil Wrist PDA çš„ LCD æŽ§åˆ¶å™¨ï¼‰ä¸¦ä¸é€£çºŒï¼š
+// å…¶æ‰€æœ‰ä½å€å…±ç”¨ä¸€å€‹è™›è¨­ä½å…ƒçµ„ï¼Œè‹¥æ¨™è¨˜æ•´å€‹ç¯„åœï¼Œå°±æœƒè¦†å¯«å…¶å¾Œçš„å…¶ä»–è®Šæ•¸ã€‚
+
+static Bool PrvHasMetaRange (emuptr start, emuptr end, const uint8* startP)
+{
+	return end > start &&
+		EmMemGetMetaAddress (end - 1) == startP + (end - 1 - start);
+}
+
+
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::MarkRange
+//		ï¿½ MetaMemory::MarkRange
 // ---------------------------------------------------------------------------
 
 void MetaMemory::MarkRange (emuptr start, emuptr end, uint8 v)
@@ -799,7 +974,11 @@ void MetaMemory::MarkRange (emuptr start, emuptr end, uint8 v)
 
 	uint8*	startP	= EmMemGetMetaAddress (start);
 	uint8*	endP	= startP + (end - start);	// EmMemGetMetaAddress (end);
-	uint8*	end4P	= (uint8*) (((uint32) endP) & ~3);
+
+	if (!::PrvHasMetaRange (start, end, startP))
+		return;
+
+	uint8*	end4P	= (uint8*) (((uintptr_t) endP) & ~(uintptr_t)3);
 	uint8*	p		= startP;
 
 	EmAssert (end >= start);
@@ -823,7 +1002,7 @@ void MetaMemory::MarkRange (emuptr start, emuptr end, uint8 v)
 		longValue |= (longValue << 8);
 		longValue |= (longValue << 16);
 
-		while (((uint32) p) & 3)		// while there are leading bytes
+		while (((uintptr_t) p) & 3)		// while there are leading bytes
 		{
 			*p++ |= v;
 		}
@@ -849,7 +1028,7 @@ void MetaMemory::MarkRange (emuptr start, emuptr end, uint8 v)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::UnmarkRange
+//		ï¿½ MetaMemory::UnmarkRange
 // ---------------------------------------------------------------------------
 
 void MetaMemory::UnmarkRange (emuptr start, emuptr end, uint8 v)
@@ -879,7 +1058,11 @@ void MetaMemory::UnmarkRange (emuptr start, emuptr end, uint8 v)
 
 	uint8*	startP	= EmMemGetMetaAddress (start);
 	uint8*	endP	= startP + (end - start);	// EmMemGetMetaAddress (end);
-	uint8*	end4P	= (uint8*) (((uint32) endP) & ~3);
+
+	if (!::PrvHasMetaRange (start, end, startP))
+		return;
+
+	uint8*	end4P	= (uint8*) (((uintptr_t) endP) & ~(uintptr_t)3);
 	uint8*	p		= startP;
 
 	EmAssert (end >= start);
@@ -905,7 +1088,7 @@ void MetaMemory::UnmarkRange (emuptr start, emuptr end, uint8 v)
 		longValue |= (longValue << 8);
 		longValue |= (longValue << 16);
 
-		while (((uint32) p) & 3)		// while there are leading bytes
+		while (((uintptr_t) p) & 3)		// while there are leading bytes
 		{
 			*p++ &= v;
 		}
@@ -931,7 +1114,7 @@ void MetaMemory::UnmarkRange (emuptr start, emuptr end, uint8 v)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::MarkUnmarkRange
+//		ï¿½ MetaMemory::MarkUnmarkRange
 // ---------------------------------------------------------------------------
 
 void MetaMemory::MarkUnmarkRange (emuptr start, emuptr end,
@@ -962,7 +1145,11 @@ void MetaMemory::MarkUnmarkRange (emuptr start, emuptr end,
 
 	uint8*	startP	= EmMemGetMetaAddress (start);
 	uint8*	endP	= startP + (end - start);	// EmMemGetMetaAddress (end);
-	uint8*	end4P	= (uint8*) (((uint32) endP) & ~3);
+
+	if (!::PrvHasMetaRange (start, end, startP))
+		return;
+
+	uint8*	end4P	= (uint8*) (((uintptr_t) endP) & ~(uintptr_t)3);
 	uint8*	p		= startP;
 
 	EmAssert (end >= start);
@@ -1007,7 +1194,7 @@ void MetaMemory::MarkUnmarkRange (emuptr start, emuptr end,
 			longOr |= (longOr << 8);
 			longOr |= (longOr << 16);
 
-			while (((uint32) p) & 3)		// while there are leading bytes
+			while (((uintptr_t) p) & 3)		// while there are leading bytes
 			{
 				*p = (*p & andValue) | orValue;
 				p += sizeof (char);
@@ -1016,7 +1203,7 @@ void MetaMemory::MarkUnmarkRange (emuptr start, emuptr end,
 			while (p < end4P)				// while there are middle longs
 			{
 				*(uint32*) p = ((*(uint32*) p) & longAnd) | longOr;
-				p += sizeof (long);
+				p += sizeof (uint32);
 			}
 
 			while (p < endP)				// while there are trailing bytes
@@ -1036,7 +1223,7 @@ void MetaMemory::MarkUnmarkRange (emuptr start, emuptr end,
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::WhatHappenedCallback
+//		ï¿½ MetaMemory::WhatHappenedCallback
 // ---------------------------------------------------------------------------
 //	Check to see if there was an access to memory manager data, an unlocked
 //	block, or a free block.
@@ -1093,7 +1280,7 @@ void MetaMemory::GWH_ExamineHeap (	const EmPalmHeap& heap,
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::GWH_ExamineChunk
+//		ï¿½ MetaMemory::GWH_ExamineChunk
 // ---------------------------------------------------------------------------
 //	Check to see if there was an access to memory manager data, an unlocked
 //	block, or a free block.
@@ -1220,7 +1407,7 @@ void MetaMemory::GWH_ExamineChunk (	const EmPalmChunk& chunk,
 
 		if (EmPatchState::HasMenuHandleEventBug () &&
 			info.forRead &&
-			info.size == sizeof (WinHandle) &&	// MenuPullDownType.menuWin
+			info.size == sizeof (emuptr) &&	// MenuPullDownType.menuWin
 			::InMenuHandleEvent ())
 		{
 			goto HideBug;
@@ -1296,6 +1483,7 @@ void MetaMemory::GWH_ExamineChunk (	const EmPalmChunk& chunk,
 				if (taskInfo.param.task.stackStart >= bodyStart &&
 					taskInfo.param.task.stackStart < trlStart)
 				{
+					MetaMemory::MarkVerdictUncacheable ();	// live TCB state
 					goto HideBug;
 				}
 
@@ -1324,6 +1512,7 @@ PlanB:
 
 				if (::Incj_kptkdelete ())
 				{
+					MetaMemory::MarkVerdictUncacheable ();	// SP-in-chunk context
 					info.result = Errors::kOKAccess;
 				}
 
@@ -1363,6 +1552,7 @@ PlanB:
 					{
 						if (::Incj_kptkdelete (EmMemGet32 (a7)))
 						{
+							MetaMemory::MarkVerdictUncacheable ();	// stack-scan context
 							goto HideBug;
 						}
 
@@ -1383,6 +1573,7 @@ PlanB:
 			addrStart == bodyStart + sizeof (UInt16) * 2 /*offsetof (FindParamsType, more)*/ &&
 			::InFindShowResults ())
 		{
+			MetaMemory::MarkVerdictUncacheable ();	// address-offset-conditioned
 			goto HideBug;
 		}
 
@@ -1403,6 +1594,7 @@ PlanB:
 				::InDmWrite (EmMemGet32 (a6_0 + 4)) &&			// See if DmWrite is MemMove's caller
 				::InFindSaveFindStr (EmMemGet32 (a6_1 + 4)))	// See if FindSaveFindStr is DmWrite's caller
 			{
+				MetaMemory::MarkVerdictUncacheable ();	// caller-stack context
 				goto HideBug;
 			}
 		}
@@ -1417,6 +1609,7 @@ PlanB:
 			::InMemMove () &&							// See if we're in MemMove
 			::InFntDefineFont (EmMemGet32 (a6_0 + 4)))	// See if FntDefineFont is MemMove's caller
 		{
+			MetaMemory::MarkVerdictUncacheable ();	// caller-stack context
 			goto HideBug;
 		}
 	}
@@ -1431,7 +1624,7 @@ HideBug:
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ CheckUIObjectAccess
+//		ï¿½ CheckUIObjectAccess
 // ---------------------------------------------------------------------------
 
 #define WindowFlagsType_format			0x8000	// window format:  0=screen mode; 1=generic mode
@@ -1585,7 +1778,7 @@ HideBug:
 	WinGlueSetFrameType			winP->frameType.word		!AccessorGlueEmu68KAccAvail
 */
 // ---------------------------------------------------------------------------
-//		¥ PrvTrapsAvailable
+//		ï¿½ PrvTrapsAvailable
 // ---------------------------------------------------------------------------
 
 static Bool PrvTrapsAvailable (void)
@@ -1599,7 +1792,7 @@ static Bool PrvTrapsAvailable (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAccessorTrapAvailable
+//		ï¿½ PrvAccessorTrapAvailable
 // ---------------------------------------------------------------------------
 
 static Bool PrvAccessorTrapAvailable (void)
@@ -1619,7 +1812,7 @@ static Bool PrvAccessorTrapAvailable (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFieldObjectAccess
+//		ï¿½ PrvAllowedFieldObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -1698,7 +1891,7 @@ static Bool PrvAllowedFieldObjectAccess (emuptr objectP, emuptr address, Bool fo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedControlObjectAccess
+//		ï¿½ PrvAllowedControlObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -1819,7 +2012,7 @@ static Bool PrvAllowedControlObjectAccess (emuptr objectP, emuptr address, Bool 
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedListObjectAccess
+//		ï¿½ PrvAllowedListObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -1919,7 +2112,7 @@ static Bool PrvAllowedListObjectAccess (emuptr objectP, emuptr address, Bool for
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedTableObjectAccess
+//		ï¿½ PrvAllowedTableObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2083,7 +2276,7 @@ static Bool PrvAllowedTableObjectAccess (emuptr objectP, emuptr address, Bool fo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormBitmapObjectAccess
+//		ï¿½ PrvAllowedFormBitmapObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2138,7 +2331,7 @@ static Bool PrvAllowedFormBitmapObjectAccess (emuptr objectP, emuptr address, Bo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormLineObjectAccess
+//		ï¿½ PrvAllowedFormLineObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2163,7 +2356,7 @@ static Bool PrvAllowedFormLineObjectAccess (emuptr objectP, emuptr address, Bool
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormFrameObjectAccess
+//		ï¿½ PrvAllowedFormFrameObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2189,7 +2382,7 @@ static Bool PrvAllowedFormFrameObjectAccess (emuptr objectP, emuptr address, Boo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormRectangleObjectAccess
+//		ï¿½ PrvAllowedFormRectangleObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2213,7 +2406,7 @@ static Bool PrvAllowedFormRectangleObjectAccess (emuptr objectP, emuptr address,
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormLabelObjectAccess
+//		ï¿½ PrvAllowedFormLabelObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2267,7 +2460,7 @@ static Bool PrvAllowedFormLabelObjectAccess (emuptr objectP, emuptr address, Boo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormTitleObjectAccess
+//		ï¿½ PrvAllowedFormTitleObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2291,7 +2484,7 @@ static Bool PrvAllowedFormTitleObjectAccess (emuptr objectP, emuptr address, Boo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormPopupObjectAccess
+//		ï¿½ PrvAllowedFormPopupObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2315,7 +2508,7 @@ static Bool PrvAllowedFormPopupObjectAccess (emuptr objectP, emuptr address, Boo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormGraffitiStateObjectAccess
+//		ï¿½ PrvAllowedFormGraffitiStateObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2338,7 +2531,7 @@ static Bool PrvAllowedFormGraffitiStateObjectAccess (emuptr objectP, emuptr addr
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormGadgetObjectAccess
+//		ï¿½ PrvAllowedFormGadgetObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2410,7 +2603,7 @@ static Bool PrvAllowedFormGadgetObjectAccess (emuptr objectP, emuptr address, Bo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedScrollBarObjectAccess
+//		ï¿½ PrvAllowedScrollBarObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2475,7 +2668,7 @@ static Bool PrvAllowedScrollBarObjectAccess (emuptr objectP, emuptr address, Boo
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormObjectAccess
+//		ï¿½ PrvAllowedFormObjectAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form object is allowed
 // on the current platform.
@@ -2522,7 +2715,7 @@ static Bool PrvAllowedFormObjectAccess (EmAliasFormObjListType<PAS>& formObject,
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedWindowAccess
+//		ï¿½ PrvAllowedWindowAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given window is allowed on
 // the current platform.
@@ -2588,7 +2781,7 @@ static Bool PrvAllowedWindowAccess (emuptr windowP, emuptr address, Bool forRead
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedFormAccess
+//		ï¿½ PrvAllowedFormAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given form is allowed on the
 // current platform.
@@ -2671,7 +2864,7 @@ static Bool PrvAllowedFormAccess (emuptr formP, emuptr address, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAllowedBitmapAccess
+//		ï¿½ PrvAllowedBitmapAccess
 // ---------------------------------------------------------------------------
 // Return whether or not the given access to the given bitmap is allowed
 // on the current platform.
@@ -2908,7 +3101,7 @@ static Bool PrvAllowedBitmapAccess (EmAliasBitmapTypeV3<PAS>&, emuptr, Bool)
 // to the next icon in the family.
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::RegisterBitmapHandle
+//		ï¿½ MetaMemory::RegisterBitmapHandle
 // ---------------------------------------------------------------------------
 
 void MetaMemory::RegisterBitmapHandle (MemHandle /*h*/)
@@ -2925,7 +3118,7 @@ void MetaMemory::RegisterBitmapHandle (MemHandle /*h*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::RegisterBitmapPointer
+//		ï¿½ MetaMemory::RegisterBitmapPointer
 // ---------------------------------------------------------------------------
 
 void MetaMemory::RegisterBitmapPointer (MemPtr /*p*/)
@@ -2942,7 +3135,7 @@ void MetaMemory::RegisterBitmapPointer (MemPtr /*p*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::IsBitmapHandle
+//		ï¿½ MetaMemory::IsBitmapHandle
 // ---------------------------------------------------------------------------
 
 Bool MetaMemory::IsBitmapHandle (MemHandle h)
@@ -2954,7 +3147,7 @@ Bool MetaMemory::IsBitmapHandle (MemHandle h)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::IsBitmapPointer
+//		ï¿½ MetaMemory::IsBitmapPointer
 // ---------------------------------------------------------------------------
 
 Bool MetaMemory::IsBitmapPointer (MemPtr p)
@@ -2966,7 +3159,7 @@ Bool MetaMemory::IsBitmapPointer (MemPtr p)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::UnregisterBitmapHandle
+//		ï¿½ MetaMemory::UnregisterBitmapHandle
 // ---------------------------------------------------------------------------
 
 void MetaMemory::UnregisterBitmapHandle (MemHandle h)
@@ -2988,7 +3181,7 @@ void MetaMemory::UnregisterBitmapHandle (MemHandle h)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::UnregisterBitmapPointer
+//		ï¿½ MetaMemory::UnregisterBitmapPointer
 // ---------------------------------------------------------------------------
 
 void MetaMemory::UnregisterBitmapPointer (MemPtr p)
@@ -3022,7 +3215,7 @@ struct EmCheckIterData
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetObjectSize
+//		ï¿½ PrvGetObjectSize
 // ---------------------------------------------------------------------------
 // Get and return the size of the object.  A bitmap object's size is based on
 // the version number in the bitmap.  A window object's size is the size of
@@ -3037,7 +3230,7 @@ static int PrvGetObjectSize (emuptr object, int type)
 		// Get the heap the window is in.  Use that to get information about
 		// the chunk the window is in.
 
-		const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr) object);
+		const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr)(uintptr_t) object);
 
 		// Can't find the heap?  Aip!
 
@@ -3075,7 +3268,7 @@ static int PrvGetObjectSize (emuptr object, int type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetNextBitmap
+//		ï¿½ PrvGetNextBitmap
 // ---------------------------------------------------------------------------
 
 static emuptr PrvGetNextBitmap (emuptr p)
@@ -3121,7 +3314,7 @@ static emuptr PrvGetNextBitmap (emuptr p)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvCheckFormObject
+//		ï¿½ PrvCheckFormObject
 // ---------------------------------------------------------------------------
 
 static Bool PrvCheckFormObject (EmAliasFormType<PAS>& form,
@@ -3138,20 +3331,20 @@ static Bool PrvCheckFormObject (EmAliasFormType<PAS>& form,
 
 	static int	kSizeArray[] =
 	{
-		EmAliasFieldType<PAS>::GetSize (),				// frmFieldObj
+		(int) EmAliasFieldType<PAS>::GetSize (),				// frmFieldObj
 		-1,												// frmControlObj
-		EmAliasListType<PAS>::GetSize (),				// frmListObj
-		EmAliasTableType<PAS>::GetSize (),				// frmTableObj
-		EmAliasFormBitmapType<PAS>::GetSize (),			// frmBitmapObj
-		EmAliasFormLineType<PAS>::GetSize (),			// frmLineObj
-		EmAliasFormFrameType<PAS>::GetSize (),			// frmFrameObj
-		EmAliasFormRectangleType<PAS>::GetSize (),		// frmRectangleObj
-		EmAliasFormLabelType<PAS>::GetSize (),			// frmLabelObj
-		EmAliasFormTitleType<PAS>::GetSize (),			// frmTitleObj
-		EmAliasFormPopupType<PAS>::GetSize (),			// frmPopupObj
-		EmAliasFrmGraffitiStateType<PAS>::GetSize (),	// frmGraffitiStateObj
-		EmAliasFormGadgetType<PAS>::GetSize (),			// frmGadgetObj
-		EmAliasScrollBarType<PAS>::GetSize ()			// frmScrollBarObj
+		(int) EmAliasListType<PAS>::GetSize (),				// frmListObj
+		(int) EmAliasTableType<PAS>::GetSize (),				// frmTableObj
+		(int) EmAliasFormBitmapType<PAS>::GetSize (),			// frmBitmapObj
+		(int) EmAliasFormLineType<PAS>::GetSize (),			// frmLineObj
+		(int) EmAliasFormFrameType<PAS>::GetSize (),			// frmFrameObj
+		(int) EmAliasFormRectangleType<PAS>::GetSize (),		// frmRectangleObj
+		(int) EmAliasFormLabelType<PAS>::GetSize (),			// frmLabelObj
+		(int) EmAliasFormTitleType<PAS>::GetSize (),			// frmTitleObj
+		(int) EmAliasFormPopupType<PAS>::GetSize (),			// frmPopupObj
+		(int) EmAliasFrmGraffitiStateType<PAS>::GetSize (),	// frmGraffitiStateObj
+		(int) EmAliasFormGadgetType<PAS>::GetSize (),			// frmGadgetObj
+		(int) EmAliasScrollBarType<PAS>::GetSize ()			// frmScrollBarObj
 	};
 
 	// If the access was to a form object, flag an error.
@@ -3286,7 +3479,7 @@ static Bool PrvCheckFormObject (EmAliasFormType<PAS>& form,
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvCheckForm
+//		ï¿½ PrvCheckForm
 // ---------------------------------------------------------------------------
 
 static Bool PrvCheckForm (EmAliasFormType<PAS>& form, EmCheckIterData* data)
@@ -3353,7 +3546,7 @@ static Bool PrvCheckForm (EmAliasFormType<PAS>& form, EmCheckIterData* data)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvCheckWindow
+//		ï¿½ PrvCheckWindow
 // ---------------------------------------------------------------------------
 
 static Bool PrvCheckWindow (EmAliasWindowType<PAS>& window, EmCheckIterData* data)
@@ -3385,7 +3578,7 @@ static Bool PrvCheckWindow (EmAliasWindowType<PAS>& window, EmCheckIterData* dat
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvCheckBitmap
+//		ï¿½ PrvCheckBitmap
 // ---------------------------------------------------------------------------
 
 static Bool PrvCheckBitmap (EmAliasBitmapTypeV2<PAS>& bitmapV2, EmCheckIterData* data)
@@ -3411,7 +3604,7 @@ static Bool PrvCheckBitmap (EmAliasBitmapTypeV2<PAS>& bitmapV2, EmCheckIterData*
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvCheckBitmap
+//		ï¿½ PrvCheckBitmap
 // ---------------------------------------------------------------------------
 
 static Bool PrvCheckBitmap (EmAliasBitmapTypeV3<PAS>& bitmapV3, EmCheckIterData* data)
@@ -3437,7 +3630,7 @@ static Bool PrvCheckBitmap (EmAliasBitmapTypeV3<PAS>& bitmapV3, EmCheckIterData*
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvCheckUIObject
+//		ï¿½ PrvCheckUIObject
 // ---------------------------------------------------------------------------
 // Check to see if the given access is in a proscribed area of memory.  Will
 // first check to see if:
@@ -3509,7 +3702,7 @@ Bool PrvCheckUIObject (emuptr objectP, void* d, int type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvMarkUIObject
+//		ï¿½ PrvMarkUIObject
 // ---------------------------------------------------------------------------
 // Get the size of the UI object, use it to get the end of the object, and
 // mark the whole thing as off-limits.
@@ -3526,7 +3719,7 @@ Bool PrvMarkUIObject (emuptr object, void* /*data*/, int type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvUnmarkUIObject
+//		ï¿½ PrvUnmarkUIObject
 // ---------------------------------------------------------------------------
 // Get the size of the UI object, use it to get the end of the object, and
 // mark the whole thing as accessible.
@@ -3543,7 +3736,7 @@ static Bool PrvUnmarkUIObject (emuptr object, void* /*data*/, int type)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvForEachWindow
+//		ï¿½ PrvForEachWindow
 // ---------------------------------------------------------------------------
 // Iterate over all window objects, calling a generic iteration function for
 // each one.  If the iteration function returns true, that means that the
@@ -3579,7 +3772,7 @@ Bool PrvForEachWindow (IterFn fn, void* data)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvForEachBitmap
+//		ï¿½ PrvForEachBitmap
 // ---------------------------------------------------------------------------
 // Iterate over all bitmap objects, calling a generic iteration function for
 // each one.  If the iteration function returns true, that means that the
@@ -3594,7 +3787,7 @@ Bool PrvForEachBitmap (IterFn /*fn*/, void* /*data*/)
 	vector<MemPtr>::iterator	iter = gBitmapPointerList.begin ();
 	while (iter != gBitmapPointerList.end ())
 	{
-		emuptr	p = (emuptr) *iter;
+		emuptr	p = (emuptr)(uintptr_t) *iter;
 
 		// Iterate over each bitmap in the bitmap family.
 
@@ -3615,7 +3808,7 @@ Bool PrvForEachBitmap (IterFn /*fn*/, void* /*data*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvForEachUIObject
+//		ï¿½ PrvForEachUIObject
 // ---------------------------------------------------------------------------
 // Iterate over all UI objects, calling a generic iteration function for each
 // one.  If the iteration function returns true, that means that the iteration
@@ -3643,7 +3836,7 @@ Bool PrvForEachUIObject (IterFn fn, void* data)
 
 
 // ---------------------------------------------------------------------------
-//		¥ CheckUIObjectAccess
+//		ï¿½ CheckUIObjectAccess
 // ---------------------------------------------------------------------------
 // Iterate over all UI objects, calling a function that will check to see
 // which -- if any -- object was accessed and if that access was OK.
@@ -3667,7 +3860,7 @@ void MetaMemory::CheckUIObjectAccess (emuptr address, size_t size, Bool forRead,
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::MarkUIObjects
+//		ï¿½ MetaMemory::MarkUIObjects
 // ---------------------------------------------------------------------------
 // Iterate over all UI objects, calling a function that will mark each one
 // as off limits to applications.
@@ -3679,7 +3872,7 @@ void MetaMemory::MarkUIObjects (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::UnmarkUIObjects
+//		ï¿½ MetaMemory::UnmarkUIObjects
 // ---------------------------------------------------------------------------
 // Iterate over all UI objects, calling a function that will mark each one
 // as accessible to applications.
@@ -3693,7 +3886,7 @@ void MetaMemory::UnmarkUIObjects (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ PrvLocalIDToPtr
+//		ï¿½ PrvLocalIDToPtr
 // ---------------------------------------------------------------------------
 // Local/native version of MemLocalIDToPtr.  Implemented natively instead
 // of calling emulated version for speed.
@@ -3714,7 +3907,7 @@ static emuptr PrvLocalIDToPtr (LocalID local)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetRAMDatabaseDirectory
+//		ï¿½ PrvGetRAMDatabaseDirectory
 // ---------------------------------------------------------------------------
 // Return a pointer to the database directory for RAM-based databases.
 
@@ -3732,7 +3925,7 @@ static emuptr PrvGetRAMDatabaseDirectory(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvIsOKCharacter
+//		ï¿½ PrvIsOKCharacter
 // ---------------------------------------------------------------------------
 
 static inline Bool PrvIsOKCharacter (char ch)
@@ -3742,7 +3935,7 @@ static inline Bool PrvIsOKCharacter (char ch)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvIsLowerCaseCreator
+//		ï¿½ PrvIsLowerCaseCreator
 // ---------------------------------------------------------------------------
 // Return whether or not the given creator is composed of all lower-case
 // letters (as defined by the islower macro in ctypes.h).
@@ -3759,7 +3952,7 @@ static inline Bool PrvIsLowerCaseCreator (UInt32 creator)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvIsPalmCreator
+//		ï¿½ PrvIsPalmCreator
 // ---------------------------------------------------------------------------
 
 static Bool PrvIsPalmCreator (UInt32 creator)
@@ -3803,7 +3996,7 @@ static Bool PrvIsPalmCreator (UInt32 creator)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvIsRegisteredPalmCreator
+//		ï¿½ PrvIsRegisteredPalmCreator
 // ---------------------------------------------------------------------------
 
 static Bool PrvIsRegisteredPalmCreator (UInt32 creator)
@@ -3843,17 +4036,32 @@ static Bool PrvIsRegisteredPalmCreator (UInt32 creator)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvAddTaggedChunk
+//		ï¿½ PrvAddTaggedChunk
 // ---------------------------------------------------------------------------
 
 static void PrvAddTaggedChunk (const EmTaggedPalmChunk& chunk)
 {
+	// Phase 3c: replace any stale entry covering the same body range instead
+	// of appending a duplicate â€” unbounded growth here was the historical
+	// ~200KB/min leak when chunks moved (the old entry was never reclaimed).
+
+	EmTaggedPalmChunkList::iterator	iter = gTaggedChunks.begin ();
+	while (iter != gTaggedChunks.end ())
+	{
+		if (iter->BodyContains (chunk.BodyStart ()))
+		{
+			*iter = chunk;
+			return;
+		}
+		++iter;
+	}
+
 	gTaggedChunks.push_back (chunk);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvLoadTaggedChunk
+//		ï¿½ PrvLoadTaggedChunk
 // ---------------------------------------------------------------------------
 // Return whether or not the given memory address is in a chunk on our cache
 // of RAM-based system components.
@@ -3876,13 +4084,25 @@ static void PrvLoadTaggedChunk (emuptr pc)
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::ChunkUnlocked
+//		ï¿½ MetaMemory::ChunkUnlocked
 // ---------------------------------------------------------------------------
 // If a chunk is unlocked, see if that chunk is on our cache of RAM-based
 // system components.  If so, remove that chunk from our cache.
 
 void MetaMemory::ChunkUnlocked (emuptr addr)
 {
+	// Landmine #7: drop cached verdicts for sites inside this chunk â€”
+	// the code identity at those PCs is no longer guaranteed.
+
+	EmCheckVerdictMap::iterator	viter = gCheckVerdicts.begin ();
+	while (viter != gCheckVerdicts.end ())
+	{
+		if (addr >= viter->second.chunkStart && addr < viter->second.chunkEnd)
+			gCheckVerdicts.erase (viter++);
+		else
+			++viter;
+	}
+
 	EmTaggedPalmChunkList::iterator	iter = gTaggedChunks.begin ();
 	while (iter != gTaggedChunks.end ())
 	{
@@ -3906,7 +4126,7 @@ void MetaMemory::ChunkUnlocked (emuptr addr)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ PrvIsSystemDatabase
+//		ï¿½ PrvIsSystemDatabase
 // ---------------------------------------------------------------------------
 // See if the database is one that we want to treat as a RAM-based system
 // component.
@@ -3960,7 +4180,7 @@ static Bool PrvIsSystemDatabase (UInt32 type, UInt32 creator)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvSearchForCodeChunk
+//		ï¿½ PrvSearchForCodeChunk
 // ---------------------------------------------------------------------------
 
 static void PrvSearchForCodeChunk (emuptr pc)
@@ -4014,7 +4234,7 @@ static void PrvSearchForCodeChunk (emuptr pc)
 			// Get the heap the resource is in.  Use that to get information about
 			// the chunk the resource is in.
 
-			const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr) resourceP);
+			const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr)(uintptr_t) resourceP);
 
 			// Can't find the heap?  Aip!
 
@@ -4047,16 +4267,43 @@ static void PrvSearchForCodeChunk (emuptr pc)
 			return;
 		}
 	}
+
+	// Phase 3c (landmine #7): the PC is not in ANY resource database (e.g.
+	// code running from a locked dynamic-heap chunk, or a patch stub).  The
+	// old code cached nothing here, so EVERY subsequent DRAM access from
+	// this PC re-walked all databases above â€” the O(n)-per-access freeze.
+	// Cache the containing heap chunk as a non-system tagged chunk instead;
+	// chunk moves/frees invalidate it through the same Resync/ChunkUnlocked
+	// lifecycle as positive entries.
+
+	const EmPalmHeap*	heap = EmPalmHeap::GetHeapByPtr ((MemPtr)(uintptr_t) pc);
+	if (heap)
+	{
+		const EmPalmChunk*	chunk = heap->GetChunkBodyContaining (pc);
+		if (chunk)
+		{
+			gHaveLastChunk	= true;
+			gLastChunk		= EmTaggedPalmChunk (*chunk, false /* not system code */);
+
+			::PrvAddTaggedChunk (gLastChunk);
+		}
+	}
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ MetaMemory::InRAMOSComponent
+//		ï¿½ MetaMemory::InRAMOSComponent
 // ---------------------------------------------------------------------------
 // Determine if the given memory address is in a RAM-based system component.
 
 Bool MetaMemory::InRAMOSComponent (emuptr pc)
 {
+	// The ROM of the Dana runs system code from places that are not recognized below.
+	// Dana çš„ ROM æœƒåœ¨ä¸‹æ–¹ç„¡æ³•è¾¨è­˜çš„ä½ç½®åŸ·è¡Œç³»çµ±ç¨‹å¼ç¢¼ã€‚
+
+	if (gSession->GetDevice ().HasDanaKeyboard ())
+		return true;
+
 	// If any access is OK, return true.
 
 	if (CEnableFullAccess::AccessOK ())

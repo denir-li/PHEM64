@@ -20,7 +20,8 @@
 class SessionFile;
 
 
-extern unsigned long int gGremlinNext;
+// 64-BIT FIX: Use uint32 instead of unsigned long
+extern uint32 gGremlinNext;
 
 class Gremlins
 {

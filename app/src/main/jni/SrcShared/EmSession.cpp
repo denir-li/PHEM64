@@ -21,7 +21,7 @@
 #include "EmErrCodes.h"			// kError_InvalidSessionFile
 #include "EmEventPlayback.h"	// EmEventPlayback::ReplayingEvents
 #include "EmException.h"		// EmExceptionTopLevelAction
-#include "EmHAL.h"				// EmHAL::ButtonEvent
+#include "EmHAL.h"				// EmHAL::ButtonEvent (ReleaseBootKeys)
 #include "EmMemory.h"			// Memory::ResetBankHandlers
 #include "EmMinimize.h"			// EmMinimize::RealLoadInitialState
 #include "EmStreamFile.h"		// EmStreamFile
@@ -30,7 +30,6 @@
 #include "Logging.h"			// LogAppendMsg
 #include "Miscellaneous.h"		// EmValueChanger
 #include "PreferenceMgr.h"		// Preference
-#include "ROMStubs.h"			// EvtWakeup
 #include "SessionFile.h"		// SessionFile
 #include "Strings.r.h"			// kStr_EnterPen
 
@@ -42,26 +41,21 @@
 #include "ErrorHandling.h"		// Errors::Initialize ();
 #include "EmPalmOS.h"			// EmPalmOS::Initialize
 
+#include "PalmMacroUndefs.h"	// Phase 5: daysInYear/monthsInYear undef
 #include "PHEMNativeIF.h"
 
-#ifndef NDEBUG
-#include <android/log.h>
-#define  LOG_TAG    "libpose-session"
-#define  LOGI(...)  __android_log_print(ANDROID_LOG_INFO,LOG_TAG,__VA_ARGS__)
-#endif
+
+using namespace std;
 
 EmSession*	gSession;
 
-static uint32	gLastButtonEvent;
-const uint32	kButtonEventThreshold = 100;
-
-#ifndef NDEBUG
+// True while ExecuteSpecial is walking the deferred-error queue.  Kept in
+// every build (not just asserts-live) so EmSession::AreDeferredErrorsBeingHandled
+// can guard re-entrant scheduling in release as well as debug builds:
+// ScheduleDeferredError must never push onto the list mid-iteration.
 Bool	gIterating = false;
-void Dump_Suspend_State(EmSuspendState fSuspendState);
-#endif
 
 Bool	PrvCanBotherCPU	(void);
-void	PrvWakeUpCPU	(long strID);
 
 /*
 	Sub-system methods:
@@ -97,7 +91,7 @@ void	PrvWakeUpCPU	(long strID);
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::EmSession
+//		• EmSession::EmSession
 // ---------------------------------------------------------------------------
 // EmSession constructor.  Initialize data members and point the global
 // "current EmSession" pointer to us.  This method does not explicitly
@@ -114,7 +108,11 @@ EmSession::EmSession (void) :
 	fSharedCondition (&fSharedLock),
 	fSleepLock (),
 	fSleepCondition (&fSleepLock),
+	fDeliveryLock (),
+	fDeliveryCondition (&fDeliveryLock),
 	fStop (false),
+	fDialogActionState (kDlgActionNone),
+	fDialogAction (NULL),
 #endif
 	fSuspendState (),
 	fState (kStopped),
@@ -131,14 +129,30 @@ EmSession::EmSession (void) :
 	fMinimizeLoadState (false),
 	fDeferredErrs (),
 	fResetType (kResetSys),
-	fButtonQueue (),
 	fKeyQueue (),
 	fPenQueue (),
 	fLastPenEvent (EmPoint (-1, -1), false),
 	fBootKeys (0)
-        , fstop_count(0) //AndroidTODO: remove
 {
 	fSuspendState.fAllCounters = 0;
+
+	Preference<long> prefSpeed (kPrefKeyEmulationSpeed);
+	long speed = *prefSpeed;
+
+	// Migrate old encoding (1=1x, 2=2x, 4=4x, 8=8x) to percentage encoding.
+	switch (speed)
+	{
+		case 1: speed = 100; break;
+		case 2: speed = 200; break;
+		case 4: speed = 400; break;
+		case 8: speed = 800; break;
+	}
+
+	// Safety: default to 1x if preference is missing or zero
+	if (speed <= 0)
+		speed = 100;
+
+	fEmulationSpeed.store ((int) speed, std::memory_order_relaxed);
 
 	EmAssert (gSession == NULL);
 	gSession = this;
@@ -146,7 +160,7 @@ EmSession::EmSession (void) :
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::~EmSession
+//		• EmSession::~EmSession
 // ---------------------------------------------------------------------------
 // EmSession destructor.  Stop the CPU thread and release all resources.  
 // Clear the global "current EmSession" pointer.  This method really shouldn't
@@ -176,7 +190,7 @@ EmSession::~EmSession (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::CreateNew
+//		• EmSession::CreateNew
 // ---------------------------------------------------------------------------
 // Create a new session based on the given configuration.  This method can
 // throw an exception if the creation attemp fails (for instance, the
@@ -192,7 +206,7 @@ void EmSession::CreateNew (const Configuration& cfg)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::CreateOld
+//		• EmSession::CreateOld
 // ---------------------------------------------------------------------------
 // Create a new session based on information stored in the given disk file.
 // If possible, the entire previously-saved state is restored.  However, if
@@ -230,7 +244,7 @@ void EmSession::CreateOld (const EmFileRef& ref)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::CreateBound
+//		• EmSession::CreateBound
 // ---------------------------------------------------------------------------
 // Create a new session based on information stored in resources or other data
 // attached to the emulator executable.
@@ -279,7 +293,7 @@ void EmSession::CreateBound (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Initialize
+//		• EmSession::Initialize
 // ---------------------------------------------------------------------------
 // Called by the various CreateFoo methods to initialize our state according
 // to the given configuration.
@@ -333,7 +347,7 @@ void EmSession::Initialize (const Configuration& cfg)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Dispose
+//		• EmSession::Dispose
 // ---------------------------------------------------------------------------
 
 void EmSession::Dispose (void)
@@ -367,7 +381,7 @@ void EmSession::Dispose (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Reset
+//		• EmSession::Reset
 // ---------------------------------------------------------------------------
 
 void EmSession::Reset (EmResetType resetType)
@@ -510,8 +524,9 @@ void EmSession::Reset (EmResetType resetType)
 
 	if ((resetType & kResetTypeMask) != kResetSys)
 	{
-		fButtonQueue.Clear ();
+		this->ClearButtonState ();
 		fKeyQueue.Clear ();
+		fMatrixQueue.Clear ();
 		fPenQueue.Clear ();
 	}
 
@@ -528,7 +543,12 @@ void EmSession::Reset (EmResetType resetType)
 	// emulation routines call EmSession::ReleaseBootKeys, where we
 	// reverse the bit setting.
 
-	fBootKeys = 0;
+	// Leave them alone if the guest executes the RESET instruction while booting,
+	// or they would never be released.
+	// 若模擬端在開機途中執行 RESET 指令，請保留這些按鍵狀態，否則它們永遠不會被放開。
+
+	if ((resetType & kResetTypeMask) != kResetSys)
+		fBootKeys = 0;
 
 	if ((resetType & kResetTypeMask) == kResetHard)
 	{
@@ -551,7 +571,7 @@ void EmSession::Reset (EmResetType resetType)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Save
+//		• EmSession::Save
 // ---------------------------------------------------------------------------
 
 void EmSession::Save (SessionFile& f)
@@ -582,7 +602,7 @@ void EmSession::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Load
+//		• EmSession::Load
 // ---------------------------------------------------------------------------
 
 void EmSession::Load (SessionFile& f)
@@ -644,7 +664,7 @@ void EmSession::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Save
+//		• EmSession::Save
 // ---------------------------------------------------------------------------
 
 void EmSession::Save (const EmFileRef& ref, Bool updateFileRef)
@@ -664,7 +684,7 @@ void EmSession::Save (const EmFileRef& ref, Bool updateFileRef)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Load
+//		• EmSession::Load
 // ---------------------------------------------------------------------------
 
 void EmSession::Load (const EmFileRef& ref)
@@ -680,7 +700,7 @@ void EmSession::Load (const EmFileRef& ref)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::CreateThread
+//		• EmSession::CreateThread
 // ---------------------------------------------------------------------------
 
 void EmSession::CreateThread (Bool suspended)
@@ -698,6 +718,9 @@ void EmSession::CreateThread (Bool suspended)
 	fState						= suspended ? kSuspended : kRunning;
 
 	// Create the thread and start it running.
+
+	// The void*-returning entry point makes omni_thread create a joinable
+	// (undetached) thread, which DestroyThread relies on.
 
 	fThread = new omni_thread (&EmSession::RunStatic, this);
 	fThread->start ();
@@ -717,7 +740,7 @@ void EmSession::CreateThread (Bool suspended)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::DestroyThread
+//		• EmSession::DestroyThread
 // ---------------------------------------------------------------------------
 
 void EmSession::DestroyThread (void)
@@ -725,21 +748,28 @@ void EmSession::DestroyThread (void)
 #if HAS_OMNI_THREAD
 	if (!fThread)
 		return;
-        PHEM_Log_Msg("DestroyThread, lock");
-	omni_mutex_lock	lock (fSharedLock);
 
-	fStop = true;
-	fSuspendState.fCounters.fSuspendByUIThread++;
-        PHEM_Log_Msg("EmSession::DestroyThread about to broadcast");
-	fSharedCondition.broadcast ();
+	{
+		omni_mutex_lock	lock (fSharedLock);
 
-        PHEM_Log_Msg("EmSession::DestroyThread about to wait");
-	while (fState != kStopped)
-		fSharedCondition.wait ();
-        PHEM_Log_Msg("EmSession::DestroyThread done waiting");
+		fStop = true;
+		fSuspendState.fCounters.fSuspendByUIThread++;
+		fSharedCondition.broadcast ();
 
-	// fThread thread will quit and destroy itself.
+		while (fState != kStopped)
+			fSharedCondition.wait ();
+	}
 
+	// Join and delete the thread before returning.
+	//
+	// join() waits for the emulation thread to fully exit (including its final
+	// ~omni_mutex_lock at Run's closing brace).  Without this, a subsequent
+	// delete of fSession (which contains fSharedLock) races with the thread
+	// still in its unlock dance — a UAF that TSAN correctly reports.
+	//
+	// Unlike pose64's Qt wrapper, omni_thread::join deletes the thread object
+	// itself, so it must not be deleted again here.
+	fThread->join (NULL);
 	fThread = NULL;
         PHEM_Log_Msg("DestroyThread, unlocked");
 #endif
@@ -747,14 +777,14 @@ void EmSession::DestroyThread (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::SuspendThread
+//		• EmSession::SuspendThread
 // ---------------------------------------------------------------------------
 // Suspend the thread in the requested fashion.  Returns true if the attempt
 // succeeded and the thread needs to be resumed with a call to ResumeThread.
 // Returns false if the thread could not or was not suspended, and
 // ResumeThread should not be called.
 
-Bool EmSession::SuspendThread (EmStopMethod how)
+Bool EmSession::SuspendThread (EmStopMethod how, int timeoutMs)
 {
 	if (how == kStopNone)
 		return false;
@@ -798,6 +828,13 @@ Bool EmSession::SuspendThread (EmStopMethod how)
 			break;
 	}
 
+	// Force the CPU to check spcflags so it notices the suspend request.
+	// If it's currently in a nested subroutine, the request is deferred —
+	// the subroutine runs to completion (CheckForBreak masks the counter
+	// while nested) and ExecuteSubroutine re-arms this check on exit.
+	EmAssert (fCPU);
+	fCPU->CheckAfterCycle ();
+
 	// Get it to a suspended or blocked state, if not there already.
 	// Run the CPU loop until we are suspended or blocked on the UI.
 	//
@@ -818,7 +855,29 @@ Bool EmSession::SuspendThread (EmStopMethod how)
                 PHEM_Log_Msg("SuspendThread: post-broadcast");
                 PHEM_Log_Place(fSuspendState.fAllCounters);
 		// Wait for it to stop.
-		// !!! Do a timed wait in case we never reach the desired stop point?
+
+		// Compute the absolute deadline ONCE before the loop.
+		// Previously this was inside the while loop, causing the
+		// timeout to reset on every spurious wakeup (broadcasts from
+		// ExecuteSubroutine, ResumeThread, etc.) — the timeout would
+		// never actually fire, blocking the calling thread forever.
+
+		unsigned long deadline_sec  = 0;
+		unsigned long deadline_nsec = 0;
+		Bool useTimeout = (timeoutMs > 0);
+
+		if (useTimeout)
+		{
+			struct timespec now;
+			clock_gettime (CLOCK_REALTIME, &now);
+			deadline_sec  = now.tv_sec + (timeoutMs / 1000);
+			deadline_nsec = now.tv_nsec + ((timeoutMs % 1000) * 1000000UL);
+			if (deadline_nsec >= 1000000000UL)
+			{
+				deadline_sec  += 1;
+				deadline_nsec -= 1000000000UL;
+			}
+		}
 
 		while (fState == kRunning)
 		{
@@ -854,16 +913,24 @@ Bool EmSession::SuspendThread (EmStopMethod how)
                         PHEM_Log_Msg("SuspendThread: second post-broadcast");
                         PHEM_Log_Place(fSuspendState.fAllCounters);
 
-			fSharedCondition.wait ();
-#if 0
-                        // calc absolute time to wait until:
-                        unsigned long   sec;
-                        unsigned long   nanosec;
-                        omni_thread::get_time (&sec, &nanosec, 1, 250 * 1000 * 1000);
-			fSharedCondition.timedwait(sec,nanosec); // 250,000,000 nanoseconds is 250 milliseconds
-#endif
-                        PHEM_Log_Msg("SuspendThread: post-wait");
-                        PHEM_Log_Place(fSuspendState.fAllCounters);
+			if (useTimeout)
+			{
+				int rc = fSharedCondition.timedwait (deadline_sec, deadline_nsec);
+				if (rc == 0)  // timeout (0 = timeout, 1 = signaled)
+				{
+					fBreakOnSysCall = false;
+					// Undo the first-switch increment for kStopNow/kStopOnCycle
+					// (kStopOnSysCall increments inside the wait loop, not here).
+					if ((how == kStopNow || how == kStopOnCycle) &&
+						fSuspendState.fCounters.fSuspendByUIThread > 0)
+						--fSuspendState.fCounters.fSuspendByUIThread;
+					return false;
+				}
+			}
+			else
+			{
+				fSharedCondition.wait ();
+			}
 //			LogAppendMsg ("EmSession::SuspendThread (waking): fState = %ld", (long) fState);
 
 #ifndef NDEBUG
@@ -983,6 +1050,17 @@ Bool EmSession::SuspendThread (EmStopMethod how)
 
 	fBreakOnSysCall = false;
 
+	// If we incremented fSuspendByUIThread in the first switch but then
+	// couldn't actually stop (CPU was kBlockedOnUI, so the wait loop was
+	// skipped and result is false), we must undo the increment here.
+	// Without this, the counter leaks and CheckForBreak parks the CPU
+	// permanently after the next BlockOnDialog returns.
+	if (!result && (how == kStopNow || how == kStopOnCycle))
+	{
+		if (fSuspendState.fCounters.fSuspendByUIThread > 0)
+			--fSuspendState.fCounters.fSuspendByUIThread;
+	}
+
 	if (result)
 	{
 		EmAssert (fSuspendState.fCounters.fSuspendByUIThread > 0);
@@ -1002,7 +1080,7 @@ Bool EmSession::SuspendThread (EmStopMethod how)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::ResumeThread
+//		• EmSession::ResumeThread
 // ---------------------------------------------------------------------------
 
 void EmSession::ResumeThread (void)
@@ -1013,8 +1091,6 @@ void EmSession::ResumeThread (void)
         PHEM_Log_Msg("ResumeThread, lock");
 	omni_mutex_lock	lock (fSharedLock);
 #endif
-
-//	LogAppendMsg ("EmSession::ResumeThread (enter): fState = %ld", (long) fState);
 
 	if (fSuspendState.fCounters.fSuspendByUIThread > 0)
 	{
@@ -1046,14 +1122,11 @@ void EmSession::ResumeThread (void)
 		fSharedCondition.broadcast ();
 #endif
 	}
-
-//	LogAppendMsg ("EmSession::ResumeThread (exit): fState = %ld", (long) fState);
-        PHEM_Log_Msg("ResumeThread, unlocked");
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Sleep
+//		• EmSession::Sleep
 // ---------------------------------------------------------------------------
 
 #if HAS_OMNI_THREAD
@@ -1075,7 +1148,33 @@ void EmSession::Sleep (unsigned long msecs)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::InCPUThread
+//		• EmSession::SleepInterruptible
+// ---------------------------------------------------------------------------
+// Like Sleep, but takes microseconds and is designed for the CPU's
+// stopped-instruction loop.  SuspendThread broadcasts fSleepCondition,
+// so any kStopNow request wakes us instantly instead of blocking the
+// caller for up to 10 ms.
+
+#if HAS_OMNI_THREAD
+void EmSession::SleepInterruptible (unsigned long usecs)
+{
+	const unsigned long	kMicrosecondsPerSecond = 1000000;
+	const unsigned long	kNanosecondsPerMicrosecond = 1000;
+
+	unsigned long	secs = usecs / kMicrosecondsPerSecond;
+	unsigned long	nsecs = (usecs % kMicrosecondsPerSecond) * kNanosecondsPerMicrosecond;
+
+	fThread->get_time (&secs, &nsecs, secs, nsecs);
+
+	fSleepLock.lock ();
+	fSleepCondition.timedwait (secs, nsecs);
+	fSleepLock.unlock ();
+}
+#endif
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::InCPUThread
 // ---------------------------------------------------------------------------
 
 #if HAS_OMNI_THREAD
@@ -1089,7 +1188,7 @@ Bool EmSession::InCPUThread (void) const
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::GetSessionState
+//		• EmSession::GetSessionState
 // ---------------------------------------------------------------------------
 
 EmSessionState EmSession::GetSessionState (void) const
@@ -1105,7 +1204,7 @@ EmSessionState EmSession::GetSessionState (void) const
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::GetSuspendState
+//		• EmSession::GetSuspendState
 // ---------------------------------------------------------------------------
 
 EmSuspendState EmSession::GetSuspendState (void) const
@@ -1126,7 +1225,7 @@ EmSuspendState EmSession::GetSuspendState (void) const
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::SetSuspendState
+//		• EmSession::SetSuspendState
 // ---------------------------------------------------------------------------
 
 void EmSession::SetSuspendState (const EmSuspendState& s)
@@ -1149,7 +1248,7 @@ void EmSession::SetSuspendState (const EmSuspendState& s)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::ExecuteIncremental
+//		• EmSession::ExecuteIncremental
 // ---------------------------------------------------------------------------
 
 void EmSession::ExecuteIncremental (void)
@@ -1227,7 +1326,22 @@ void EmSession::ExecuteIncremental (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::ExecuteSubroutine
+//		• PrvPendingNonUISuspend
+// ---------------------------------------------------------------------------
+// True if any suspend counter other than fSuspendByUIThread is pending.
+// Live UI-thread suspends are deferred (masked) for the duration of a
+// nested subroutine — see ExecuteSubroutine and CheckForBreak.
+
+static inline Bool PrvPendingNonUISuspend (const EmSuspendState& state)
+{
+	EmSuspendState	tmp = state;
+	tmp.fCounters.fSuspendByUIThread = 0;
+	return tmp.fAllCounters != 0;
+}
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::ExecuteSubroutine
 // ---------------------------------------------------------------------------
 
 void EmSession::ExecuteSubroutine (void)
@@ -1248,89 +1362,111 @@ void EmSession::ExecuteSubroutine (void)
 		EmAssert ((fNestLevel == 0 && fState != kRunning) || (fNestLevel > 0 && fState == kRunning));
 #endif
 
-#ifndef NDEBUG
-	EmSuspendCounters	origState = fSuspendState.fCounters;
-	Bool				uiFlagChanged = false;
-#endif
+	// Save and clear the suspend counters for the duration of the nested
+	// call — EXCEPT fSuspendByUIThread, which stays LIVE (and is zeroed in
+	// the saved copy so the exit restore can't double-count it).
+	//
+	// fSuspendByUIThread is raised by EmSessionStopper(kStopNow/kStopOnCycle)
+	// — paint, screen-hash, ui, peek, ... — from other threads at any time.
+	// It must never be absorbed into this local: SuspendThread's timeout
+	// path undoes its own increment on the live counter, and ResumeThread
+	// decrements it there too.  Hiding it here would let a timed-out
+	// stopper leak a phantom count that parks the CPU with no waiter.
+	//
+	// While the subroutine runs, nested execution MASKS the live counter
+	// (CheckForBreak ignores it when IsNested()), so a host-initiated ROM
+	// call always runs to completion; the suspend takes effect at the
+	// outer Execute loop once the trap dispatch finishes (re-armed below).
+	// The previous design instead ABORTED the subroutine mid-call, which
+	// left the stub's caller reading garbage out of D0/A0 — landmine #10:
+	// intermittent MemoryMgr.c fatal alerts (NULL/Free/Invalid handle)
+	// under app-switch churn with concurrent polling.  The deferral wait
+	// is bounded: host-called ROM functions are short, timers advance at
+	// every nesting depth (a nested STOP always clears within a tick), and
+	// a nested dialog flips fState off kRunning, satisfying any waiter.
 
 	EmSuspendCounters	oldState = fSuspendState.fCounters;
+	int					entryUIThread = oldState.fSuspendByUIThread;
 	fSuspendState.fAllCounters = 0;
+	fSuspendState.fCounters.fSuspendByUIThread = entryUIThread;
+	oldState.fSuspendByUIThread = 0;
 
-	while (fSuspendState.fAllCounters == 0)
+	try
 	{
-		// Enter new scope so that the omni_mutex_unlock will re-lock
-		// the mutex before we look at fSuspendState, etc.
+		while (!::PrvPendingNonUISuspend (fSuspendState))
 		{
-			EmValueChanger<int>	oldNestLevel (fNestLevel, fNestLevel + 1);
+			// Enter new scope so that the omni_mutex_unlock will re-lock
+			// the mutex before we look at fSuspendState, etc.
+			{
+				EmValueChanger<int>	oldNestLevel (fNestLevel, fNestLevel + 1);
 
 #if HAS_OMNI_THREAD
-			PHEM_Log_Msg("Exec sub, pre-broadcast.");
-			fSharedCondition.broadcast ();
+				fSharedCondition.broadcast ();
 
-			omni_mutex_unlock	unlock (fSharedLock);
+				omni_mutex_unlock	unlock (fSharedLock);
 #endif
 
-			this->CallCPU ();
+				this->CallCPU ();
+			}
+
+			/*
+				Check the reason for EmCPU::Execute returning:
+
+				fSuspendByExternal
+				fSuspendByTimeout
+				fSuspendBySysCall
+					Could happen.  Remember that it occurred, clear it, and
+					re-enter the CPU loop.  On the way out of this function
+					re-establish the request.
+
+				fSuspendByDebugger
+					Could happen.  Let it make this function exit.
+
+				fSuspendBySubroutineReturn
+					Could happen.  Let it make this function exit.
+
+				fSuspendByUIThread
+					Never breaks the nested loop: CheckForBreak masks it
+					while IsNested(), so Execute doesn't return for it at
+					all.  It stays live for SuspendThread/ResumeThread
+					accounting and takes effect after the subroutine
+					completes (see the entry comment above).
+			*/
+
+			oldState.fSuspendByDebugger += fSuspendState.fCounters.fSuspendByDebugger;
+
+			oldState.fSuspendByExternal += fSuspendState.fCounters.fSuspendByExternal;
+			fSuspendState.fCounters.fSuspendByExternal = 0;
+
+			fSuspendState.fCounters.fSuspendBySysCall = 0;
+
+			oldState.fSuspendByTimeout |= fSuspendState.fCounters.fSuspendByTimeout;
+			fSuspendState.fCounters.fSuspendByTimeout = 0;
 		}
-
-		/*
-			Check the reason for EmCPU::Execute returning:
-
-			fSuspendByUIThread
-			fSuspendByExternal
-			fSuspendByTimeout
-			fSuspendBySysCall
-				Could happen.  Remember that it occurred, clear it, and
-				re-enter the CPU loop.  On the way out of this function
-				re-establish the request.
-
-			fSuspendByDebugger
-				Could happen.  Let it make this function exit.
-
-			fSuspendBySubroutineReturn
-				Could happen.  Let it make this function exit.
-		*/
-
-#ifndef NDEBUG
-                LOGI("Exec sub, ui: %d, ex: %d, tim: %d, sysc: %d, deb: %d, sr: %d",
-			fSuspendState.fCounters.fSuspendByUIThread,
-			fSuspendState.fCounters.fSuspendByExternal,
-			fSuspendState.fCounters.fSuspendByTimeout,
-			fSuspendState.fCounters.fSuspendBySysCall,
-			fSuspendState.fCounters.fSuspendByDebugger,
-			fSuspendState.fCounters.fSuspendBySubroutineReturn);
-#endif
-			
-#ifndef NDEBUG
-		if (fSuspendState.fCounters.fSuspendByUIThread)
-		{
-			uiFlagChanged = true;
-		}
-#endif
-
-		oldState.fSuspendByUIThread += fSuspendState.fCounters.fSuspendByUIThread;
-		fSuspendState.fCounters.fSuspendByUIThread = 0;
-
-		oldState.fSuspendByDebugger += fSuspendState.fCounters.fSuspendByDebugger;
-
-		oldState.fSuspendByExternal += fSuspendState.fCounters.fSuspendByExternal;
-		fSuspendState.fCounters.fSuspendByExternal = 0;
-
-		fSuspendState.fCounters.fSuspendBySysCall = 0;
-
-		oldState.fSuspendByTimeout |= fSuspendState.fCounters.fSuspendByTimeout;
-		fSuspendState.fCounters.fSuspendByTimeout = 0;
 	}
-
-	fSuspendState.fCounters = oldState;
-
-#ifndef NDEBUG
-	if (uiFlagChanged)
+	catch (...)
 	{
-		EmAssert (fSuspendState.fCounters.fSuspendByUIThread != origState.fSuspendByUIThread);
-		EmAssert (fSuspendState.fCounters.fSuspendByUIThread > 0);
-	}
+		// Restore saved suspend state before propagating.  The live
+		// fSuspendByUIThread (entry value plus any arrivals, minus any
+		// timeout-undos/resumes) was never saved or cleared — keep it
+		// as-is.  oldState's copy was zeroed at entry, so plain
+		// assignment cannot double-count.
+		int liveUIThread = fSuspendState.fCounters.fSuspendByUIThread;
+		fSuspendState.fCounters = oldState;
+		fSuspendState.fCounters.fSuspendByUIThread = liveUIThread;
+
+#if HAS_OMNI_THREAD
+		fSharedCondition.broadcast ();
 #endif
+		throw;
+	}
+
+	// Restore the saved counters.  The live fSuspendByUIThread was never
+	// saved or cleared — keep it as-is (oldState's copy was zeroed at
+	// entry, so plain assignment cannot double-count).
+	int liveUIThread = fSuspendState.fCounters.fSuspendByUIThread;
+	fSuspendState.fCounters = oldState;
+	fSuspendState.fCounters.fSuspendByUIThread = liveUIThread;
 
 	// This could have gone negative..._HostSignalWait will decrement the
 	// counter as a courtesy.
@@ -1338,6 +1474,17 @@ void EmSession::ExecuteSubroutine (void)
 	if (fSuspendState.fCounters.fSuspendByExternal < 0)
 	{
 		fSuspendState.fCounters.fSuspendByExternal = 0;
+	}
+
+	// If any suspend became pending while we were nested (a deferred
+	// kStopNow/kStopOnCycle, a re-established external, ...), the outer
+	// Execute loop must notice it promptly: SPCFLAG_END_OF_CYCLE may have
+	// been consumed during nesting, so re-arm it.
+
+	if (fSuspendState.fAllCounters)
+	{
+		EmAssert (fCPU);
+		fCPU->CheckAfterCycle ();
 	}
 
 	EmAssert (fNestLevel >= 0);
@@ -1352,20 +1499,12 @@ void EmSession::ExecuteSubroutine (void)
 	fSharedCondition.broadcast ();
 #endif
 
-#ifndef NDEBUG
-	if (uiFlagChanged)
-	{
-		EmAssert (fSuspendState.fCounters.fSuspendByUIThread != origState.fSuspendByUIThread);
-		EmAssert (fSuspendState.fCounters.fSuspendByUIThread > 0);
-	}
-#endif
-
 //	LogAppendMsg ("EmSession::ExecuteSubroutine (exit): fState = %ld", (long) fState);
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::ExecuteSpecial
+//		• EmSession::ExecuteSpecial
 // ---------------------------------------------------------------------------
 
 Bool EmSession::ExecuteSpecial (Bool checkForResetOnly)
@@ -1387,9 +1526,7 @@ Bool EmSession::ExecuteSpecial (Bool checkForResetOnly)
 
 	if (!fDeferredErrs.empty ())
 	{
-#ifndef NDEBUG
 		gIterating = true;
-#endif
 
 		EmDeferredErrList::iterator	iter = fDeferredErrs.begin ();
 
@@ -1407,9 +1544,7 @@ Bool EmSession::ExecuteSpecial (Bool checkForResetOnly)
 				// Clicking on Reset or Debug will throw an
 				// exception; we need to clean up from that.
 
-#ifndef NDEBUG
 				gIterating = false;
-#endif
 
 				this->ClearDeferredErrors ();
 
@@ -1419,9 +1554,7 @@ Bool EmSession::ExecuteSpecial (Bool checkForResetOnly)
 			++iter;
 		}
 
-#ifndef NDEBUG
 		gIterating = false;
-#endif
 
 		this->ClearDeferredErrors ();
 	}
@@ -1526,7 +1659,7 @@ Bool EmSession::ExecuteSpecial (Bool checkForResetOnly)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::CheckForBreak
+//		• EmSession::CheckForBreak
 // ---------------------------------------------------------------------------
 // Check to see if the conditions tell us to break from the CPU Execute loop.
 
@@ -1550,15 +1683,27 @@ Bool EmSession::CheckForBreak (void)
 	// resume the thread will decrement it to -1.  We need to preserve those
 	// values so that they can be integrated into the the state that was
 	// saved in EmSession::ExecuteSubroutine.
+	//
+	// fSuspendByUIThread is likewise ignored while nested, but unlike
+	// fSuspendByExternal it is left live rather than saved/cleared by
+	// ExecuteSubroutine (it must stay visible to SuspendThread's timeout
+	// undo and to ResumeThread).  Masking it here means a nested ROM call
+	// always runs to completion; the suspend takes effect at the outer
+	// Execute loop, re-armed by ExecuteSubroutine on exit.  Breaking out
+	// of the nested call instead made the stub's caller read garbage
+	// results — landmine #10 (MemoryMgr fatal alerts under churn).
 
 	if (this->IsNested ())
 	{
-		int	old = fSuspendState.fCounters.fSuspendByExternal;
+		int	oldExternal = fSuspendState.fCounters.fSuspendByExternal;
+		int	oldUIThread = fSuspendState.fCounters.fSuspendByUIThread;
 		fSuspendState.fCounters.fSuspendByExternal = 0;
+		fSuspendState.fCounters.fSuspendByUIThread = 0;
 
 		Bool result = fSuspendState.fAllCounters != 0;
 
-		fSuspendState.fCounters.fSuspendByExternal = old;
+		fSuspendState.fCounters.fSuspendByExternal = oldExternal;
+		fSuspendState.fCounters.fSuspendByUIThread = oldUIThread;
 
 	        //PHEM_Log_Msg("CheckForBreak unlocked, nested.");
 		return result;
@@ -1570,7 +1715,7 @@ Bool EmSession::CheckForBreak (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::CallCPU
+//		• EmSession::CallCPU
 // ---------------------------------------------------------------------------
 // Wrapper for EmCPU::Execute.  Called by EmSession::ExecuteIncremental,
 // EmSession::ExecuteSubroutine, and EmSession::Run.  This wrapper ensures
@@ -1599,7 +1744,7 @@ void EmSession::CallCPU (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::BlockOnDialog
+//		• EmSession::BlockOnDialog
 // ---------------------------------------------------------------------------
 // Schedule an error dialog to be displayed.  If running on a multi-threaded
 // implementation, save the parameters and signal the UI thread to use them
@@ -1623,9 +1768,8 @@ EmDlgItemID EmSession::BlockOnDialog (EmDlgThreadFn fn, const void* parameters)
         //PHEM_Log_Msg("BlockOnDialog");
 	EmDlgItemID	result = kDlgItemNone;
 
-	gDocument->ScheduleDialog (fn, parameters, result);
-
-//	LogAppendMsg ("EmSession::RunDialog (enter): fState = %ld", (long) fState);
+	fDialogActionState	= kDlgActionQueued;
+	fDialogAction		= gDocument->ScheduleDialog (fn, parameters, result);
 
 	{
 		EmValueChanger<EmSessionState>	oldState (fState, kBlockedOnUI);
@@ -1635,15 +1779,36 @@ EmDlgItemID EmSession::BlockOnDialog (EmDlgThreadFn fn, const void* parameters)
 	        PHEM_Log_Msg("Block on dialog, pre-broadcast.");
 		fSharedCondition.broadcast ();
 
-                //PHEM_Log_Msg("Looping...");
-		while (result == kDlgItemNone && !fStop)
+		while (result == kDlgItemNone && !fStop && !fReset)
 		{
-                        //PHEM_Log_Msg("loop, fState=");
-                        //PHEM_Log_Place(fState);
-//			LogAppendMsg ("EmSession::RunDialog (middle): fState = %ld", (long) fState);
 			EmAssert (fState == kBlockedOnUI);
 	                PHEM_Log_Msg("Block on dialog, pre-wait.");
 			fSharedCondition.wait ();
+		}
+
+		// LIFETIME CONTRACT: the scheduled EmActionDialog references
+		// `result` and `parameters`, which live on THIS thread's stack.
+		// We must not return -- destroying that stack -- while the action
+		// could still touch them.  Three cases:
+		//   queued   -> flag it cancelled; BeginDialogAction will skip it
+		//               and the action will never touch the dead data.
+		//   running  -> the UI thread is inside RunDialog (msgBox.exec);
+		//               wait here (stack stays alive) until EndDialogAction.
+		//   done     -> nothing outstanding.
+
+		if (fDialogActionState == kDlgActionQueued)
+		{
+			// fDialogAction stays set so the stale action can identify
+			// itself in BeginDialogAction.  It is never dereferenced.
+			fDialogActionState = kDlgActionCancelled;
+		}
+		else
+		{
+			while (fDialogActionState == kDlgActionRunning)
+				fSharedCondition.wait ();
+
+			fDialogActionState	= kDlgActionNone;
+			fDialogAction		= NULL;
 		}
 	}
 
@@ -1652,13 +1817,6 @@ EmDlgItemID EmSession::BlockOnDialog (EmDlgThreadFn fn, const void* parameters)
         PHEM_Log_Msg("Block on dialog, second pre-broadcast.");
 	fSharedCondition.broadcast ();
 
-//	LogAppendMsg ("EmSession::RunDialog (exit): fState = %ld", (long) fState);
-
-	// !!! Throw an exception if fDialogResult == -1.
-        //PHEM_Log_Msg("BlockOnDialog returning");
-        //PHEM_Log_Place(result);
-
-	PHEM_Log_Msg("BlockOnDialog, first unlock.");
 	return result;
 
 #else
@@ -1691,16 +1849,55 @@ EmDlgItemID EmSession::BlockOnDialog (EmDlgThreadFn fn, const void* parameters)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::UnblockDialog
+//		• EmSession::BeginDialogAction
 // ---------------------------------------------------------------------------
-// Called by the UI thread after displaying a CPU thread-requested dialog,
-// reporting the button the user used to dismiss the dialog.
+// Called by EmActionDialog::Do (UI thread) before touching its parameters.
+// Returns false if the dialog request was cancelled or superseded: the CPU
+// stack frame the parameters point into no longer exists, so the action
+// must return without touching them.
 
 #if HAS_OMNI_THREAD
-void EmSession::UnblockDialog (void)
+Bool EmSession::BeginDialogAction (EmAction* self)
 {
         PHEM_Log_Msg("Unblock dialog, lock.");
 	omni_mutex_lock	lock (fSharedLock);
+
+	if (fDialogActionState != kDlgActionQueued || fDialogAction != self)
+	{
+		// Either BlockOnDialog gave up while we were queued (cancelled),
+		// or we are a stale action from an earlier, cancelled request and
+		// a NEWER request is now queued.  Only clear the state if it is
+		// still ours to clear.
+
+		if (fDialogAction == self)
+		{
+			fDialogActionState	= kDlgActionNone;
+			fDialogAction		= NULL;
+		}
+
+		fSharedCondition.broadcast ();
+		return false;
+	}
+
+	fDialogActionState = kDlgActionRunning;
+	return true;
+}
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::EndDialogAction
+// ---------------------------------------------------------------------------
+// Called by EmActionDialog::Do (UI thread) after RunDialog returns and the
+// result has been written.  Wakes BlockOnDialog, which may be waiting for
+// the action to finish before letting its stack frame die.
+
+void EmSession::EndDialogAction (void)
+{
+	omni_mutex_lock	lock (fSharedLock);
+
+	fDialogActionState	= kDlgActionDone;
+	fDialogAction		= NULL;
+
 	fSharedCondition.broadcast ();
         PHEM_Log_Msg("Unblock dialog, unlocked.");
 }
@@ -1710,79 +1907,223 @@ void EmSession::UnblockDialog (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::PostButtonEvent
-//		� EmSession::HasButtonEvent
-//		� EmSession::PeekButtonEvent
-//		� EmSession::GetButtonEvent
+//		• EmSession::SetButtonDown
 // ---------------------------------------------------------------------------
+// Called by the UI thread when a skin button is pressed (mouse down).
 
-void EmSession::PostButtonEvent (const EmButtonEvent& event, Bool postNow)
+Bool EmSession::SetButtonDown (SkinElementType button)
 {
 	if (!::PrvCanBotherCPU())
-		return;
-
-	fButtonQueue.Put (event);
-
-	if (postNow)
-	{
-		gLastButtonEvent = Platform::GetMilliseconds () - kButtonEventThreshold;
-	}
-}
-
-
-Bool EmSession::HasButtonEvent (void)
-{
-	// Don't feed hardware events out too quickly.  Otherwise, the OS
-	// may not have time to react to the register changes.
-
-	uint32	now = Platform::GetMilliseconds ();
-
-	if (now - gLastButtonEvent < kButtonEventThreshold)
-	{
 		return false;
-	}
 
-	return fButtonQueue.GetUsed () > 0;
-}
-
-
-EmButtonEvent EmSession::PeekButtonEvent (void)
-{
-	return fButtonQueue.Peek ();
-}
-
-
-EmButtonEvent EmSession::GetButtonEvent (void)
-{
-	// Don't feed hardware events out too quickly.  Otherwise, the OS
-	// may not have time to react to the register changes.
-
-	gLastButtonEvent = Platform::GetMilliseconds ();
-
-	return fButtonQueue.Get ();
+	uint32	mask = 1U << (int) button;
+	fButtonState.fetch_or (mask, std::memory_order_release);
+	return true;
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::PostKeyEvent
-//		� EmSession::HasKeyEvent
-//		� EmSession::PeekKeyEvent
-//		� EmSession::GetKeyEvent
+//		• EmSession::SetButtonUp
 // ---------------------------------------------------------------------------
+// Called by the UI thread when a skin button is released (mouse up).
 
-void EmSession::PostKeyEvent (const EmKeyEvent& event)
+void EmSession::SetButtonUp (SkinElementType button)
+{
+	uint32	mask = 1U << (int) button;
+	fButtonReleaseRequests.fetch_or (mask, std::memory_order_release);
+}
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::SetButtonTap
+// ---------------------------------------------------------------------------
+// Called by the UI thread for keyboard shortcuts (F1-F4) and menu actions
+// (HotSync).  Sets the button pressed and marks it for auto-release so that
+// a quick press/release pair isn't lost between CycleSlowly polls.
+
+Bool EmSession::SetButtonTap (SkinElementType button)
 {
 	if (!::PrvCanBotherCPU())
-		return;
+		return false;
+
+	uint32	mask = 1U << (int) button;
+	fButtonTaps.fetch_or (mask, std::memory_order_release);
+	fButtonState.fetch_or (mask, std::memory_order_release);
+	return true;
+}
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::PollButtonChanges
+// ---------------------------------------------------------------------------
+// Called from CycleSlowly (CPU thread) to detect button state changes.
+// Returns bitmasks of pressed/released buttons.  The caller (the hardware
+// handler's CycleSlowly) is responsible for dispatching ButtonEvent and
+// HotSyncEvent on its own instance, matching the original non-virtual
+// dispatch pattern (EmRegsVZ::ButtonEvent, not EmHAL::ButtonEvent).
+
+EmSession::ButtonChanges EmSession::PollButtonChanges (void)
+{
+	// Cooldown: after dispatching any button change, suppress further
+	// changes for a few CycleSlowly intervals.  This replaces the
+	// original 100 ms wall-clock throttle (kButtonEventThreshold) and
+	// gives PalmOS — especially older ROMs that use level-triggered
+	// port-D interrupts — enough emulated time to read and acknowledge
+	// the key registers before the state changes again.
+	//
+	// At 16 MHz (DragonBall 328/EZ) each CycleSlowly interval ≈ 2 ms
+	// emulated time, so 5 intervals ≈ 10 ms.  At 33 MHz (VZ) it's
+	// about 5 ms.  Both are generous for an ISR + event-post cycle.
+	//
+	// At fractional speeds the wall-clock delay stretches (e.g. 5
+	// intervals at 0.25x = 40 ms wall), making quick clicks feel like
+	// holds.  Scale the cooldown down so wall time stays ≈ 10-16 ms.
+
+	uint32	cooldownCycles = 5;
+	int		speed = fEmulationSpeed.load (std::memory_order_relaxed);
+	if (speed > 0 && speed < 100)
+		cooldownCycles = speed * 5 / 100 + 1;	// min 1 at lowest speeds
+
+	if (fButtonCooldown > 0)
+	{
+		--fButtonCooldown;
+		ButtonChanges result = { 0, 0 };
+		return result;
+	}
+
+	// Step 1: Auto-release any buttons that were tapped in a previous
+	// cycle.  Just clear the state bits — edge detection in step 3
+	// will pick up the 1→0 transition and include it in the returned
+	// mask.
+
+	if (fButtonAutoRelease != 0)
+	{
+		fButtonState.fetch_and (~fButtonAutoRelease, std::memory_order_release);
+		fButtonAutoRelease = 0;
+	}
+
+	// Step 2: Process pending release requests from SetButtonUp.
+	// Only clear state bits for buttons whose press has already been
+	// dispatched (bit is in fButtonPrevState).  This guarantees the
+	// press edge is visible for at least one poll before the release.
+
+	uint32	releaseReqs = fButtonReleaseRequests.exchange (0, std::memory_order_acquire);
+	if (releaseReqs != 0)
+	{
+		uint32	canRelease = releaseReqs & fButtonPrevState;
+		if (canRelease != 0)
+			fButtonState.fetch_and (~canRelease, std::memory_order_release);
+
+		// Defer releases for buttons whose press hasn't been dispatched yet.
+		uint32	deferred = releaseReqs & ~fButtonPrevState;
+		if (deferred != 0)
+			fButtonReleaseRequests.fetch_or (deferred, std::memory_order_release);
+	}
+
+	// Step 3: Read current state and detect edges.
+
+	uint32	currentState = fButtonState.load (std::memory_order_acquire);
+	uint32	changed = currentState ^ fButtonPrevState;
+
+	ButtonChanges result;
+	result.pressed  = changed & currentState;		// 0→1 transitions
+	result.released = changed & fButtonPrevState;	// 1→0 transitions
+
+	// If anything changed, start the cooldown so the next change is
+	// held off for a few cycles.
+
+	if (result.pressed != 0 || result.released != 0)
+		fButtonCooldown = cooldownCycles;
+
+	// Step 4: Move tap bits to auto-release for next cycle.
+
+	uint32	taps = fButtonTaps.exchange (0, std::memory_order_acquire);
+	fButtonAutoRelease = taps & currentState;
+
+	// Step 5: Remember current state for next poll.
+
+	fButtonPrevState = currentState;
+
+	return result;
+}
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::HasButtonActivity
+// ---------------------------------------------------------------------------
+// Returns true if any button is currently pressed or there are pending taps.
+// Used by the sleep check in EmCPU68K.
+
+Bool EmSession::HasButtonActivity (void)
+{
+	return fButtonState.load (std::memory_order_acquire) != 0 ||
+		   fButtonTaps.load (std::memory_order_acquire) != 0 ||
+		   fButtonReleaseRequests.load (std::memory_order_acquire) != 0 ||
+		   fButtonAutoRelease != 0;
+}
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::ClearButtonState
+// ---------------------------------------------------------------------------
+// Reset all button state.  Called during Reset.
+
+void EmSession::ClearButtonState (void)
+{
+	fButtonState.store (0, std::memory_order_release);
+	fButtonTaps.store (0, std::memory_order_release);
+	fButtonReleaseRequests.store (0, std::memory_order_release);
+	fButtonPrevState = 0;
+	fButtonAutoRelease = 0;
+	fButtonCooldown = 0;
+}
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::PostKeyEvent
+//		• EmSession::HasKeyEvent
+//		• EmSession::PeekKeyEvent
+//		• EmSession::GetKeyEvent
+// ---------------------------------------------------------------------------
+
+EmPostInputResult EmSession::PostKeyEvent (const EmKeyEvent& event)
+{
+	if (Hordes::IsOn ())
+		return kInputDroppedGremlins;
+	if (EmEventPlayback::ReplayingEvents ())
+		return kInputDroppedReplay;
+	if (EmMinimize::IsOn ())
+		return kInputDroppedMinimize;
 
 	fKeyQueue.Put (event);
 
-	// Wake up the CPU in case it's sleeping so that it can
-	// quickly handle the event.
+	{
+		omni_mutex_lock	lock (fDeliveryLock);
+		++fKeyPostedSeq;
+	}
 
-	::PrvWakeUpCPU (kStr_EnterPen);
+	// Events are picked up by the SysEvGroupWait headpatch in EmPatchMgr;
+	// if the guest is asleep in STOP, the wake mechanism (see
+	// ExecuteStoppedLoop) gets it moving.
+
+	return kInputPosted;
 }
 
+
+void EmSession::PostMatrixKey (int code, Bool down)
+{
+	fMatrixQueue.Put ((uint16) (down ? code : (code | kMatrixKeyUp)));
+}
+
+Bool EmSession::HasMatrixKey (void)
+{
+	return fMatrixQueue.GetUsed () > 0;
+}
+
+uint16 EmSession::GetMatrixKey (void)
+{
+	return fMatrixQueue.Get ();
+}
 
 Bool EmSession::HasKeyEvent (void)
 {
@@ -1803,37 +2144,44 @@ EmKeyEvent EmSession::GetKeyEvent (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::PostPenEvent
-//		� EmSession::HasPenEvent
-//		� EmSession::PeekPenEvent
-//		� EmSession::GetPenEvent
+//		• EmSession::PostPenEvent
+//		• EmSession::HasPenEvent
+//		• EmSession::PeekPenEvent
+//		• EmSession::GetPenEvent
 // ---------------------------------------------------------------------------
 
-void EmSession::PostPenEvent (const EmPenEvent& event)
+EmPostInputResult EmSession::PostPenEvent (const EmPenEvent& event)
 {
-	if (!::PrvCanBotherCPU())
-		return;
+	if (Hordes::IsOn ())
+		return kInputDroppedGremlins;
+	if (EmEventPlayback::ReplayingEvents ())
+		return kInputDroppedReplay;
+	if (EmMinimize::IsOn ())
+		return kInputDroppedMinimize;
 
-	// If this pen-down event is the same as the last pen-down
-	// event, do nothing.
+	omni_mutex_lock	lock (fPenEventLock);
+
+	// If this pen-down event is the same as the last pen-down event,
+	// it would be invisible to the guest — report it instead of lying.
 
 	if (event.fPenIsDown && event == fLastPenEvent)
-	{
-		return;
-	}
+		return kInputDroppedDuplicate;
 
-	// Add the event to our queue.
+	// Add the event to our queue and remember it for next time.
 
 	fPenQueue.Put (event);
-
-	// Remember this event for the next time.
-
 	fLastPenEvent = event;
 
-	// Wake up the CPU in case it's sleeping so that it can
-	// quickly handle the event.
+	{
+		omni_mutex_lock	dlock (fDeliveryLock);
+		++fPenPostedSeq;
+	}
 
-	::PrvWakeUpCPU (kStr_EnterPen);
+	// Events are picked up by the SysEvGroupWait headpatch in EmPatchMgr;
+	// if the guest is asleep in STOP, the wake mechanism (see
+	// ExecuteStoppedLoop) gets it moving.
+
+	return kInputPosted;
 }
 
 
@@ -1856,7 +2204,70 @@ EmPenEvent EmSession::GetPenEvent (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::ReleaseBootKeys
+//		• EmSession delivery accounting (Phase 2)
+// ---------------------------------------------------------------------------
+// Notify* run on the CPU thread (PuppetString, after the ROM enqueue stub
+// returned).  Wait* run on the CPUWorkerThread (ReControl handlers).  The
+// deadline is computed ONCE before the wait loop (architecture Do-Not-Do #3).
+
+void EmSession::NotifyKeyEventDelivered (void)
+{
+	omni_mutex_lock	lock (fDeliveryLock);
+	++fKeyDeliveredSeq;
+	fDeliveryCondition.broadcast ();
+}
+
+void EmSession::NotifyPenEventDelivered (void)
+{
+	omni_mutex_lock	lock (fDeliveryLock);
+	++fPenDeliveredSeq;
+	fDeliveryCondition.broadcast ();
+}
+
+uint64 EmSession::KeyEventsPosted (void)
+{
+	omni_mutex_lock	lock (fDeliveryLock);
+	return fKeyPostedSeq;
+}
+
+uint64 EmSession::PenEventsPosted (void)
+{
+	omni_mutex_lock	lock (fDeliveryLock);
+	return fPenPostedSeq;
+}
+
+static Bool PrvWaitForSeq (omni_mutex& mutex, omni_condition& cond,
+						   uint64& seq, uint64 targetSeq, int timeoutMs)
+{
+	unsigned long deadline_sec = 0, deadline_nsec = 0;
+	omni_thread::get_time (&deadline_sec, &deadline_nsec,
+						   timeoutMs / 1000,
+						   (timeoutMs % 1000) * 1000000UL);
+
+	omni_mutex_lock	lock (mutex);
+	while (seq < targetSeq)
+	{
+		if (cond.timedwait (deadline_sec, deadline_nsec) == 0)	// 0 = timeout
+			return seq >= targetSeq;
+	}
+	return true;
+}
+
+Bool EmSession::WaitForKeyDelivery (uint64 targetSeq, int timeoutMs)
+{
+	return ::PrvWaitForSeq (fDeliveryLock, fDeliveryCondition,
+							fKeyDeliveredSeq, targetSeq, timeoutMs);
+}
+
+Bool EmSession::WaitForPenDelivery (uint64 targetSeq, int timeoutMs)
+{
+	return ::PrvWaitForSeq (fDeliveryLock, fDeliveryCondition,
+							fPenDeliveredSeq, targetSeq, timeoutMs);
+}
+
+
+// ---------------------------------------------------------------------------
+//		• EmSession::ReleaseBootKeys
 // ---------------------------------------------------------------------------
 
 void EmSession::ReleaseBootKeys (void)
@@ -1875,7 +2286,7 @@ void EmSession::ReleaseBootKeys (void)
 
 
 // ---------------------------------------------------------------------------
-//		� PrvCanBotherCPU
+//		• PrvCanBotherCPU
 // ---------------------------------------------------------------------------
 
 Bool PrvCanBotherCPU (void)
@@ -1898,33 +2309,10 @@ Bool PrvCanBotherCPU (void)
 }
 
 
-// ---------------------------------------------------------------------------
-//		� PrvWakeUpCPU
-// ---------------------------------------------------------------------------
-
-void PrvWakeUpCPU (long strID)
-{
-	// Make sure the app's awake.  Normally, we post events on a patch to
-	// SysEvGroupWait.	However, if the Palm device is already waiting,
-	// then that trap will never get called.  By calling EvtWakeup now,
-	// we'll wake up the Palm device from its nap.
-
-        PHEM_Log_Msg("Waking CPU.");
-	EmSessionStopper	stopper (gSession, kStopOnSysCall);
-
-        PHEM_Log_Msg("PrvWakeUpCPU got stopper...");
-	if (stopper.Stopped ())
-	{
-             PHEM_Log_Msg("Doing wakeup.");
-	     Errors::ReportIfPalmError (strID, ::EvtWakeup ());
-             PHEM_Log_Msg("Done wakeup.");
-	}
-}
-
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::GetConfiguration
+//		• EmSession::GetConfiguration
 // ---------------------------------------------------------------------------
 
 Configuration EmSession::GetConfiguration (void)
@@ -1934,7 +2322,7 @@ Configuration EmSession::GetConfiguration (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::GetFile
+//		• EmSession::GetFile
 // ---------------------------------------------------------------------------
 
 EmFileRef EmSession::GetFile (void)
@@ -1944,7 +2332,7 @@ EmFileRef EmSession::GetFile (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::GetDevice
+//		• EmSession::GetDevice
 // ---------------------------------------------------------------------------
 
 EmDevice EmSession::GetDevice (void)
@@ -1954,7 +2342,7 @@ EmDevice EmSession::GetDevice (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::GetBreakOnSysCall
+//		• EmSession::GetBreakOnSysCall
 // ---------------------------------------------------------------------------
 
 Bool EmSession::GetBreakOnSysCall (void)
@@ -1970,7 +2358,7 @@ Bool EmSession::GetBreakOnSysCall (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::IsNested
+//		• EmSession::IsNested
 // ---------------------------------------------------------------------------
 
 #if 0	// Inlined
@@ -1982,7 +2370,7 @@ Bool EmSession::IsNested (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::GetNeedPostLoad
+//		• EmSession::GetNeedPostLoad
 // ---------------------------------------------------------------------------
 
 Bool EmSession::GetNeedPostLoad (void)
@@ -1992,7 +2380,7 @@ Bool EmSession::GetNeedPostLoad (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::SetNeedPostLoad
+//		• EmSession::SetNeedPostLoad
 // ---------------------------------------------------------------------------
 
 void EmSession::SetNeedPostLoad (Bool newValue)
@@ -2004,12 +2392,12 @@ void EmSession::SetNeedPostLoad (Bool newValue)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::ScheduleSuspendException
-//		� EmSession::ScheduleSuspendError
-//		� EmSession::ScheduleSuspendExternal
-//		� EmSession::ScheduleSuspendTimeout
-//		� EmSession::ScheduleSuspendSysCall
-//		� EmSession::ScheduleSuspendSubroutineReturn
+//		• EmSession::ScheduleSuspendException
+//		• EmSession::ScheduleSuspendError
+//		• EmSession::ScheduleSuspendExternal
+//		• EmSession::ScheduleSuspendTimeout
+//		• EmSession::ScheduleSuspendSysCall
+//		• EmSession::ScheduleSuspendSubroutineReturn
 // ---------------------------------------------------------------------------
 
 void EmSession::ScheduleSuspendException (void)
@@ -2125,14 +2513,14 @@ void EmSession::ScheduleResumeExternal (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::ScheduleReset
-//		� EmSession::ScheduleResetBanks
-//		� EmSession::ScheduleAutoSaveState
-//		� EmSession::ScheduleSaveRootState
-//		� EmSession::ScheduleSaveSuspendedState
-//		� EmSession::ScheduleLoadRootState
-//		� EmSession::ScheduleNextGremlinFromRootState
-//		� EmSession::ScheduleNextGremlinFromSuspendedState
+//		• EmSession::ScheduleReset
+//		• EmSession::ScheduleResetBanks
+//		• EmSession::ScheduleAutoSaveState
+//		• EmSession::ScheduleSaveRootState
+//		• EmSession::ScheduleSaveSuspendedState
+//		• EmSession::ScheduleLoadRootState
+//		• EmSession::ScheduleNextGremlinFromRootState
+//		• EmSession::ScheduleNextGremlinFromSuspendedState
 // ---------------------------------------------------------------------------
 
 void EmSession::ScheduleReset (EmResetType resetType)
@@ -2142,6 +2530,38 @@ void EmSession::ScheduleReset (EmResetType resetType)
 
 	EmAssert (fCPU);
 	fCPU->CheckAfterCycle ();
+}
+
+
+void EmSession::ForceReset (EmResetType resetType)
+{
+#if HAS_OMNI_THREAD
+	omni_mutex_lock lock (fSharedLock);
+#endif
+
+	fReset = 1;
+	fResetType = resetType;
+
+	// Clear ALL suspend counters so reset is unconditionally effective.
+	// fSuspendByUIThread is now safe to clear here because SuspendThread
+	// properly balances it on failure paths (task 1.1 fix); the old
+	// exclusion was a workaround for the leak, not a correctness requirement.
+	fSuspendState.fCounters.fSuspendByUIThread = 0;
+	fSuspendState.fCounters.fSuspendByDebugger = 0;
+	fSuspendState.fCounters.fSuspendByExternal = 0;
+	fSuspendState.fCounters.fSuspendBySysCall = 0;
+	fSuspendState.fCounters.fSuspendBySubroutineReturn = 0;
+
+	EmAssert (fCPU);
+	fCPU->CheckAfterCycle ();
+
+#if HAS_OMNI_THREAD
+	// Wake the CPU thread from suspend wait or sleep.
+	fSharedCondition.broadcast ();
+	fSleepLock.lock ();
+	fSleepCondition.broadcast ();
+	fSleepLock.unlock ();
+#endif
 }
 
 
@@ -2228,6 +2648,17 @@ void EmSession::ScheduleDeferredError (EmDeferredErr* err)
 }
 
 
+// True while ExecuteSpecial is iterating the deferred-error queue (and thus
+// while a deferred-error dialog such as a breakpoint/watchpoint is blocking the
+// CPU thread).  Callers use this to avoid re-entrant ScheduleDeferredError,
+// which would push onto the std::list being walked.
+
+Bool EmSession::AreDeferredErrorsBeingHandled (void)
+{
+	return gIterating;
+}
+
+
 void EmSession::ClearDeferredErrors (void)
 {
 	EmAssert (gIterating == false);
@@ -2246,7 +2677,7 @@ void EmSession::ClearDeferredErrors (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::AddInstructionBreakHandlers
+//		• EmSession::AddInstructionBreakHandlers
 // ---------------------------------------------------------------------------
 
 void EmSession::AddInstructionBreakHandlers (	InstructionBreakInstaller f1,
@@ -2264,7 +2695,7 @@ void EmSession::AddInstructionBreakHandlers (	InstructionBreakInstaller f1,
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::AddDataBreakHandlers
+//		• EmSession::AddDataBreakHandlers
 // ---------------------------------------------------------------------------
 
 void EmSession::AddDataBreakHandlers (	DataBreakInstaller f1,
@@ -2282,7 +2713,7 @@ void EmSession::AddDataBreakHandlers (	DataBreakInstaller f1,
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::InstallInstructionBreaks
+//		• EmSession::InstallInstructionBreaks
 // ---------------------------------------------------------------------------
 
 void EmSession::InstallInstructionBreaks (void)
@@ -2299,7 +2730,7 @@ void EmSession::InstallInstructionBreaks (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::RemoveInstructionBreaks
+//		• EmSession::RemoveInstructionBreaks
 // ---------------------------------------------------------------------------
 
 void EmSession::RemoveInstructionBreaks (void)
@@ -2316,13 +2747,13 @@ void EmSession::RemoveInstructionBreaks (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::HandleInstructionBreak
+//		• EmSession::HandleInstructionBreak
 // ---------------------------------------------------------------------------
 
 void EmSession::HandleInstructionBreak (void)
 {
 	InstructionBreakFuncList::iterator	iter = fInstructionBreakFuncs.begin ();
-	
+
 	while (iter != fInstructionBreakFuncs.end ())
 	{
 		iter->fReacher ();
@@ -2333,7 +2764,7 @@ void EmSession::HandleInstructionBreak (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::InstallDataBreaks
+//		• EmSession::InstallDataBreaks
 // ---------------------------------------------------------------------------
 
 void EmSession::InstallDataBreaks (void)
@@ -2350,7 +2781,7 @@ void EmSession::InstallDataBreaks (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::RemoveDataBreaks
+//		• EmSession::RemoveDataBreaks
 // ---------------------------------------------------------------------------
 
 void EmSession::RemoveDataBreaks (void)
@@ -2367,7 +2798,7 @@ void EmSession::RemoveDataBreaks (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSession::HandleDataBreak
+//		• EmSession::HandleDataBreak
 // ---------------------------------------------------------------------------
 
 void EmSession::HandleDataBreak (emuptr address, int size, Bool forRead)
@@ -2386,15 +2817,16 @@ void EmSession::HandleDataBreak (emuptr address, int size, Bool forRead)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSession::RunStatic
+//		• EmSession::RunStatic
 // ---------------------------------------------------------------------------
 
 #if HAS_OMNI_THREAD
 
-void EmSession::RunStatic (void* arg)
+void* EmSession::RunStatic (void* arg)
 {
 	EmAssert (arg);
 	((EmSession*) arg)->Run ();
+	return NULL;
 }
 
 #endif
@@ -2435,7 +2867,7 @@ void Dump_Suspend_State(EmSuspendState fSuspendState) {
 #endif
 
 // ---------------------------------------------------------------------------
-//		� EmSession::Run
+//		• EmSession::Run
 // ---------------------------------------------------------------------------
 
 #if HAS_OMNI_THREAD
@@ -2446,6 +2878,7 @@ void EmSession::Run ()
         unsigned long count = 0;
         bool was_suspended = false;
 
+        // 將 CPU 執行緒附加到 JVM，才能進行 JNI 呼叫。
         PHEM_Bind_CPU_Thread(); // bind to JVM so we can make JNI calls
 
 	// Acquire the lock to the shared variables so that we can check fState.
@@ -2455,45 +2888,15 @@ void EmSession::Run ()
 
 	// Loop until we're asked to stop.
 
-//	LogAppendMsg ("EmSession::Run (enter): fState = %ld", (long) fState);
-
 	try
 	{
 		while (!fStop)
 		{
-                        was_suspended=false;
-//			LogAppendMsg ("EmSession::Run (top outer loop): fState = %ld", (long) fState);
-
-			// Block while we're suspended.  We set fState to kSuspended so
-			// that clients know our state, and unlock fSharedLock so that
-			// fSuspendState or fStop can be changed externally.
-			//
-			// While looping in our "blocked" loop, check to see if we're
-			// nested or not.  If the CPU thread has been suspended, the UI
-			// thread may be making calls into EmSession methods.  These
-			// methods could signal fSharedCondition as a matter of changing
-			// the session's state.  While the UI thread is calling into the
-			// session, the session is considered to be "nested".  We shouldn't
-			// resume from a suspended state until we are no longer nested.
-			// Otherwise, we could wake up before the UI thread is done with
-			// us.  Why doesn't fSuspendState.fAllCounters prevent us from
-			// resuming?  Because those flags are zeroed out when the UI thread
-			// calls into the session.  Otherwise, the session wouldn't run
-			// in it's nested state.
-
 			if (fSuspendState.fAllCounters)
 			{
                                 was_suspended = true;
 				while (this->IsNested () || (fSuspendState.fAllCounters && !fStop))
 				{
-                                        //PHEM_Log_Msg("Top of loop.");
-					//Dump_Suspend_State(fSuspendState);
-//					LogAppendMsg ("EmSession::Run (top inner loop): fState = %ld", (long) fState);
-
-					// If we were asked to start, our state will have been set to kRunning.
-					// If we were asked to stop before we could actually start running,
-					// we need to set it to kSuspended again.
-
 					if (!this->IsNested ())
 					{
 						fState = kSuspended;
@@ -2508,8 +2911,6 @@ void EmSession::Run ()
                                         PHEM_Log_Msg("Run done waiting on fSharedCondition.");
 				}
                                 PHEM_Log_Msg("Run out of while loop.");
-
-//				LogAppendMsg ("EmSession::Run (after inner loop): fState = %ld", (long) fState);
 
 				if (fStop)
 				{
@@ -2576,6 +2977,7 @@ void EmSession::Run ()
 	fSharedCondition.broadcast ();
         PHEM_Log_Msg("Run ending.");
 
+        // 執行緒結束前必須與 JVM 分離。
         PHEM_Unbind_CPU_Thread(); // clean up after ourselves
         PHEM_Log_Msg("Run unlocked.");
 }
@@ -2586,36 +2988,30 @@ void EmSession::Run ()
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		� EmSessionStopper::EmSessionStopper
+//		• EmSessionStopper::EmSessionStopper
 // ---------------------------------------------------------------------------
 
-EmSessionStopper::EmSessionStopper (EmSession* cpu, EmStopMethod how) :
+EmSessionStopper::EmSessionStopper (EmSession* cpu, EmStopMethod how, int timeoutMs) :
 	fSession (cpu),
 	fHow (how),
+	fTimeoutMs (timeoutMs),
 	fStopped (false)
 {
 	if (fSession)
 	{
-                fSession->fstop_count++;
-                PHEM_Log_Msg("Stopper, count:");
-                PHEM_Log_Place(fSession->fstop_count);
-		fStopped = fSession->SuspendThread (how);
-                PHEM_Log_Msg("Suspended.");
+		fStopped = fSession->SuspendThread (how, fTimeoutMs);
 	}
 }
 
 
 // ---------------------------------------------------------------------------
-//		� EmSessionStopper::~EmSessionStopper
+//		• EmSessionStopper::~EmSessionStopper
 // ---------------------------------------------------------------------------
 
 EmSessionStopper::~EmSessionStopper (void)
 {
 	if (fSession && fStopped)
 	{
-                fSession->fstop_count--;
-                PHEM_Log_Msg("~Stopper, count:");
-                PHEM_Log_Place(fSession->fstop_count);
 		fSession->ResumeThread ();
                 PHEM_Log_Msg("Resumed.");
 	}
@@ -2623,7 +3019,7 @@ EmSessionStopper::~EmSessionStopper (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSessionStopper::Stopped
+//		• EmSessionStopper::Stopped
 // ---------------------------------------------------------------------------
 
 Bool EmSessionStopper::Stopped (void)
@@ -2633,7 +3029,7 @@ Bool EmSessionStopper::Stopped (void)
 
 
 // ---------------------------------------------------------------------------
-//		� EmSessionStopper::CanCall
+//		• EmSessionStopper::CanCall
 // ---------------------------------------------------------------------------
 
 Bool EmSessionStopper::CanCall (void)

@@ -15,6 +15,8 @@
 #include "EmRegs328Symbol1700.h"
 #include "EmRegs328Prv.h"
 
+using namespace std;
+
 #define keyBitTrigLeft		0x0400
 #define keyBitTrigCenter	0x0800
 #define keyBitTrigRight		0x1000
@@ -53,7 +55,7 @@ const uint16	kButtonMap[kNumButtonRows][kNumButtonCols] =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs328Symbol1700::GetKeyBits
+//		ï¿½ EmRegs328Symbol1700::GetKeyBits
 // ---------------------------------------------------------------------------
 
 uint8 EmRegs328Symbol1700::GetKeyBits (void)
@@ -96,7 +98,7 @@ uint8 EmRegs328Symbol1700::GetKeyBits (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs328Symbol1700::ButtonToBits
+//		ï¿½ EmRegs328Symbol1700::ButtonToBits
 // ---------------------------------------------------------------------------
 
 uint16 EmRegs328Symbol1700::ButtonToBits (SkinElementType button)

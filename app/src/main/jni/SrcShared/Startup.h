@@ -25,7 +25,7 @@ struct HordeInfo;
 class EmFileRef;
 
 typedef StringStringMap				OptionList;
-typedef multimap<string, string>	PreferenceList;
+typedef std::multimap<std::string, std::string>	PreferenceList;
 
 class Startup
 {
@@ -33,7 +33,7 @@ class Startup
 		static Bool				DetermineStartupActions	(int argc, char** argv);
 
 		static void				GetAutoLoads			(EmFileRefList&);
-		static string			GetAutoRunApp			(void);
+		static std::string GetAutoRunApp			(void);
 
 		// Getters...
 
@@ -60,8 +60,8 @@ class Startup
 		static Bool				PrvCollectOptions		(int argc, char** argv,
 														 OptionList& options,
 														 PreferenceList& prefs);
-		static Bool				PrvConvertRAM			(const string& str, RAMSizeType& ramSize);
-		static void				PrvParseFileList		(EmFileRefList& fileList, string option);
+		static Bool				PrvConvertRAM			(const std::string& str, RAMSizeType& ramSize);
+		static void				PrvParseFileList		(EmFileRefList& fileList, std::string option);
 		static Bool				PrvHandleOpenSessionParameters		(OptionList& options);
 		static Bool				PrvHandleCreateSessionParameters	(OptionList& options);
 		static Bool				PrvHandleNewHordeParameters			(OptionList& options);
@@ -71,7 +71,7 @@ class Startup
 		static Bool				PrvParseCommandLine		(int argc, char** argv);
 		static void				PrvLookForAutoloads		(void);
 		static void				PrvAppendFiles			(EmFileRefList& list1, const EmFileRefList& list2);
-		static string			PrvTryGetApp			(const EmFileRefList& fileList);
+		static std::string PrvTryGetApp			(const EmFileRefList& fileList);
 
 	private:
 		// Setters...

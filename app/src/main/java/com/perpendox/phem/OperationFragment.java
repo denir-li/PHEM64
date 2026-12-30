@@ -7,11 +7,12 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.support.v4.app.DialogFragment;
+import androidx.fragment.app.DialogFragment;
 
 
 // A progress dialog that can survive the Activity being destroyed and
 // recreated on a configuration change.
+// 進度對話框，即使 Activity 因設定變更而重建也會保留。它會啟動並持有 PHEMOperation。
 public class OperationFragment extends DialogFragment {
 	private static final String LOG_TAG = OperationFragment.class.getSimpleName();
 	// The task we are running.
@@ -62,6 +63,7 @@ public class OperationFragment extends DialogFragment {
 	
 	// This is to work around what is apparently a bug. If you don't have it
 	// here the dialog will be dismissed on rotation, so tell it not to dismiss.
+	// 避開一個已知問題：若沒有這段程式，螢幕旋轉時對話框會被關閉。
 	@Override
 	public void onDestroyView()
 	{
@@ -95,6 +97,7 @@ public class OperationFragment extends DialogFragment {
 		super.onResume();
 		// This is a little hacky, but we will see if the task has finished while we weren't
 		// in this activity, and then we can dismiss ourselves.
+		// 檢查工作是否已在離開畫面期間完成；若是則關閉對話框。
 		if (the_op == null) {
 			if (MainActivity.enable_logging) {Log.d(LOG_TAG, "onResume dismiss().");}
 			dismiss();
@@ -115,6 +118,7 @@ public class OperationFragment extends DialogFragment {
 		if (MainActivity.enable_logging) {Log.d(LOG_TAG, "taskFinished.");}
 		// Make sure we check if it is resumed because we will crash if trying to dismiss the dialog
 		// after the user has switched to another app.
+		// 必須先確認處於恢復狀態；若使用者已切換到其他 App，此時關閉對話框會造成當機。
 		if (isResumed()) {
 			if (MainActivity.enable_logging) {Log.d(LOG_TAG, "taskFinished dismiss().");}
 			dismiss();

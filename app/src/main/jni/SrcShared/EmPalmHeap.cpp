@@ -24,9 +24,10 @@
 #include <stdio.h>				// sprintf
 #include <cstddef>
 
+using namespace std;
 
 // ===========================================================================
-//		¥ EmPalmHeap
+//		ï¿½ EmPalmHeap
 // ===========================================================================
 
 EmPalmHeapList	EmPalmHeap::fgHeapList;
@@ -87,7 +88,7 @@ void EmPalmHeap::Reset (void)
 
 void EmPalmHeap::Save (SessionFile& f)
 {
-	const long	kCurrentVersion = 1;
+	const int32	kCurrentVersion = 1;
 
 	Chunk			chunk;
 	EmStreamChunk	s (chunk);
@@ -118,7 +119,7 @@ void EmPalmHeap::Load (SessionFile& f)
 	Chunk	chunk;
 	if (f.ReadHeapInfo (chunk))
 	{
-		long			version;
+		int32			version;
 		EmStreamChunk	s (chunk);
 
 		s >> version;
@@ -241,7 +242,7 @@ const EmPalmHeap* EmPalmHeap::GetHeapByID (UInt16 heapID)
 
 const EmPalmHeap* EmPalmHeap::GetHeapByPtr (emuptr p)
 {
-	return GetHeapByPtr ((MemPtr) p);
+	return GetHeapByPtr ((MemPtr)(uintptr_t) p);
 }
 
 const EmPalmHeap* EmPalmHeap::GetHeapByPtr (MemPtr p)
@@ -252,7 +253,7 @@ const EmPalmHeap* EmPalmHeap::GetHeapByPtr (MemPtr p)
 
 	while (iter != fgHeapList.end ())
 	{
-		if (iter->Contains ((emuptr) p))
+		if (iter->Contains ((emuptr)(uintptr_t) p))
 		{
 			return &*iter;
 		}
@@ -625,8 +626,8 @@ MemPtr EmPalmHeap::DerefHandle (MemHandle h)
 
 	CEnableFullAccess	munge;	// Remove blocks on memory access.
 
-	emuptr	pp = (emuptr) memHandleUnProtect(h);
-	return (MemPtr) EmMemGet32 (pp);
+	emuptr	pp = (emuptr)(uintptr_t) memHandleUnProtect(h);
+	return (MemPtr)(uintptr_t) EmMemGet32 (pp);
 }
 
 /***********************************************************************
@@ -656,15 +657,15 @@ MemHandle EmPalmHeap::RecoverHandle (MemPtr p)
 
 		if (heap)
 		{
-			const EmPalmChunk*	chunk = heap->GetChunkBodyContaining ((emuptr) p);
+			const EmPalmChunk*	chunk = heap->GetChunkBodyContaining ((emuptr)(uintptr_t) p);
 
 			if (chunk && !chunk->Free () && chunk->HOffset ())
 			{
-				h = (MemHandle) (((emuptr) p) - chunk->HOffset () * 2 - chunk->HeaderSize ());
+				h = (MemHandle)(uintptr_t) (((emuptr)(uintptr_t) p) - chunk->HOffset () * 2 - chunk->HeaderSize ());
 
 #if _DEBUG
 				CEnableFullAccess	munge;	// Remove blocks on memory access.
-				EmAssert (EmMemGet32 ((emuptr) h) == (emuptr) p);
+				EmAssert (EmMemGet32 ((emuptr)(uintptr_t) h) == (emuptr)(uintptr_t) p);
 #endif
 
 				h = memHandleProtect (h);
@@ -692,11 +693,11 @@ MemHandle EmPalmHeap::RecoverHandle (MemPtr p)
  *
  ***********************************************************************/
 
-long EmPalmHeap::GetHeapVersion (emuptr heapHdr)
+int32 EmPalmHeap::GetHeapVersion (emuptr heapHdr)
 {
 	CEnableFullAccess	munge;	// Remove blocks on memory access.
 
-	long	heapVersion = kVersionUnknown;
+	int32	heapVersion = kVersionUnknown;
 
 	// Get the heap version.  If bit 14 is set, it's a version 3 heap.
 	// If bit 15 is set, it's a version 2 heap.  Otherwise, it's a
@@ -920,7 +921,7 @@ const EmPalmChunk* EmPalmHeap::GetChunkReferencedBy (MemHandle h) const
 {
 	// !!! Could do a binary search here, if needed.
 
-	emuptr	p = (emuptr) EmPalmHeap::DerefHandle (h);
+	emuptr	p = (emuptr)(uintptr_t) EmPalmHeap::DerefHandle (h);
 
 	ITERATE_CHUNKS (*this, iter, end)
 	{
@@ -1170,7 +1171,7 @@ void EmPalmHeap::GetHeapHeaderInfo (UInt16 heapID)
 {
 	MemPtr	heapHdr = MemHeapPtr (heapID);
 	if (heapHdr)
-		this->GetHeapHeaderInfo ((emuptr) heapHdr);
+		this->GetHeapHeaderInfo ((emuptr)(uintptr_t) heapHdr);
 }
 
 
@@ -1435,7 +1436,7 @@ void EmPalmHeap::ResyncPtr (MemPtr p, EmPalmChunkList* delta)
 
 	EmPalmChunkList::iterator	iter = fChunkList.begin ();
 
-	emuptr	chunkStart = ((emuptr) p) - fChunkHdrSize;
+	emuptr	chunkStart = ((emuptr)(uintptr_t) p) - fChunkHdrSize;
 	
 	while (iter != fChunkList.end ())
 	{
@@ -1740,7 +1741,7 @@ void EmPalmMPT::GetMPTInfo (const EmPalmHeap& heap, emuptr mptHdr)
 			break;
 	}
 
-	fSize = fMptHdrSize + fNumEntries * sizeof (MemPtr);
+	fSize = fMptHdrSize + fNumEntries * sizeof (emuptr);
 }
 
 
@@ -2099,12 +2100,12 @@ void EmPalmChunk::GetChunkInfo (const EmPalmHeap& heap, emuptr chunkHdr)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ operator << (EmStream&, EmPalmChunk&)
+//		ï¿½ operator << (EmStream&, EmPalmChunk&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator << (EmStream& s, const EmPalmChunk& chunk)
 {
-	const long	kVersion = 1;
+	const int32	kVersion = 1;
 	
 	s << kVersion;
 
@@ -2128,12 +2129,12 @@ EmStream& operator << (EmStream& s, const EmPalmChunk& chunk)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ operator >> (EmStream&, EmPalmChunk&)
+//		ï¿½ operator >> (EmStream&, EmPalmChunk&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator >> (EmStream& s, EmPalmChunk& chunk)
 {
-	long	version;
+	int32	version;
 	s >> version;
 
 	if (version >= 1)
@@ -2159,12 +2160,12 @@ EmStream& operator >> (EmStream& s, EmPalmChunk& chunk)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ operator << (EmStream&, EmPalmMPT&)
+//		ï¿½ operator << (EmStream&, EmPalmMPT&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator << (EmStream& s, const EmPalmMPT& mpt)
 {
-	const long	kVersion = 1;
+	const int32	kVersion = 1;
 	
 	s << kVersion;
 
@@ -2181,12 +2182,12 @@ EmStream& operator << (EmStream& s, const EmPalmMPT& mpt)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ operator >> (EmStream&, EmPalmMPT&)
+//		ï¿½ operator >> (EmStream&, EmPalmMPT&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator >> (EmStream& s, EmPalmMPT& mpt)
 {
-	long	version;
+	int32	version;
 	s >> version;
 
 	if (version >= 1)
@@ -2205,12 +2206,12 @@ EmStream& operator >> (EmStream& s, EmPalmMPT& mpt)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ operator << (EmStream&, EmPalmHeap&)
+//		ï¿½ operator << (EmStream&, EmPalmHeap&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator << (EmStream& s, const EmPalmHeap& heap)
 {
-	const long	kVersion = 1;
+	const int32	kVersion = 1;
 	
 	s << kVersion;
 
@@ -2233,12 +2234,12 @@ EmStream& operator << (EmStream& s, const EmPalmHeap& heap)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ operator >> (EmStream&, EmPalmHeap&)
+//		ï¿½ operator >> (EmStream&, EmPalmHeap&)
 // ---------------------------------------------------------------------------
 
 EmStream& operator >> (EmStream& s, EmPalmHeap& heap)
 {
-	long	version;
+	int32	version;
 	s >> version;
 
 	if (version >= 1)

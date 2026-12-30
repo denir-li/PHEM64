@@ -14,6 +14,7 @@
 #include "EmCommon.h"
 #include "EmTRGDiskType.h"
 
+using namespace std;
 
 //---------------------------------------------------------------------------
 // This file is used to determine what sort of memory card is being
@@ -252,21 +253,21 @@ static const EmSector _8MBRootDir =
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmGeneric8MB::EmGeneric8MB
+//		ï¿½ EmGeneric8MB::EmGeneric8MB
 // ---------------------------------------------------------------------------
 EmGeneric8MB::EmGeneric8MB(void)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmGeneric8MB::~EmGeneric8MB
+//		ï¿½ EmGeneric8MB::~EmGeneric8MB
 // ---------------------------------------------------------------------------
 EmGeneric8MB::~EmGeneric8MB(void)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmGeneric8MB::GetTuple
+//		ï¿½ EmGeneric8MB::GetTuple
 // ---------------------------------------------------------------------------
 EmSector * EmGeneric8MB::GetTuple(void)
 {
@@ -284,7 +285,7 @@ uint8 * EmGeneric8MB::GetSD_CID(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmGeneric8MB::GetDriveID
+//		ï¿½ EmGeneric8MB::GetDriveID
 // ---------------------------------------------------------------------------
 EmSector * EmGeneric8MB::GetDriveID(void)
 {
@@ -294,7 +295,7 @@ EmSector * EmGeneric8MB::GetDriveID(void)
 #define	_8MB_NUM_SECTORS		16384
 
 // ---------------------------------------------------------------------------
-//		¥ EmGeneric8MB::GetNumSectors
+//		ï¿½ EmGeneric8MB::GetNumSectors
 // ---------------------------------------------------------------------------
 uint32 EmGeneric8MB::GetNumSectors(void)
 {
@@ -302,7 +303,7 @@ uint32 EmGeneric8MB::GetNumSectors(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmGeneric8MB::GetSector
+//		ï¿½ EmGeneric8MB::GetSector
 // ---------------------------------------------------------------------------
 EmSector * EmGeneric8MB::GetSector(LogicalBlockAddr lba)
 {
@@ -354,7 +355,7 @@ static const EmSector DummySector =
 }};
 
 // ---------------------------------------------------------------------------
-//		¥ EmDiskType::EmDiskType
+//		ï¿½ EmDiskType::EmDiskType
 // ---------------------------------------------------------------------------
 EmDiskType::EmDiskType(void)
 {
@@ -362,14 +363,14 @@ EmDiskType::EmDiskType(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmDiskType::~EmDiskType
+//		ï¿½ EmDiskType::~EmDiskType
 // ---------------------------------------------------------------------------
 EmDiskType::~EmDiskType(void)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmDiskType::GetTuple
+//		ï¿½ EmDiskType::GetTuple
 // ---------------------------------------------------------------------------
 EmSector * EmDiskType::GetTuple(void)
 {
@@ -387,7 +388,7 @@ uint8 * EmDiskType::GetSD_CID(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmDiskType::GetDriveID
+//		ï¿½ EmDiskType::GetDriveID
 // ---------------------------------------------------------------------------
 EmSector * EmDiskType::GetDriveID(void)
 {
@@ -395,7 +396,7 @@ EmSector * EmDiskType::GetDriveID(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmDiskType::GetEmptySector
+//		ï¿½ EmDiskType::GetEmptySector
 // ---------------------------------------------------------------------------
 EmSector * EmDiskType::GetEmptySector(void)
 {
@@ -403,14 +404,14 @@ EmSector * EmDiskType::GetEmptySector(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCurrDiskType::EmCurrDiskType
+//		ï¿½ EmCurrDiskType::EmCurrDiskType
 // ---------------------------------------------------------------------------
 EmCurrDiskType::EmCurrDiskType (void)
 {
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCurrDiskType::~EmCurrDiskType
+//		ï¿½ EmCurrDiskType::~EmCurrDiskType
 // ---------------------------------------------------------------------------
 EmCurrDiskType::~EmCurrDiskType(void)
 {
@@ -418,7 +419,7 @@ EmCurrDiskType::~EmCurrDiskType(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCurrDiskType::GetTuple
+//		ï¿½ EmCurrDiskType::GetTuple
 // ---------------------------------------------------------------------------
 void EmCurrDiskType::GetTuple(EmDiskTypeID ID,
                               EmSector *   s)
@@ -462,7 +463,7 @@ uint8 *EmCurrDiskType::GetSD_CID(EmDiskTypeID ID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCurrDiskType::GetDriveID
+//		ï¿½ EmCurrDiskType::GetDriveID
 // ---------------------------------------------------------------------------
 void EmCurrDiskType::GetDriveID(EmDiskTypeID ID,
                                 EmSector *   s)
@@ -479,7 +480,7 @@ void EmCurrDiskType::GetDriveID(EmDiskTypeID ID,
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCurrDiskType::GetNumSectors
+//		ï¿½ EmCurrDiskType::GetNumSectors
 // ---------------------------------------------------------------------------
 uint32 EmCurrDiskType::GetNumSectors(EmDiskTypeID ID)
 {
@@ -493,7 +494,7 @@ uint32 EmCurrDiskType::GetNumSectors(EmDiskTypeID ID)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmCurrDiskType::GetSector
+//		ï¿½ EmCurrDiskType::GetSector
 // ---------------------------------------------------------------------------
 void EmCurrDiskType::GetSector(EmDiskTypeID     ID,
                                LogicalBlockAddr lba,

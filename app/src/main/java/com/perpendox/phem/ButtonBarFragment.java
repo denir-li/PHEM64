@@ -2,7 +2,7 @@ package com.perpendox.phem;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
+import androidx.fragment.app.Fragment;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,6 +16,7 @@ import android.view.MotionEvent;
  * Hooray for multi-touch!
  */
 
+// 按鈕列。原始模擬器只支援滑鼠與鍵盤；此 Fragment 利用多點觸控，讓使用者能同時按下多個「硬體」按鍵。
 public class ButtonBarFragment extends Fragment {
     // Container Activity must implement this interface
 	private final static String LOG_TAG = ButtonBarFragment.class.getSimpleName();
@@ -79,12 +80,15 @@ public class ButtonBarFragment extends Fragment {
 	
 	// Set up the callbacks for the buttons. Can't just use the 'onClick' interface,
 	// since we need to know when the button is *released*, too.
+	// 設定按鈕的回呼。不能只用 onClick，因為還需要知道按鈕何時「放開」。
 	@Override
 	public void onActivityCreated (Bundle savedInstanceState) {
 		super.onActivityCreated(savedInstanceState);
 		// Need a touchListener function. Passes the button press (up or down)
 		// on up to the enclosing Activity, to be eventually forwarded to the
 		// emulator.
+		// 將按下或放開的事件傳給所屬的 Activity，最終轉給模擬器。按鍵編號存放在版面配
+		// 置檔的 tag 屬性。
 		OnTouchListener touch_listener = new OnTouchListener() {
 		    @Override
 		    public boolean onTouch(View v, MotionEvent event) {

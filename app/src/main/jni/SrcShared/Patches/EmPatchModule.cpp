@@ -22,6 +22,7 @@
 /* Update for GCC 4 */
 #include <string.h>
 
+using namespace std;
 
 /***********************************************************************
  *

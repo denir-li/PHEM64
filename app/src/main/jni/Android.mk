@@ -1,3 +1,7 @@
+# ndk-build script for the native part of PHEM64. It builds two modules: poserjpeg (JPEG decoder,
+# used for skins) and pose (the emulator, loaded by PHEMNativeIF.java as libpose.so).
+# PHEM64 原生程式的 ndk-build 腳本，建置兩個模組：poserjpeg（JPEG 解碼器，用於外觀圖片）與 pose（
+# 模擬器本體，由 PHEMNativeIF.java 載入為 libpose.so）。
 LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)
@@ -35,6 +39,8 @@ LOCAL_C_INCLUDES := \
   $(LOCAL_PATH)/SrcAndroid/ \
   $(LOCAL_PATH)/SrcShared/ \
   $(LOCAL_PATH)/SrcShared/jpeg/ \
+
+LOCAL_CFLAGS := -O2
 
 LOCAL_MODULE := poserjpeg
 
@@ -125,13 +131,22 @@ LOCAL_SRC_FILES := \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsSED1375.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsSED1376.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsSZ.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmRegsSZFossil.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsSZTemp.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmUsbDeviceSZ.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmUsbHostSZ.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmUsbPipe.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmRegsUC1611.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmRegsESRAM.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsUSBPhilipsPDIUSBD12.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsUSBVisor.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsVZ.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsVZHandEra330.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsVZPalmM500.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsVZPalmM505.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmRegsVZAlphaSmart.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmSPISlaveSTMicro.cpp \
+  $(LOCAL_PATH)/SrcShared/Hardware/EmRegsUSBISP_1161.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsVZTemp.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsVZVisorEdge.cpp \
   $(LOCAL_PATH)/SrcShared/Hardware/EmRegsVZVisorPlatinum.cpp \
@@ -199,11 +214,6 @@ LOCAL_SRC_FILES := \
   $(LOCAL_PATH)/SrcAndroid/EmApplicationAndroid.cpp \
   $(LOCAL_PATH)/SrcAndroid/EmDlgAndroid.cpp \
   \
-  $(LOCAL_PATH)/SrcShared/Gzip/util.c \
-  $(LOCAL_PATH)/SrcShared/Gzip/inflate.c \
-  $(LOCAL_PATH)/SrcShared/Gzip/bits.c \
-  $(LOCAL_PATH)/SrcShared/Gzip/trees.c \
-  $(LOCAL_PATH)/SrcShared/Gzip/deflate.c \
   \
   $(LOCAL_PATH)/SrcShared/ResStrings.cpp \
 
@@ -211,7 +221,6 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(LOCAL_PATH)/SrcAndroid/ \
   $(LOCAL_PATH)/SrcShared/ \
-  $(LOCAL_PATH)/SrcShared/Gzip/ \
   $(LOCAL_PATH)/SrcShared/Hardware/ \
   $(LOCAL_PATH)/SrcShared/Hardware/TRG/ \
   $(LOCAL_PATH)/SrcShared/jpeg/ \
@@ -243,14 +252,23 @@ LOCAL_C_INCLUDES := \
   $(LOCAL_PATH)/SrcShared/UAE/ \
 
 
+# char is signed on x86 (where POSE grew up) but unsigned on ARM; pin it so every
+# ABI behaves the same.
+# x86（POSE 最初開發的平台）的 char 為有號，ARM 則為無號；在此固定為有號，讓所有 ABI 行為一致。
 LOCAL_CFLAGS := \
-  -lpthread \
-  -frtti -fexceptions -Wno-multichar -Wno-unknown-pragmas -Wno-conversion \
+  -fsigned-char -Wno-multichar -Wno-unknown-pragmas -Wno-conversion \
   -DPthreadDraftVersion=10 \
   -DPLATFORM_UNIX=1 -D__PALMOS_TRAPS__=0 -DEMULATION_LEVEL=EMULATION_UNIX -O2 -DHAS_PROFILING=0 -DNDEBUG \
   -DHAVE_DIRENT_H=1 -DHAVE_ENDIAN_H=1 -DHAVE_TYPE_SOCKLEN_T=1 \
+  -DHAVE_UNISTD_H=1 -DHAVE_FCNTL_H=1 -DHAVE_LIMITS_H=1 -DHAVE_STRINGS_H=1 -DHAVE_SYS_TIME_H=1 \
 
-LOCAL_LDFLAGS := -llog
+LOCAL_CPPFLAGS := -std=c++14 -frtti -fexceptions
+
+LOCAL_LDLIBS := -llog -lz
+
+# Required for devices with 16 KB memory pages (Android 15+).
+# 記憶體分頁為 16 KB 的裝置（Android 15 以上）必須加上此設定。
+LOCAL_LDFLAGS := -Wl,-z,max-page-size=16384
 
 LOCAL_STATIC_LIBRARIES := poserjpeg
 

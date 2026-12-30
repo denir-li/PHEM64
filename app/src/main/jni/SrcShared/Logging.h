@@ -22,7 +22,7 @@
 #include <stdarg.h>				// va_list
 #include <deque>				// deque
 
-typedef deque<uint8>	ByteDeque;
+typedef std::deque<uint8>	ByteDeque;
 
 class EmStreamFile;
 

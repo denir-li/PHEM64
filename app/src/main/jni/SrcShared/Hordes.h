@@ -37,7 +37,8 @@ enum HordeFileType
 class SessionFile;
 
 // Gremlins::Save, Gremlins::Load
-extern	long				gGremlinSaveFrequency;
+// 64-BIT FIX: Changed from long to int32
+extern	int32				gGremlinSaveFrequency;
 extern	DatabaseInfoList	gGremlinAppList;
 
 extern	Bool				gWarningHappened;
@@ -62,8 +63,8 @@ class Hordes
 		static void				SaveSearchProgress		(void);
 		static void				ResumeSearchProgress	(const EmFileRef& f);
 		static void				HStatus					(unsigned short* currentNumber,
-														 unsigned long* currentStep,
-														 unsigned long* currentUntil);
+														 UInt32* currentStep,
+														 UInt32* currentUntil);
 		
 		static Bool				IsOn					(void);
 		static Bool				InSingleGremlinMode		(void);
@@ -75,9 +76,6 @@ class Hordes
 		static Bool				CanResume				(void);
 		static Bool				CanStop					(void);
 
-/*		static void				Status					(unsigned short* currentNumber,
-														 unsigned long* currentStep,
-														 unsigned long* currentUntil);*/
 
 		static void				TurnOn					(Bool hordesOn);
 
@@ -94,7 +92,7 @@ class Hordes
 		static void				Resume					(void);
 		static void				Stop					(void);
 
-		static string			SuggestFileName			(HordeFileType category, uint32 num = 0);
+		static std::string SuggestFileName			(HordeFileType category, uint32 num = 0);
 		static EmFileRef		SuggestFileRef			(HordeFileType category, uint32 num = 0);
 
 		static void				PostLoad				(void);
@@ -129,21 +127,21 @@ class Hordes
 		static void 			UseNewAutoSaveDirectory (void);
 		static DatabaseInfoList	GetAppList				(void);
 
-		static string			TranslateErrorCode		(UInt32 errCode);
+		static std::string TranslateErrorCode		(UInt32 errCode);
 
 	private:
 		static void				NextGremlin();
-		static void				ProposeNextGremlin		(long& outNextGremlin,
-														 long& outNextDepth,
-														 long inFromGremlin,
-														 long inFromDepth);
+		static void				ProposeNextGremlin		(int32& outNextGremlin,
+														 int32& outNextDepth,
+														 int32 inFromGremlin,
+														 int32 inFromDepth);
 		static void				EndHordes				(void);
 
 		static ErrCode			LoadState				(const EmFileRef& ref);
 
 		static void				StartLog				(void);
-		static string			GremlinsFlagsToString	(void);
-		static void				GremlinsFlagsFromString	(string& inFlags);
+		static std::string GremlinsFlagsToString	(void);
+		static void				GremlinsFlagsFromString	(std::string& inFlags);
 		static void				ComputeStatistics		(int32 &min,
 														 int32 &max,
 														 int32 &avg,

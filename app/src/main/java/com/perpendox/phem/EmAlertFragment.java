@@ -7,10 +7,12 @@ import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.ConditionVariable;
 import android.util.Log;
-import android.support.v4.app.DialogFragment;
+import androidx.fragment.app.DialogFragment;
 
 // A progress dialog that can survive the Activity being destroyed and
 // recreated on a configuration change.
+// 顯示模擬器訊息的對話框，即使 Activity 因設定變更而重建也會保留。按下按鈕後，將結果存入
+// PHEMNativeIF.button_pushed 並喚醒等待中的執行緒。
 public class EmAlertFragment extends DialogFragment {
 	// The task we are running.
 	private static final String LOG_TAG = EmAlertFragment.class.getSimpleName();
@@ -53,6 +55,7 @@ public class EmAlertFragment extends DialogFragment {
 		}
 		// We can't handle 'debugging' Palm apps, so there's no point in
 		// showing that button, if present.
+		// 無法對 Palm 程式進行除錯，因此不顯示該按鈕。
 		if (props[0] && props[0 + 1] && 0 != labels[0].compareTo("Debug")) {
 			if (MainActivity.enable_logging) {
 				Log.d(LOG_TAG, "Creating positive button: " + labels[0]);

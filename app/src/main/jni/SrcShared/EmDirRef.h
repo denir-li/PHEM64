@@ -20,8 +20,8 @@
 class EmFileRef;
 class EmDirRef;
 
-typedef vector<EmFileRef>	EmFileRefList;
-typedef vector<EmDirRef>	EmDirRefList;
+typedef std::vector<EmFileRef>	EmFileRefList;
+typedef std::vector<EmDirRef>	EmDirRefList;
 
 class EmDirRef
 {
@@ -29,9 +29,9 @@ class EmDirRef
 								EmDirRef		(void);
 								EmDirRef		(const EmDirRef&);
 								EmDirRef		(const char*);
-								EmDirRef		(const string&);
+								EmDirRef		(const std::string&);
 								EmDirRef		(const EmDirRef&, const char*);
-								EmDirRef		(const EmDirRef&, const string&);
+								EmDirRef		(const EmDirRef&, const std::string&);
 #if PLATFORM_MAC
 								EmDirRef		(const unsigned char*);
 								EmDirRef		(const FSSpec&);
@@ -45,9 +45,9 @@ class EmDirRef
 		Bool					Exists			(void) const;
 		void					Create			(void) const;
 
-		string					GetName			(void) const;
+		std::string GetName			(void) const;
 		EmDirRef				GetParent		(void) const;
-		string					GetFullPath		(void) const;
+		std::string GetFullPath		(void) const;
 
 		void					GetChildren		(EmFileRefList*, EmDirRefList*) const;
 
@@ -56,8 +56,8 @@ class EmDirRef
 		bool					operator<		(const EmDirRef&) const;
 		bool					operator>		(const EmDirRef&) const;
 
-		bool					FromPrefString	(const string&);
-		string					ToPrefString	(void) const;
+		bool					FromPrefString	(const std::string&);
+		std::string ToPrefString	(void) const;
 
 		static EmDirRef			GetEmulatorDirectory	(void);
 		static EmDirRef			GetPrefsDirectory		(void);
@@ -84,7 +84,7 @@ class EmDirRef
 		void					MaybeResolveLink	(void);
 
 	private:
-		string					fDirPath;
+		std::string					fDirPath;
 #endif
 };
 

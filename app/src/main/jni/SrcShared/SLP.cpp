@@ -25,6 +25,8 @@
 #include "SocketMessaging.h"	// CSocket::Write
 #include "StringData.h" 		// kExceptionNames, kPacketNames
 
+using namespace std;
+
 #define PacketName(command) (kPacketNames[command])
 
 #define PRINTF	if (!this->LogFlow ()) ; else LogAppendMsg

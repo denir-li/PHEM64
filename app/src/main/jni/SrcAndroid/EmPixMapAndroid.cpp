@@ -16,11 +16,17 @@
 
 #include "PHEMNativeIF.h"
 
+using namespace std;
+
 
 // ---------------------------------------------------------------------------
-//		� ConvertPixMapToHost
+//		• ConvertPixMapToHost
 // ---------------------------------------------------------------------------
 
+// Convert lines firstLine to lastLine (exclusive) of src to RGB 565 and write them to dest, which
+// must be large enough for the whole image. If scale is set, every pixel becomes 2x2 pixels.
+// 將 src 的第 firstLine 行到第 lastLine 行（不含）轉為 RGB 565 並寫入 dest；dest 必須容得下整張影
+// 像。若 scale 為 true，每個像素會放大成 2x2。
 void ConvertPixMapToHost(const EmPixMap& src, void* dest,
 				int firstLine, int lastLine, Bool scale)
 {

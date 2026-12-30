@@ -18,6 +18,12 @@
 #include "Logging.h"			// LogSerial
 #include "Platform.h"			// Platform::AllocateMemory
 
+#if PLATFORM_WINDOWS
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <errno.h>
+#endif
+
 #if PLATFORM_MAC
 #include <GUSIPOSIX.h>			// inet_addr
 #endif
@@ -38,6 +44,8 @@
 /* Update for GCC 4 */
 #include <stdlib.h>
 #include <string.h>
+
+using namespace std;
 
 #ifndef INADDR_NONE
 #define INADDR_NONE		0xffffffff
@@ -1094,7 +1102,7 @@ ErrCode CTCPClientSocket::OpenInServerMode (void)
 		return this->ErrorOccurred ();
 	}
 
-	result = bind (fListeningSocket, this->FillLocalAddress (&addr), sizeof(addr));
+	result = ::bind (fListeningSocket, this->FillLocalAddress (&addr), sizeof(addr));
 	if (result != 0)
 	{
 		PRINTF ("...bind failed; result = %08X", this->GetError ());

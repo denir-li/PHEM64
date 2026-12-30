@@ -19,9 +19,10 @@
 
 #include <errno.h>				// EBADF, errno
 
+using namespace std;
 
 // ===========================================================================
-//		¥ EmStreamFile
+//		ï¿½ EmStreamFile
 //
 //		A EmStreamFile is a lightweight reference to an open file.  The class's
 //		constructor attempts to open (or create) the file based on the input

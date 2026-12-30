@@ -18,6 +18,10 @@
 #include "EmBankRegs.h"			// EmBankRegs::InvalidAccess
 #include "EmMemory.h"			// Memory::InitializeBanks, EmMemBankIndex
 
+#include <stdio.h>				// fprintf
+
+using namespace std;
+
 /*
 	EmRegs is a base class for subclasses that manage the accessing of
 	emulated memory at a byte, word, or long level.  See comments in
@@ -77,7 +81,7 @@
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::EmRegs
+//		ï¿½ EmRegs::EmRegs
 // ---------------------------------------------------------------------------
 
 EmRegs::EmRegs (void) :
@@ -88,7 +92,7 @@ EmRegs::EmRegs (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::~EmRegs
+//		ï¿½ EmRegs::~EmRegs
 // ---------------------------------------------------------------------------
 
 EmRegs::~EmRegs (void)
@@ -97,7 +101,7 @@ EmRegs::~EmRegs (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::Initialize
+//		ï¿½ EmRegs::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegs::Initialize (void)
@@ -106,7 +110,7 @@ void EmRegs::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::Reset
+//		ï¿½ EmRegs::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegs::Reset (Bool /*hardwareReset*/)
@@ -115,7 +119,7 @@ void EmRegs::Reset (Bool /*hardwareReset*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::Save
+//		ï¿½ EmRegs::Save
 // ---------------------------------------------------------------------------
 
 void EmRegs::Save (SessionFile&)
@@ -124,7 +128,7 @@ void EmRegs::Save (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::Load
+//		ï¿½ EmRegs::Load
 // ---------------------------------------------------------------------------
 
 void EmRegs::Load (SessionFile&)
@@ -133,7 +137,7 @@ void EmRegs::Load (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::Dispose
+//		ï¿½ EmRegs::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegs::Dispose (void)
@@ -142,7 +146,7 @@ void EmRegs::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::SetBankHandlers
+//		ï¿½ EmRegs::SetBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegs::SetBankHandlers (EmAddressBank& bank)
@@ -158,7 +162,7 @@ void EmRegs::SetBankHandlers (EmAddressBank& bank)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::SetSubBankHandlers
+//		ï¿½ EmRegs::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegs::SetSubBankHandlers (void)
@@ -169,14 +173,16 @@ void EmRegs::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::GetLong
+//		ï¿½ EmRegs::GetLong
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs::GetLong (emuptr address)
 {
-//	EmAssert (this->ValidAddress (address, 4));
+	uint32			offset	= address - this->GetAddressStart ();
 
-	long			offset	= address - this->GetAddressStart ();
+	if (offset >= fReadFunctions.size ())
+		return 0;
+
 	ReadFunction	fn		= fReadFunctions [offset];
 	EmAssert (fn);
 
@@ -185,14 +191,16 @@ uint32 EmRegs::GetLong (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::GetWord
+//		ï¿½ EmRegs::GetWord
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs::GetWord (emuptr address)
 {
-//	EmAssert (this->ValidAddress (address, 2));
+	uint32			offset	= address - this->GetAddressStart ();
 
-	long			offset	= address - this->GetAddressStart ();
+	if (offset >= fReadFunctions.size ())
+		return 0;
+
 	ReadFunction	fn		= fReadFunctions [offset];
 	EmAssert (fn);
 
@@ -201,14 +209,26 @@ uint32 EmRegs::GetWord (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::GetByte
+//		ï¿½ EmRegs::GetByte
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs::GetByte (emuptr address)
 {
-//	EmAssert (this->ValidAddress (address, 1));
+	uint32			offset	= address - this->GetAddressStart ();
 
-	long			offset	= address - this->GetAddressStart ();
+	if (offset >= fReadFunctions.size ())
+	{
+		static int sOobCount = 0;
+		if (sOobCount < 5)
+		{
+			fprintf (stderr, "REGS_OOB: GetByte addr=0x%08X bankStart=0x%08X offset=0x%X tableSize=0x%lX\n",
+				(unsigned)address, (unsigned)this->GetAddressStart (),
+				(unsigned)offset, (unsigned long)fReadFunctions.size ());
+			sOobCount++;
+		}
+		return 0;
+	}
+
 	ReadFunction	fn		= fReadFunctions [offset];
 	EmAssert (fn);
 
@@ -217,14 +237,16 @@ uint32 EmRegs::GetByte (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::SetLong
+//		ï¿½ EmRegs::SetLong
 // ---------------------------------------------------------------------------
 
 void EmRegs::SetLong (emuptr address, uint32 value)
 {
-//	EmAssert (this->ValidAddress (address, 4));
+	uint32			offset	= address - this->GetAddressStart ();
 
-	long			offset	= address - this->GetAddressStart ();
+	if (offset >= fWriteFunctions.size ())
+		return;
+
 	WriteFunction	fn		= fWriteFunctions [offset];
 	EmAssert (fn);
 
@@ -233,14 +255,16 @@ void EmRegs::SetLong (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::SetWord
+//		ï¿½ EmRegs::SetWord
 // ---------------------------------------------------------------------------
 
 void EmRegs::SetWord (emuptr address, uint32 value)
 {
-//	EmAssert (this->ValidAddress (address, 2));
+	uint32			offset	= address - this->GetAddressStart ();
 
-	long			offset	= address - this->GetAddressStart ();
+	if (offset >= fWriteFunctions.size ())
+		return;
+
 	WriteFunction	fn		= fWriteFunctions [offset];
 	EmAssert (fn);
 
@@ -249,14 +273,16 @@ void EmRegs::SetWord (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::SetByte
+//		ï¿½ EmRegs::SetByte
 // ---------------------------------------------------------------------------
 
 void EmRegs::SetByte (emuptr address, uint32 value)
 {
-//	EmAssert (this->ValidAddress (address, 1));
+	uint32			offset	= address - this->GetAddressStart ();
 
-	long			offset	= address - this->GetAddressStart ();
+	if (offset >= fWriteFunctions.size ())
+		return;
+
 	WriteFunction	fn		= fWriteFunctions [offset];
 	EmAssert (fn);
 
@@ -265,7 +291,7 @@ void EmRegs::SetByte (emuptr address, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::ValidAddress
+//		ï¿½ EmRegs::ValidAddress
 // ---------------------------------------------------------------------------
 
 int EmRegs::ValidAddress (emuptr address, uint32 size)
@@ -273,7 +299,7 @@ int EmRegs::ValidAddress (emuptr address, uint32 size)
 	UNUSED_PARAM (size);
 
 	int				result	= false;
-	unsigned long	offset	= address - this->GetAddressStart ();
+	uint32			offset	= address - this->GetAddressStart ();
 
 	if (offset < fReadFunctions.size ())
 	{
@@ -286,7 +312,7 @@ int EmRegs::ValidAddress (emuptr address, uint32 size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::GetRealAddress
+//		ï¿½ EmRegs::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegs::GetRealAddress (emuptr address)
@@ -300,7 +326,7 @@ uint8* EmRegs::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::SetHandler
+//		ï¿½ EmRegs::SetHandler
 // ---------------------------------------------------------------------------
 
 void EmRegs::SetHandler (ReadFunction read, WriteFunction write,
@@ -328,7 +354,7 @@ void EmRegs::SetHandler (ReadFunction read, WriteFunction write,
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::UnsupportedRead
+//		ï¿½ EmRegs::UnsupportedRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs::UnsupportedRead (emuptr address, int size)
@@ -343,7 +369,7 @@ uint32 EmRegs::UnsupportedRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::UnsupportedWrite
+//		ï¿½ EmRegs::UnsupportedWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs::UnsupportedWrite (emuptr address, int size, uint32 value)
@@ -358,7 +384,7 @@ void EmRegs::UnsupportedWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::StdReadBE
+//		ï¿½ EmRegs::StdReadBE
 // ---------------------------------------------------------------------------
 // Read registers in a strict Big Endian fashion.
 
@@ -394,7 +420,7 @@ uint32 EmRegs::StdReadBE (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::StdWriteBE
+//		ï¿½ EmRegs::StdWriteBE
 // ---------------------------------------------------------------------------
 // Write registers in a strict Big Endian fashion.
 
@@ -434,7 +460,7 @@ void EmRegs::StdWriteBE (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::StdRead
+//		ï¿½ EmRegs::StdRead
 // ---------------------------------------------------------------------------
 // Read registers using the routines in maccess.h
 
@@ -453,7 +479,7 @@ uint32 EmRegs::StdRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::StdWrite
+//		ï¿½ EmRegs::StdWrite
 // ---------------------------------------------------------------------------
 // Write registers using the routines in maccess.h
 
@@ -473,7 +499,7 @@ void EmRegs::StdWrite (emuptr address, int size, uint32 value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::ZeroRead
+//		ï¿½ EmRegs::ZeroRead
 // ---------------------------------------------------------------------------
 
 uint32 EmRegs::ZeroRead (emuptr address, int size)
@@ -486,7 +512,7 @@ uint32 EmRegs::ZeroRead (emuptr address, int size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs::NullWrite
+//		ï¿½ EmRegs::NullWrite
 // ---------------------------------------------------------------------------
 
 void EmRegs::NullWrite (emuptr address, int size, uint32 value)

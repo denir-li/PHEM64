@@ -14,9 +14,10 @@
 #include "EmCommon.h"
 #include "EmSPISlave.h"
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave::EmSPISlave
+//		ï¿½ EmSPISlave::EmSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave::EmSPISlave (void)
@@ -25,7 +26,7 @@ EmSPISlave::EmSPISlave (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave::~EmSPISlave
+//		ï¿½ EmSPISlave::~EmSPISlave
 // ---------------------------------------------------------------------------
 
 EmSPISlave::~EmSPISlave (void)
@@ -34,7 +35,7 @@ EmSPISlave::~EmSPISlave (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave::Enable
+//		ï¿½ EmSPISlave::Enable
 // ---------------------------------------------------------------------------
 
 void EmSPISlave::Enable (void)
@@ -43,7 +44,7 @@ void EmSPISlave::Enable (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmSPISlave::Disable
+//		ï¿½ EmSPISlave::Disable
 // ---------------------------------------------------------------------------
 
 void EmSPISlave::Disable (void)

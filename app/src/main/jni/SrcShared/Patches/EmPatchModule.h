@@ -70,7 +70,7 @@ class EmPatchModule : public EcmObject,
 
 		virtual Err Load();
 
-		virtual const string &GetName();
+		virtual const std::string&GetName();
 
 		virtual Err GetHeadpatch (uint16 index, HeadpatchProc& procP);
 		virtual Err GetTailpatch (uint16 index, TailpatchProc& procP);
@@ -96,16 +96,16 @@ class EmPatchModule : public EcmObject,
 			return (fName == nameCSP);
 		}
 
-		bool operator == (const string &nameStr) const
+		bool operator == (const std::string&nameStr) const
 		{
 			return (fName == nameStr);
 		}
 	
 	private:
-		string					fName;
+		std::string					fName;
 
-		vector<HeadpatchProc>	fHeadpatches;
-		vector<TailpatchProc>	fTailpatches;
+		std::vector<HeadpatchProc>	fHeadpatches;
+		std::vector<TailpatchProc>	fTailpatches;
 
 		uint16					fProtoTableCount;
 		uint16					fLoadedTableCount;

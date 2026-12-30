@@ -11,6 +11,8 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// Services that differ between platforms: strings, clipboard, line ends, memory, time and sound.
+// 各平台不同的基礎服務：字串、剪貼簿、換行字元、記憶體、時間與聲音。
 #include "EmCommon.h"
 #include "Platform.h"
 
@@ -35,8 +37,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+using namespace std;
+
 // ===========================================================================
-//		� Globals
+//		• Globals
 // ===========================================================================
 
 ByteList		gClipboardDataPalm;
@@ -60,7 +64,7 @@ long long PrvGetMicroseconds (void)
 
 
 // ===========================================================================
-//		� Platform
+//		• Platform
 // ===========================================================================
 
 #ifndef __QNXNTO__
@@ -84,7 +88,7 @@ char* _strdup( const char *s )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::Initialize
+//		• Platform::Initialize
 // ---------------------------------------------------------------------------
 // Initializes platform-dependent stuff.
 
@@ -94,7 +98,7 @@ void Platform::Initialize( void )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::Reset
+//		• Platform::Reset
 // ---------------------------------------------------------------------------
 
 void Platform::Reset( void )
@@ -103,7 +107,7 @@ void Platform::Reset( void )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::Save
+//		• Platform::Save
 // ---------------------------------------------------------------------------
 
 void Platform::Save(SessionFile&)
@@ -112,7 +116,7 @@ void Platform::Save(SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::Load
+//		• Platform::Load
 // ---------------------------------------------------------------------------
 
 void Platform::Load(SessionFile&)
@@ -121,7 +125,7 @@ void Platform::Load(SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::Dispose
+//		• Platform::Dispose
 // ---------------------------------------------------------------------------
 
 void Platform::Dispose( void )
@@ -130,9 +134,11 @@ void Platform::Dispose( void )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::GetString
+//		• Platform::GetString
 // ---------------------------------------------------------------------------
 
+// Return an error or status message by its ID.
+// 依編號回傳錯誤或狀態訊息。
 string Platform::GetString( StrCode id )
 {
 	const char* str = _ResGetString (id);
@@ -146,9 +152,11 @@ string Platform::GetString( StrCode id )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::GetIDForError
+//		• Platform::GetIDForError
 // ---------------------------------------------------------------------------
 
+// Map an error code of the system to a message.
+// 將系統錯誤碼對應到訊息編號。
 int Platform::GetIDForError( ErrCode error )
 {
 	switch (error)
@@ -296,9 +304,11 @@ int Platform::GetIDForError( ErrCode error )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::GetIDForRecovery
+//		• Platform::GetIDForRecovery
 // ---------------------------------------------------------------------------
 
+// Map an error code to a message that says what the user can do about it.
+// 將錯誤碼對應到說明處理方式的訊息編號。
 int Platform::GetIDForRecovery( ErrCode error )
 {
 	return 0;
@@ -306,7 +316,7 @@ int Platform::GetIDForRecovery( ErrCode error )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::GetShortVersionString
+//		• Platform::GetShortVersionString
 // ---------------------------------------------------------------------------
 // Returns a short version string.	The format of the string is:
 //
@@ -338,6 +348,10 @@ string Platform::GetShortVersionString( void )
  *
  ***********************************************************************/
 
+// Called when the Palm copies text. Whichever of the two lists is empty is converted from the
+// other. The text is handed to Android in Palm encoding, and Java converts it.
+// Palm 複製文字時呼叫。兩個清單中若有一個為空，便由另一個轉換而來。文字以 Palm 編碼交給 Android，
+// 再由 Java 轉換。
 void Platform::CopyToClipboard (const ByteList& palmChars,
 								const ByteList& hostChars)
 {
@@ -388,6 +402,8 @@ void Platform::CopyToClipboard (const ByteList& palmChars,
  *
  ***********************************************************************/
 
+// Called when the Palm pastes text. Fetches the Android clipboard right away, on the CPU thread.
+// Palm 貼上文字時呼叫，直接在 CPU 執行緒上取得 Android 剪貼簿的內容。
 void Platform::CopyFromClipboard (ByteList& palmChars,
 								  ByteList& hostChars)
 {
@@ -451,6 +467,8 @@ void Platform::CopyFromClipboard (ByteList& palmChars,
  *
  ***********************************************************************/
 
+// Convert line ends and similar between the conventions of the host and the Palm.
+// 在主機與 Palm 的慣例之間轉換換行等字元。
 void Platform::RemapHostToPalmChars	(const ByteList& hostChars,
 									 ByteList& palmChars)
 {
@@ -622,7 +640,7 @@ void Platform::WriteROMFileReference (ChunkFile& docFile, const EmFileRef& f)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::Delay
+//		• Platform::Delay
 // ---------------------------------------------------------------------------
 // Delay for a time period appropriate for a sleeping 68328.
 
@@ -639,7 +657,7 @@ void Platform::Delay (void)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::CycleSlowly
+//		• Platform::CycleSlowly
 // ---------------------------------------------------------------------------
 
 void Platform::CycleSlowly (void)
@@ -649,7 +667,7 @@ void Platform::CycleSlowly (void)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::RealAllocateMemory
+//		• Platform::RealAllocateMemory
 // ---------------------------------------------------------------------------
 
 void* Platform::RealAllocateMemory (size_t size, Bool clear, const char*, int)
@@ -668,7 +686,7 @@ void* Platform::RealAllocateMemory (size_t size, Bool clear, const char*, int)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::RealReallocMemory
+//		• Platform::RealReallocMemory
 // ---------------------------------------------------------------------------
 
 void* Platform::RealReallocMemory (void* p, size_t size, const char*, int)
@@ -682,7 +700,7 @@ void* Platform::RealReallocMemory (void* p, size_t size, const char*, int)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::RealDisposeMemory
+//		• Platform::RealDisposeMemory
 // ---------------------------------------------------------------------------
 
 void Platform::RealDisposeMemory (void* p)
@@ -718,7 +736,7 @@ Bool Platform::ForceStartupScreen (void)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::StopOnResetKeyDown
+//		• Platform::StopOnResetKeyDown
 // ---------------------------------------------------------------------------
 
 Bool Platform::StopOnResetKeyDown( void )
@@ -737,7 +755,7 @@ Bool Platform::StopOnResetKeyDown( void )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::CollectOptions
+//		• Platform::CollectOptions
 // ---------------------------------------------------------------------------
 
 int Platform::CollectOptions (int argc, char** argv, int& errorArg, int (*cb)(int, char**, int&))
@@ -776,7 +794,7 @@ int Platform::CollectOptions (int argc, char** argv, int& errorArg, int (*cb)(in
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::PrintHelp
+//		• Platform::PrintHelp
 // ---------------------------------------------------------------------------
 
 void Platform::PrintHelp (void)
@@ -789,7 +807,7 @@ void Platform::PrintHelp (void)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::GetMilliseconds
+//		• Platform::GetMilliseconds
 // ---------------------------------------------------------------------------
 
 uint32 Platform::GetMilliseconds( void )
@@ -802,7 +820,7 @@ uint32 Platform::GetMilliseconds( void )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::CreateDebuggerSocket
+//		• Platform::CreateDebuggerSocket
 // ---------------------------------------------------------------------------
 
 CSocket* Platform::CreateDebuggerSocket (void)
@@ -812,7 +830,7 @@ CSocket* Platform::CreateDebuggerSocket (void)
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::ExitDebugger
+//		• Platform::ExitDebugger
 // ---------------------------------------------------------------------------
 //	Perform platform-specific operations when debug mode is exited.
 
@@ -822,7 +840,7 @@ void Platform::ExitDebugger( void )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::ViewDrawLine
+//		• Platform::ViewDrawLine
 // ---------------------------------------------------------------------------
 
 void Platform::ViewDrawLine( int xStart, int yStart, int xEnd, int yEnd )
@@ -831,7 +849,7 @@ void Platform::ViewDrawLine( int xStart, int yStart, int xEnd, int yEnd )
 
 
 // ---------------------------------------------------------------------------
-//		� Platform::ViewDrawPixel
+//		• Platform::ViewDrawPixel
 // ---------------------------------------------------------------------------
 
 void Platform::ViewDrawPixel( int xPos, int yPos )
@@ -839,6 +857,8 @@ void Platform::ViewDrawPixel( int xPos, int yPos )
 }
 
 
+// Queue a note. Java plays the notes one after the other.
+// 將一個音符加入佇列，由 Java 依序播放。
 static void PrvQueueNote (int frequency, int duration, int amplitude)
 {
   //PHEM_Log_Msg("Platform::PrvQueueNote");
@@ -852,6 +872,9 @@ static void PrvQueueNote (int frequency, int duration, int amplitude)
 }
 
 
+// Called instead of the sound function of the ROM. kSkipROM means that we have dealt with the
+// command; with kExecuteROM the ROM handles it.
+// 取代 ROM 的聲音函式。kSkipROM 表示已由我們處理；kExecuteROM 則交由 ROM 處理。
 CallROMType Platform::SndDoCmd (SndCommandType& cmd)
 {
   //PHEM_Log_Msg("Platform::SndDoCmd");
@@ -880,6 +903,8 @@ void Platform::StopSound (void)
 }
 
 
+// 880 Hz for 40 ms at full volume
+// 以最大音量播放 880 Hz、40 毫秒的提示音
 void Platform::Beep (void)
 {
   PHEM_Log_Msg("Beep");

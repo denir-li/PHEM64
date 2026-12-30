@@ -31,6 +31,8 @@
 #include <math.h>				// pow
 #include <strstream>			// strstream
 
+using namespace std;
+
 /*
 	Minimization Overview
 
@@ -318,7 +320,7 @@ static inline Bool PrvIsPenDown (const PointType& pt)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::Initialize
+//		ï¿½ EmMinimize::Initialize
 // ---------------------------------------------------------------------------
 
 void EmMinimize::Initialize (void)
@@ -327,7 +329,7 @@ void EmMinimize::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::Reset
+//		ï¿½ EmMinimize::Reset
 // ---------------------------------------------------------------------------
 
 void EmMinimize::Reset (void)
@@ -338,7 +340,7 @@ void EmMinimize::Reset (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::Save
+//		ï¿½ EmMinimize::Save
 // ---------------------------------------------------------------------------
 
 void EmMinimize::Save (SessionFile&)
@@ -347,7 +349,7 @@ void EmMinimize::Save (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::Load
+//		ï¿½ EmMinimize::Load
 // ---------------------------------------------------------------------------
 
 void EmMinimize::Load (SessionFile&)
@@ -356,7 +358,7 @@ void EmMinimize::Load (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::Dispose
+//		ï¿½ EmMinimize::Dispose
 // ---------------------------------------------------------------------------
 
 void EmMinimize::Dispose (void)
@@ -369,7 +371,7 @@ void EmMinimize::Dispose (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::Start
+//		ï¿½ EmMinimize::Start
 // ---------------------------------------------------------------------------
 // Startup the entire minimization process.  Called after a document is loaded
 // with the intent of minimizaing the events stored with it.
@@ -425,7 +427,7 @@ void EmMinimize::Start (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::Stop
+//		ï¿½ EmMinimize::Stop
 // ---------------------------------------------------------------------------
 // Stop the entire minimization process.  Called when the user presses the
 // "Stop" button in the Minimization Control dialog.
@@ -439,7 +441,7 @@ void EmMinimize::Stop (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::TurnOn
+//		ï¿½ EmMinimize::TurnOn
 // ---------------------------------------------------------------------------
 
 void EmMinimize::TurnOn (Bool newState)
@@ -449,7 +451,7 @@ void EmMinimize::TurnOn (Bool newState)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::IsOn
+//		ï¿½ EmMinimize::IsOn
 // ---------------------------------------------------------------------------
 
 Bool EmMinimize::IsOn (void)
@@ -461,7 +463,7 @@ Bool EmMinimize::IsOn (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::NoErrorOccurred
+//		ï¿½ EmMinimize::NoErrorOccurred
 // ---------------------------------------------------------------------------
 // The current set of events were replayed with no error occurring.
 // Therefore, we need to turn the most recent set of events back on, split
@@ -504,7 +506,7 @@ void EmMinimize::NoErrorOccurred (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::ErrorOccurred
+//		ï¿½ EmMinimize::ErrorOccurred
 // ---------------------------------------------------------------------------
 // The current set of events resulted in an error occurring.  Therefore, we
 // can keep the current set of events turned off, and try to find others to
@@ -608,7 +610,7 @@ uint32 EmMinimize::GetNumInitialEvents (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::MinimizationPassComplete
+//		ï¿½ EmMinimize::MinimizationPassComplete
 // ---------------------------------------------------------------------------
 // We've finished splitting and replaying events.  Examine the results to see
 // if we're done, or if we need to make another Minimization passing using the
@@ -671,7 +673,7 @@ void EmMinimize::MinimizationPassComplete (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::MinimizationComplete
+//		ï¿½ EmMinimize::MinimizationComplete
 // ---------------------------------------------------------------------------
 // Minimization is completely done.  Save the results, write out a text
 // version of the events, and tell the user.
@@ -717,7 +719,7 @@ void EmMinimize::MinimizationComplete (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::SaveMinimalEvents
+//		ï¿½ EmMinimize::SaveMinimalEvents
 // ---------------------------------------------------------------------------
 
 void EmMinimize::SaveMinimalEvents (void)
@@ -785,7 +787,7 @@ void EmMinimize::SaveMinimalEvents (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::OutputEventsAsEnglish
+//		ï¿½ EmMinimize::OutputEventsAsEnglish
 // ---------------------------------------------------------------------------
 
 void EmMinimize::OutputEventsAsEnglish (void)
@@ -873,7 +875,7 @@ void EmMinimize::OutputEventsAsEnglish (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::MakeAnotherPass
+//		ï¿½ EmMinimize::MakeAnotherPass
 // ---------------------------------------------------------------------------
 // Return whether or not we feel that a significant amount of event culling
 // had occurred in the pass.  If so, we'll want to make another pass.
@@ -888,7 +890,7 @@ Bool EmMinimize::MakeAnotherPass (long oldNumEvents, long newNumEvents)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::CurrentRange
+//		ï¿½ EmMinimize::CurrentRange
 // ---------------------------------------------------------------------------
 // Return the current event range that we are examining.
 
@@ -910,7 +912,7 @@ void EmMinimize::CurrentRange (long& begin, long& end)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::InitialLevel
+//		ï¿½ EmMinimize::InitialLevel
 // ---------------------------------------------------------------------------
 // Set up our "fLevels" member with the initial left/right event sub-ranges.
 
@@ -951,7 +953,7 @@ void EmMinimize::InitialLevel (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::SplitCurrentLevel
+//		ï¿½ EmMinimize::SplitCurrentLevel
 // ---------------------------------------------------------------------------
 // Create a new level based on the given range.  The given range is split in
 // two, records are created holding those two sub-ranges, and the records are
@@ -1028,7 +1030,7 @@ Bool EmMinimize::SplitCurrentLevel (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::StartAgain
+//		ï¿½ EmMinimize::StartAgain
 // ---------------------------------------------------------------------------
 // Queue things up to start again.  Start the playback mechanism, and reload
 // the initial state.
@@ -1045,7 +1047,7 @@ void EmMinimize::StartAgain (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::SplitAndStartAgain
+//		ï¿½ EmMinimize::SplitAndStartAgain
 // ---------------------------------------------------------------------------
 // Queue things up to start again.  Start the playback mechanism, and reload
 // the initial state.
@@ -1102,7 +1104,7 @@ void EmMinimize::SplitAndStartAgain (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::DisableAndStartAgain
+//		ï¿½ EmMinimize::DisableAndStartAgain
 // ---------------------------------------------------------------------------
 // Attempt to disable the current range and start again.  This may fail if we
 // try to do something like disable a solitary pen-up event, in which case
@@ -1146,7 +1148,7 @@ void EmMinimize::DisableAndStartAgain (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::NextSubRange
+//		ï¿½ EmMinimize::NextSubRange
 // ---------------------------------------------------------------------------
 // Pop an event range off of the stack and start working with the previous
 // range that's now on the top of the stack.
@@ -1209,7 +1211,7 @@ void EmMinimize::NextSubRange (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::LoadInitialState
+//		ï¿½ EmMinimize::LoadInitialState
 // ---------------------------------------------------------------------------
 // Reload the current file so that we can start pelting it with events again.
 
@@ -1222,7 +1224,7 @@ void EmMinimize::LoadInitialState (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::RealLoadInitialState
+//		ï¿½ EmMinimize::RealLoadInitialState
 // ---------------------------------------------------------------------------
 // Reload the current file so that we can start pelting it with events again.
 
@@ -1249,7 +1251,7 @@ void EmMinimize::RealLoadInitialState (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::LoadEvents
+//		ï¿½ EmMinimize::LoadEvents
 // ---------------------------------------------------------------------------
 
 void EmMinimize::LoadEvents (void)
@@ -1263,7 +1265,7 @@ void EmMinimize::LoadEvents (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmMinimize::FindFirstError
+//		ï¿½ EmMinimize::FindFirstError
 // ---------------------------------------------------------------------------
 // Return the index of the first error event record.  Return -1 if one could
 // not be found.

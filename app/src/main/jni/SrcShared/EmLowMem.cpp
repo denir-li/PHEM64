@@ -25,6 +25,7 @@
 #undef NON_PORTABLE
 #include "PalmPackPop.h"
 
+using namespace std;
 
 EmAliasLowMemHdrType<PAS>	EmLowMem::fgLowMem (EmMemNULL);	
 
@@ -32,7 +33,7 @@ EmAliasLowMemHdrType<PAS>	EmLowMem::fgLowMem (EmMemNULL);
 #pragma mark -
 
 // ===========================================================================
-//		¥ EmLowMem
+//		ï¿½ EmLowMem
 // ===========================================================================
 
 static uint16		gSysDispatchTableSize;
@@ -167,7 +168,7 @@ uint8 EmLowMem::GetEvtMgrIdle (void)
 	**	};
 	*/
 
-	size_t	idleOffset = offsetof (SysEvtMgrGlobalsType, idle);
+	size_t	idleOffset = 37; /* m68k offsetof(SysEvtMgrGlobalsType, idle) */
 
 	// Under Palm OS 1.0, there was an extra 4-byte value at the
 	// location currently holding "gremlinsFlag", which is before

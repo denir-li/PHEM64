@@ -19,7 +19,7 @@
 #include "EmPatchModule.h"		// IEmPatchModule
 
 
-typedef map<string, IEmPatchModule*> SimplePatchModuleMap;
+typedef std::map<std::string, IEmPatchModule*> SimplePatchModuleMap;
 
 
 // EmPatchModuleMap defines a mapped list of Patch Modules created
@@ -83,7 +83,7 @@ class EmPatchModuleMap : public EcmObject,
 
 		Err AddModule (IEmPatchModule *moduleIP);
 
-		Err GetModuleByName (const string &nameStr, IEmPatchModule *& moduleIP);
+		Err GetModuleByName (const std::string&nameStr, IEmPatchModule *& moduleIP);
 
 // ==============================================================================
 // *  BEGIN IEmPatchModuleMap

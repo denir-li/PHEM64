@@ -11,6 +11,9 @@
 	(at your option) any later version.
 \* ===================================================================== */
 
+// EmFileRef represents a file by its path. This version uses plain POSIX calls, which is why the
+// app needs direct access to its directory.
+// EmFileRef 以路徑代表一個檔案。此版本使用一般的 POSIX 呼叫，因此 App 必須能直接存取資料目錄。
 #include "EmCommon.h"
 #include "EmFileRefAndroid.h"
 
@@ -24,6 +27,8 @@
 
 /* Update for GCC 4 */
 #include <string.h>
+
+using namespace std;
 
 
 static const char*	kExtension[] =

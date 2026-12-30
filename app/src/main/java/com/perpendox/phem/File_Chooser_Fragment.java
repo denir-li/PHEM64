@@ -13,14 +13,17 @@ import java.util.Collections;
 import java.util.List;
 import java.text.DateFormat;
 
-import android.support.v4.app.ListFragment;
-import android.support.v4.content.LocalBroadcastManager;
+import androidx.fragment.app.ListFragment;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ListView;
 
+// A simple file browser, used to install applications and to load sessions. The result is
+// broadcast as LOAD_FILE_INTENT.
+// 簡單的檔案瀏覽器，用於安裝應用程式與載入工作階段；結果以 LOAD_FILE_INTENT 廣播。
 public class File_Chooser_Fragment extends ListFragment {
 	private final static String LOG_TAG = File_Chooser_Fragment.class.getSimpleName();
 	private File currentDir;
@@ -118,6 +121,8 @@ public class File_Chooser_Fragment extends ListFragment {
 
 	@SuppressLint("DefaultLocale")
 	// Can't handle locale yet...
+	// List the contents of a directory: parent, current directory, subdirectories, matching files.
+	// 列出目錄內容：上層目錄、目前目錄、子目錄，以及符合條件的檔案。
 	private void fill(File f, String[] file_types) {
 		if (MainActivity.enable_logging) {Log.d(LOG_TAG, "running fill()");}
 		File[] dirs = f.listFiles();
@@ -150,6 +155,7 @@ public class File_Chooser_Fragment extends ListFragment {
 				} else {
 					// Filter by requested file type(s). No point in showing
 					// .prc files if we're loading a ROM, and vice versa.
+					// 依要求的檔案類型過濾，只顯示相關檔案。
 					boolean matched_filter = false;
 					if (null == file_types) {
 						matched_filter = true;
@@ -221,6 +227,7 @@ public class File_Chooser_Fragment extends ListFragment {
 	 */
 
 	// Okay, the user picked a file.
+	// 使用者已選擇檔案。
 	private void onFileClick(FileChooserItem o) {
 		if (MainActivity.enable_logging) {Log.d(LOG_TAG, "File clicked in: " + currentDir);}
 		// Toast.makeText(this, "Folder Clicked: "+ currentDir,

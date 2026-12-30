@@ -1,44 +1,35 @@
-apply plugin: 'com.android.application'
+// Build script of the app. The native code is built from src/main/jni with ndk-build.
+// App 的建置腳本；原生程式碼位於 src/main/jni，以 ndk-build 建置。
+plugins {
+    id 'com.android.application'
+}
 
 android {
-    compileSdkVersion 30
-    buildToolsVersion "30.0.3"
-    ndkVersion "17.2.4988734"
+    namespace 'com.perpendox.phem'
+    compileSdk 35
+    ndkVersion '27.2.12479018'
 
     defaultConfig {
-        applicationId "com.perpendox.phem"
-        minSdkVersion 9
-        targetSdkVersion 28
+        applicationId 'com.perpendox.phem'
+        minSdk 24
+        // 34, not 35: API 35 forces edge-to-edge, which this UI does not handle.
+        // 使用 34 而非 35：API 35 會強制採用全螢幕延伸顯示，目前的介面尚未支援。
+        targetSdk 34
+        versionCode 2190201
+        versionName '2.0-alpha2'
 
-        versionCode 2190144
-        versionName "1.44"
-        
-        flavorDimensions "architecture"
-
-        productFlavors {
-            arm {
-                versionNameSuffix "-arm"
-                dimension "architecture"
-                ndk {
-                    abiFilters "armeabi-v7a"
-                }
-            }
-            intel {
-                versionNameSuffix "-intel"
-                dimension "architecture"
-                ndk {
-                    abiFilters "x86"
-                }
-            }
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
         }
-
         externalNativeBuild {
             ndkBuild {
-                arguments "NDK_APPLICATION_MK=src/main/jni/Application.mk"
+                arguments 'NDK_APPLICATION_MK=src/main/jni/Application.mk'
             }
         }
     }
-    
+
+    // Only used if release.keystore exists. Never commit that file or its passwords.
+    // 只有 release.keystore 存在時才會使用。切勿將該檔案或密碼提交到版本庫。
     signingConfigs {
         release {
             storeFile rootProject.file('release.keystore')
@@ -50,24 +41,34 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-project.txt'
+            // Native code looks up Java methods by name; keep shrinking off.
+            // 原生程式以名稱尋找 Java 方法，因此不可啟用程式碼縮減。
+            minifyEnabled false
             if (rootProject.file('release.keystore').exists()) {
                 signingConfig signingConfigs.release
             }
         }
     }
+
     externalNativeBuild {
         ndkBuild {
             path 'src/main/jni/Android.mk'
         }
     }
-    lintOptions {
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
         abortOnError false
+        checkReleaseBuilds false
     }
 }
 
 dependencies {
-    implementation 'com.android.support:support-v4:25.3.1'
-    implementation 'com.android.support:appcompat-v7:25.3.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.fragment:fragment:1.8.5'
+    implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
 }

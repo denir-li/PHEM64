@@ -78,7 +78,7 @@ class EmTransport;
 		Preference<GremlinInfo>			pref("GremlinInfo");
 		Preference<DatabaseInfoList>	pref("GremlinInfo.fAppList");
 		Preference<DatabaseInfo>		pref("GremlinInfo.fAppList[0]");
-		Preference<string>				pref("GremlinInfo.fAppList[0].name");
+		Preference<std::string>				pref("GremlinInfo.fAppList[0].name");
 */
 
 typedef const char* PrefKeyType;
@@ -105,7 +105,7 @@ class BasePreference
 		virtual void			DoSave				(void) = 0;
 
 	protected:
-		string					fName;
+		std::string					fName;
 		bool					fLoaded;
 		bool					fChanged;
 		bool					fAcquireLock;
@@ -166,17 +166,17 @@ class Preferences
 //	private:
 //		template <class T>	friend class Preference;
 	public:
-		bool					GetPref 			(const string& key, string& value);
-		void					SetPref 			(const string& key, const string& value);
-		void					DeletePref			(const string& key);
+		bool					GetPref 			(const std::string& key, std::string& value);
+		void					SetPref 			(const std::string& key, const std::string& value);
+		void					DeletePref			(const std::string& key);
 
 	public:
-		void					PushPrefix			(const string& prefix);
+		void					PushPrefix			(const std::string& prefix);
 		void					PushPrefix			(long index);
 		void					PopPrefix			(void);
 
-		string					ExpandKey			(const string& name);
-		string					AppendName			(string key, const string& name);
+		std::string ExpandKey			(const std::string& name);
+		std::string AppendName			(std::string key, const std::string& name);
 
 	public:
 		void					AddNotification		(PrefNotifyFunc, PrefKeyType, PrefRefCon = NULL);
@@ -184,7 +184,7 @@ class Preferences
 		void					RemoveNotification	(PrefNotifyFunc);
 		void					RemoveNotification	(PrefNotifyFunc, PrefKeyType);
 		void					RemoveNotification	(PrefNotifyFunc, const PrefKeyList&);
-		void					DoNotify			(const string& key);
+		void					DoNotify			(const std::string& key);
 
 	protected:
 		virtual Bool			ReadPreferences		(StringStringMap&);
@@ -210,7 +210,7 @@ class Preferences
 			PrefKeyList			fKeyList;
 			PrefRefCon			fRefCon;
 		};
-		typedef vector<PrefNotifyType>	PrefNotifyList;
+		typedef std::vector<PrefNotifyType>	PrefNotifyList;
 
 		PrefNotifyList			fNotifications;
 
@@ -309,24 +309,29 @@ extern EmulatorPreferences* gEmuPrefs;
 	DO_TO_PREF(PortSerialSocket,	string,				(""))					\
 	DO_TO_PREF(PortIRSocket,		string,				(""))					\
 																				\
-	DO_TO_PREF(ReportFreeChunkAccess,			bool,	(false))					\
-	DO_TO_PREF(ReportHardwareRegisterAccess,	bool,	(false))					\
-	DO_TO_PREF(ReportLowMemoryAccess,			bool,	(false))					\
-	DO_TO_PREF(ReportLowStackAccess,			bool,	(false))					\
-	DO_TO_PREF(ReportMemMgrDataAccess,			bool,	(false))					\
-	DO_TO_PREF(ReportMemMgrLeaks,				bool,	(false))					\
-	DO_TO_PREF(ReportMemMgrSemaphore,			bool,	(false))					\
-	DO_TO_PREF(ReportOffscreenObject,			bool,	(false))					\
-	DO_TO_PREF(ReportOverlayErrors,				bool,	(false))					\
-	DO_TO_PREF(ReportProscribedFunction,		bool,	(false))					\
-	DO_TO_PREF(ReportROMAccess,					bool,	(false))					\
-	DO_TO_PREF(ReportScreenAccess,				bool,	(false))					\
-	DO_TO_PREF(ReportSizelessObject,			bool,	(false))					\
-	DO_TO_PREF(ReportStackAlmostOverflow,		bool,	(false))					\
-	DO_TO_PREF(ReportStrictIntlChecks,			bool,	(false))					\
-	DO_TO_PREF(ReportSystemGlobalAccess,		bool,	(false))					\
-	DO_TO_PREF(ReportUIMgrDataAccess,			bool,	(false))					\
-	DO_TO_PREF(ReportUnlockedChunkAccess,		bool,	(false))					\
+	/* LP64/Qt port: default access violation reports to OFF.				\
+	   On 32-bit FLTK POSE these rarely fired due to timing coincidence.	\
+	   On 64-bit Qt they fire frequently, making the emulator unusable.		\
+	   Users can re-enable specific checks for debugging their own apps.	\
+	   See docs/violation-ignore-feature.md */								\
+	DO_TO_PREF(ReportFreeChunkAccess,			bool,	(false))				\
+	DO_TO_PREF(ReportHardwareRegisterAccess,	bool,	(false))				\
+	DO_TO_PREF(ReportLowMemoryAccess,			bool,	(false))				\
+	DO_TO_PREF(ReportLowStackAccess,			bool,	(false))				\
+	DO_TO_PREF(ReportMemMgrDataAccess,			bool,	(false))				\
+	DO_TO_PREF(ReportMemMgrLeaks,				bool,	(false))				\
+	DO_TO_PREF(ReportMemMgrSemaphore,			bool,	(false))				\
+	DO_TO_PREF(ReportOffscreenObject,			bool,	(false))				\
+	DO_TO_PREF(ReportOverlayErrors,				bool,	(false))				\
+	DO_TO_PREF(ReportProscribedFunction,		bool,	(false))				\
+	DO_TO_PREF(ReportROMAccess,					bool,	(false))				\
+	DO_TO_PREF(ReportScreenAccess,				bool,	(false))				\
+	DO_TO_PREF(ReportSizelessObject,			bool,	(false))				\
+	DO_TO_PREF(ReportStackAlmostOverflow,		bool,	(false))				\
+	DO_TO_PREF(ReportStrictIntlChecks,			bool,	(false))				\
+	DO_TO_PREF(ReportSystemGlobalAccess,		bool,	(false))				\
+	DO_TO_PREF(ReportUIMgrDataAccess,			bool,	(false))				\
+	DO_TO_PREF(ReportUnlockedChunkAccess,		bool,	(false))				\
 																				\
 	DO_TO_PREF(ReportLockedRecords,				bool,	(false))				\
 	DO_TO_PREF(ReportSysFatalAlert,				bool,	(false))					\
@@ -359,6 +364,7 @@ extern EmulatorPreferences* gEmuPrefs;
 	DO_TO_PREF(LogDefaultDir,		EmDirRef,			())						\
 																				\
 	DO_TO_PREF(DebuggerSocketPort,	long,				(6414))					\
+	DO_TO_PREF(SLPDebugger,			bool,				(false))				\
 	DO_TO_PREF(RPCSocketPort,		long,				(6415))					\
 																				\
 	DO_TO_PREF(WarnAboutSkinsDir,	bool,				(false))					\
@@ -388,6 +394,9 @@ extern EmulatorPreferences* gEmuPrefs;
 	DO_TO_PREF(ShowDebugMode,		bool,				(false))					\
 	DO_TO_PREF(ShowGremlinMode,		bool,				(false))					\
 	DO_TO_PREF(StayOnTop,			bool,				(false))				\
+	DO_TO_PREF(FramelessWindow,		bool,				(true))				\
+	DO_TO_PREF(FeatheredEdges,		bool,				(true))				\
+	DO_TO_PREF(TransparentLCD,		bool,				(true))				\
 																				\
 	DO_TO_PREF(WarningOff,			EmErrorHandlingOption,	(kShow))			\
 	DO_TO_PREF(ErrorOff,			EmErrorHandlingOption,	(kShow))			\
@@ -400,6 +409,10 @@ extern EmulatorPreferences* gEmuPrefs;
 	DO_TO_PREF(FfsHome,				string,				(""))					\
 																				\
 	DO_TO_PREF(SlotList,			SlotInfoList,		())						\
+																				\
+	DO_TO_PREF(EmulationSpeed,		long,				(100))					\
+																				\
+	DO_TO_PREF(TimerAccuracy,		long,				(1))					\
 
 
 // Declare all the keys

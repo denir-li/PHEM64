@@ -119,6 +119,9 @@ extern "C"
 #include "arm/dbg_rdi.h"			// RDIProcVec
 #include "arm/dbg_hif.h"			// Dbg_HostosInterface (struct)
 #include "arm/dbg_conf.h"			// Dbg_ConfigBlock, Dbg_HostosInterface (typdef)
+
+using namespace std;
+
 }
 
 extern "C"
@@ -210,7 +213,7 @@ ARMul_OSException (ARMul_State * state, ARMword vector, ARMword pc)
 EmCPUARM*	gCPUARM;
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::EmCPUARM
+//		ï¿½ EmCPUARM::EmCPUARM
 // ---------------------------------------------------------------------------
 
 EmCPUARM::EmCPUARM (EmSession* session) :
@@ -224,7 +227,7 @@ EmCPUARM::EmCPUARM (EmSession* session) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::~EmCPUARM
+//		ï¿½ EmCPUARM::~EmCPUARM
 // ---------------------------------------------------------------------------
 
 EmCPUARM::~EmCPUARM (void)
@@ -239,7 +242,7 @@ EmCPUARM::~EmCPUARM (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::Reset
+//		ï¿½ EmCPUARM::Reset
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::Reset (Bool hardwareReset)
@@ -252,7 +255,7 @@ void EmCPUARM::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::Save
+//		ï¿½ EmCPUARM::Save
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::Save (SessionFile&)
@@ -261,7 +264,7 @@ void EmCPUARM::Save (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::Load
+//		ï¿½ EmCPUARM::Load
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::Load (SessionFile&)
@@ -270,7 +273,7 @@ void EmCPUARM::Load (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::Execute
+//		ï¿½ EmCPUARM::Execute
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::Execute (void)
@@ -283,7 +286,7 @@ void EmCPUARM::Execute (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::CheckAfterCycle
+//		ï¿½ EmCPUARM::CheckAfterCycle
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::CheckAfterCycle (void)
@@ -295,7 +298,7 @@ void EmCPUARM::CheckAfterCycle (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::GetPC
+//		ï¿½ EmCPUARM::GetPC
 // ---------------------------------------------------------------------------
 
 emuptr EmCPUARM::GetPC (void)
@@ -305,7 +308,7 @@ emuptr EmCPUARM::GetPC (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::GetSP
+//		ï¿½ EmCPUARM::GetSP
 // ---------------------------------------------------------------------------
 
 emuptr EmCPUARM::GetSP (void)
@@ -315,7 +318,7 @@ emuptr EmCPUARM::GetSP (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::GetRegister
+//		ï¿½ EmCPUARM::GetRegister
 // ---------------------------------------------------------------------------
 
 uint32 EmCPUARM::GetRegister (int /*index*/)
@@ -325,7 +328,7 @@ uint32 EmCPUARM::GetRegister (int /*index*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::SetPC
+//		ï¿½ EmCPUARM::SetPC
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::SetPC (emuptr /*newPC*/)
@@ -334,7 +337,7 @@ void EmCPUARM::SetPC (emuptr /*newPC*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::SetSP
+//		ï¿½ EmCPUARM::SetSP
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::SetSP (emuptr /*newPC*/)
@@ -343,7 +346,7 @@ void EmCPUARM::SetSP (emuptr /*newPC*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::SetRegister
+//		ï¿½ EmCPUARM::SetRegister
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::SetRegister (int /*index*/, uint32 /*val*/)
@@ -352,7 +355,7 @@ void EmCPUARM::SetRegister (int /*index*/, uint32 /*val*/)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::Stopped
+//		ï¿½ EmCPUARM::Stopped
 // ---------------------------------------------------------------------------
 // Return whether or not the CPU itself is halted.  This is seperate from
 // whether or not the session (that is, the thread emulating the CPU) is
@@ -365,7 +368,7 @@ Bool EmCPUARM::Stopped (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmCPUARM::DoReset
+//		ï¿½ EmCPUARM::DoReset
 // ---------------------------------------------------------------------------
 
 void EmCPUARM::DoReset (Bool /*cold*/)

@@ -48,10 +48,11 @@ class EmHALHandler
 								EmHALHandler			(void);
 		virtual					~EmHALHandler			(void);
 
-		virtual void			Cycle					(Bool sleeping);
+		virtual void			Cycle					(Bool sleeping, int cycles);
 		virtual void			CycleSlowly				(Bool sleeping);
 
 		virtual void			ButtonEvent				(SkinElementType, Bool buttonIsDown);
+		virtual void			HotSyncEvent			(Bool buttonIsDown);
 		virtual void			TurnSoundOff			(void);
 		virtual void			ResetTimer				(void);
 		virtual void			ResetRTC				(void);
@@ -84,6 +85,10 @@ class EmHALHandler
 
 		virtual Bool			GetDTR					(int uartNum);
 
+		virtual void			SetAccurateTimers		(bool accurate);
+		virtual int				GetSleepCyclesPerTick	(void);
+		virtual int32			GetCyclesUntilNextInterrupt (void);
+
 		virtual Bool			GetVibrateOn			(void);
 		virtual uint16			GetLEDState				(void);
 
@@ -105,10 +110,11 @@ class EmHAL
 		static void				RemoveHandler			(EmHALHandler*);
 		static void				EnsureCoverage			(void);
 
-		static void				Cycle					(Bool sleeping);
+		static void				Cycle					(Bool sleeping, int cycles);
 		static void				CycleSlowly				(Bool sleeping);
 
 		static void				ButtonEvent				(SkinElementType, Bool buttonIsDown);
+		static void				HotSyncEvent			(Bool buttonIsDown);
 		static void				TurnSoundOff			(void);
 		static void				ResetTimer				(void);
 		static void				ResetRTC				(void);
@@ -146,6 +152,10 @@ class EmHAL
 		static Bool				GetDTR					(int uartNum);
 		static void				DTRChanged				(int uartNum);
 
+		static void				SetAccurateTimers		(bool accurate);
+		static int				GetSleepCyclesPerTick	(void);
+		static int32			GetCyclesUntilNextInterrupt (void);
+
 		static Bool				GetVibrateOn			(void);
 		static uint16			GetLEDState				(void);
 
@@ -154,10 +164,10 @@ class EmHAL
 		static EmHALHandler*	fgRootHandler;
 };
 
-inline void EmHAL::Cycle (Bool sleeping)
+inline void EmHAL::Cycle (Bool sleeping, int cycles)
 {
 	EmAssert (EmHAL::GetRootHandler());
-	EmHAL::GetRootHandler()->Cycle (sleeping);
+	EmHAL::GetRootHandler()->Cycle (sleeping, cycles);
 }
 
 

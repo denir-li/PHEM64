@@ -88,6 +88,8 @@
 #include "EmRegsEZTemp.h"
 
 #include "EmRegsSZTemp.h"
+#include "EmRegsSZFossil.h"
+#include "EmRegsUC1611.h"
 
 #include "EmRegsVZPalmM500.h"
 #include "EmRegsVZPalmM505.h"
@@ -95,6 +97,8 @@
 #include "EmRegsVZVisorPlatinum.h"
 #include "EmRegsVZVisorEdge.h"
 #include "EmRegsVZTemp.h"
+#include "EmRegsVZAlphaSmart.h"
+#include "EmRegsUSBISP_1161.h"
 
 #include "EmRegsASICSymbol1700.h"
 #include "EmRegsFrameBuffer.h"
@@ -108,6 +112,7 @@
 
 #include "EmRegsMediaQ11xx.h"
 
+using namespace std;
 
 enum	// DeviceType
 {
@@ -140,6 +145,8 @@ enum	// DeviceType
 	kDeviceVisorPrism,
 	kDeviceVisorPlatinum,
 	kDeviceVisorEdge,
+	kDeviceFossil,
+	kDeviceAlphaSmart,
 	kDeviceLast
 };
 
@@ -392,6 +399,24 @@ static const DeviceInfo kDeviceInfo[] =
 		kDeviceVisorEdge, "Visor Edge",
 		{ "VisorEdge" },
 		kSupports68VZ328, 8192, halModelIDVisorEdge, 0
+	},
+
+	// The ROM is recognized by the HAL ID 'Foss'/'Wpda' in its card header.
+	// 依 ROM 卡片標頭中的 HAL 識別碼 'Foss'/'Wpda' 辨識。
+	// ===== Fossil devices =====
+	{
+		kDeviceFossil, "Fossil Wrist PDA",
+		{ "Fossil" },
+		kSupports68SZ328, 8192, hwrMiscFlagIDNone, hwrMiscFlagExtSubIDNone,
+		{{ 'Foss', 'Wpda' }}
+	},
+
+	// ===== AlphaSmart devices =====
+	{
+		kDeviceAlphaSmart, "AlphaSmart Dana",
+		{ "Dana", "DanaDevice" },
+		kSupports68VZ328, 8192, hwrMiscFlagIDNone, hwrMiscFlagExtSubIDNone,
+		{{ 'asmt', 'Dana' }}
 	}
 };
 
@@ -637,6 +662,35 @@ Bool EmDevice::PrismPlatinumEdgeHack (void) const
 Bool EmDevice::EdgeHack (void) const
 {
 	return fDeviceID == kDeviceVisorEdge;
+}
+
+
+// Used by TransformPenCoordinates, SysHeadpatch::PenTransform and StubAppEnqueuePt.
+// 供 TransformPenCoordinates、SysHeadpatch::PenTransform 與 StubAppEnqueuePt 使用。
+Bool EmDevice::HasFixedDigitizerTransform (void) const
+{
+	return fDeviceID == kDeviceFossil;
+}
+
+
+// Used by the built-in skin; see PrvGetGenericSkin.
+// 供內建外觀使用，參見 PrvGetGenericSkin。
+// Size of the LCD if the digitizer covers nothing else; (0, 0) for devices with a printed
+// Graffiti area.
+// 觸控範圍僅含 LCD 時傳回 LCD 大小；有印刷 Graffiti 手寫區的機種傳回 (0, 0)。
+EmPoint EmDevice::GetBareLCDSize (void) const
+{
+	if (fDeviceID == kDeviceFossil)
+		return EmPoint (160, 160);
+	if (fDeviceID == kDeviceAlphaSmart)
+		return EmPoint (560, 160);
+	return EmPoint (0, 0);
+}
+
+
+Bool EmDevice::HasDanaKeyboard (void) const
+{
+	return fDeviceID == kDeviceAlphaSmart;
 }
 
 
@@ -973,6 +1027,25 @@ void EmDevice::CreateRegs (void) const
 {
 	switch (fDeviceID)
 	{
+		case kDeviceAlphaSmart:
+			EmBankRegs::AddSubBank (new EmRegsVZAlphaSmart);
+			EmBankRegs::AddSubBank (new EmRegsUSBISP_1161 (0x1f000000));
+			break;
+
+		case kDeviceFossil:
+		{
+			// The LCD controller is at 0x04000000. The embedded SRAM of the chip needs a bank of
+			// its own, as it can be moved.
+			// LCD 控制器位於 0x04000000。晶片內建的 SRAM 位址可以變動，因此需要獨立的區塊。
+			EmRegsUC1611*	lcd = new EmRegsUC1611 (0x04000000);
+			EmRegsSZFossil*	soc = new EmRegsSZFossil (*lcd);
+
+			EmBankRegs::AddSubBank (soc);
+			EmBankRegs::AddSubBank (soc->GetESRAM ());
+			EmBankRegs::AddSubBank (lcd);
+			break;
+		}
+
 		case kDevicePilot:
 			EmBankRegs::AddSubBank (new EmRegs328Pilot);
 			break;
@@ -987,7 +1060,7 @@ void EmDevice::CreateRegs (void) const
 
 		case kDevicePalmIIIc:
 			EmBankRegs::AddSubBank (new EmRegsEZPalmIIIc);
-			EmBankRegs::AddSubBank (new EmRegsSED1375 ((emuptr) sed1375RegsAddr, sed1375BaseAddress));
+			EmBankRegs::AddSubBank (new EmRegsSED1375 ((emuptr)(uintptr_t) sed1375RegsAddr, sed1375BaseAddress));
 			EmBankRegs::AddSubBank (new EmRegsFrameBuffer (sed1375BaseAddress, sed1375VideoMemSize));
 			break;
 

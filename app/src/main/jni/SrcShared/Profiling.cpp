@@ -23,6 +23,7 @@
 #include "Strings.r.h"			// kStr_ values
 #include "UAE.h"				// m68k_areg, m68k_dreg, regs, m68k_getpc, get_iword
 
+using namespace std;
 
 /*
 	P.S.  Here are some notes on interpreting the output
@@ -425,7 +426,7 @@ ROMMapRecord*	gROMMap = NULL;
 int				gROMMapEnd = 0;
 
 
-// ¥¥¥ÊDOLATER ¥¥¥
+// ï¿½ï¿½ï¿½ï¿½DOLATER ï¿½ï¿½ï¿½
 // We need to handle shared library routines, which are called by
 // trap dispatcher.  They start at 0x0000A800
 
@@ -470,7 +471,7 @@ uint32 inline PrvGetCyclesPerMillisecond (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ GetRoutineName
+//		ï¿½ GetRoutineName
 // ---------------------------------------------------------------------------
 // GetRoutineName turns an address (or interrupt number or trap number) into a
 // string representation for that function. It attempts to use the ROM.map
@@ -540,7 +541,7 @@ static char * GetRoutineName (emuptr addr)
 	if (gROMMap != NULL)
 	{
 		int i = 0;
-		// ¥¥¥ÊDOLATER ¥¥¥  use binary search, since gROMMap is sorted by address
+		// ï¿½ï¿½ï¿½ï¿½DOLATER ï¿½ï¿½ï¿½  use binary search, since gROMMap is sorted by address
 		while (i < gROMMapEnd && addr > gROMMap[i].address)
 			i++;
 		if (i < gROMMapEnd && addr == gROMMap[i].address)
@@ -596,7 +597,7 @@ int		gStringTableCapacity;
 
 
 // ---------------------------------------------------------------------------
-//		¥ InitStringTable
+//		ï¿½ InitStringTable
 // ---------------------------------------------------------------------------
 // Allocate the string table
 
@@ -613,7 +614,7 @@ static void InitStringTable (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ CleanupStringTable
+//		ï¿½ CleanupStringTable
 // ---------------------------------------------------------------------------
 
 static void CleanupStringTable (void)
@@ -623,7 +624,7 @@ static void CleanupStringTable (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ FindOrAddString
+//		ï¿½ FindOrAddString
 // ---------------------------------------------------------------------------
 
 static int FindOrAddString (const char* newS)
@@ -661,7 +662,7 @@ static int FindOrAddString (const char* newS)
 
 
 // ---------------------------------------------------------------------------
-//		¥ LinearAddressToStrings
+//		ï¿½ LinearAddressToStrings
 // ---------------------------------------------------------------------------
 
 // Llamagraphics, Inc:  This routine used to be recursive, but we rewrote
@@ -684,7 +685,7 @@ static void LinearAddressToStrings (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ CheckTree
+//		ï¿½ CheckTree
 // ---------------------------------------------------------------------------
 
 #if 0
@@ -783,7 +784,7 @@ static void CheckTree (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ RecursivePrintBlock
+//		ï¿½ RecursivePrintBlock
 // ---------------------------------------------------------------------------
 
 static void RecursivePrintBlock(FILE* resultsLog, int i, int depth, int parent)
@@ -848,7 +849,7 @@ static void RecursivePrintBlock(FILE* resultsLog, int i, int depth, int parent)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrintBlock
+//		ï¿½ PrintBlock
 // ---------------------------------------------------------------------------
 
 static void PrintBlock(FILE *resultsLog, int i)
@@ -858,7 +859,7 @@ static void PrintBlock(FILE *resultsLog, int i)
 
 
 // ---------------------------------------------------------------------------
-//		¥ RecursiveSortKids
+//		ï¿½ RecursiveSortKids
 // ---------------------------------------------------------------------------
 
 static void RecursiveSortKids(int parent)
@@ -926,7 +927,7 @@ static void RecursiveSortKids(int parent)
 //---------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-//		¥ PopCallStackFn
+//		ï¿½ PopCallStackFn
 // ---------------------------------------------------------------------------
 // PopCallStackFn is used when a function or interrupt is being exited from.
 // It updates the nodes in the tree to properly track call counts and time
@@ -980,7 +981,7 @@ static int64 PopCallStackFn(Boolean normalReturn)
 
 
 // ---------------------------------------------------------------------------
-//		¥ FindOrAddCall
+//		ï¿½ FindOrAddCall
 // ---------------------------------------------------------------------------
 // FindOrAddCall is used when a function or interrupt is being entered. It
 // looks to see if the function has prevously been called from the current
@@ -1076,7 +1077,7 @@ Bool ProfileCanDump (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileInit
+//		ï¿½ ProfileInit
 // ---------------------------------------------------------------------------
 // ProfileInit allocates the stack and tree with the passed sizes, and
 // initializes a bunch of other data structures.
@@ -1133,13 +1134,13 @@ void ProfileInit(int maxCalls, int maxDepth)
 
 	gProfilingDetailLog = NULL;
 
-	// ¥¥¥ for testing
+	// ï¿½ï¿½ï¿½ for testing
 	// ProfileDetailFn(0x10CA68A0, true);
 }
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileCleanup
+//		ï¿½ ProfileCleanup
 // ---------------------------------------------------------------------------
 // ProfileCleanup frees the data structures allocated in ProfileInit.
 
@@ -1158,7 +1159,7 @@ void ProfileCleanup()
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileStart
+//		ï¿½ ProfileStart
 // ---------------------------------------------------------------------------
 // ProfileStart turns on the profiling flags. Currently it assumes that it is
 // not called from within an interrupt, often is not the case. When invoked
@@ -1185,7 +1186,7 @@ void ProfileStart()
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileStop
+//		ï¿½ ProfileStop
 // ---------------------------------------------------------------------------
 // ProfileStop turns off collection of profiling data. If there are functions
 // currently on the profiling stack, they are popped.
@@ -1208,7 +1209,7 @@ void ProfileStop()
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfilePrint
+//		ï¿½ ProfilePrint
 // ---------------------------------------------------------------------------
 
 void ProfilePrint(const char* fileName)
@@ -1269,7 +1270,7 @@ void ProfilePrint(const char* fileName)
 
 
 // ---------------------------------------------------------------------------
-//		¥ ScanROMMapFile
+//		ï¿½ ScanROMMapFile
 // ---------------------------------------------------------------------------
 // Process the next line of text from the ROM map file, and return true
 // if we found a valid name/address pair.
@@ -1305,7 +1306,7 @@ static Boolean ScanROMMapFile(FILE* iROMMapFile, char* oRoutineName, emuptr* oAd
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileDump
+//		ï¿½ ProfileDump
 // ---------------------------------------------------------------------------
 // ProfileDump reads in the ROM.map file, turns all the addresses in the call
 // tree into real function names, generating the string table in the process,
@@ -1565,7 +1566,7 @@ void ProfileDump (const char* fileName)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileFnEnter
+//		ï¿½ ProfileFnEnter
 // ---------------------------------------------------------------------------
 // ProfileFnEnter is called by the emulator when a JSR is executed, and at a
 // couple of other places. It creates a record for the function (or reuses an
@@ -1667,7 +1668,7 @@ void ProfileFnEnter(emuptr destAddress, emuptr returnAddress)
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileFnExit
+//		ï¿½ ProfileFnExit
 // ---------------------------------------------------------------------------
 // ProfileFnExit is called by the emulator when an RTS is executed The Palm OS
 // does some funny things such that there is not always an RTS for every JSR.
@@ -1759,7 +1760,7 @@ void ProfileFnExit(emuptr returnAddress, emuptr oldAddress)
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileInterruptEnter
+//		ï¿½ ProfileInterruptEnter
 // ---------------------------------------------------------------------------
 // ProfileInterruptEnter does almost the same thing as ProfileFnEnter. The
 // difference is that the current call is added to the "interrupt" root rather
@@ -1797,7 +1798,7 @@ void ProfileInterruptEnter(int32 iException, emuptr returnAddress)
 
 
 // ---------------------------------------------------------------------------
-//		¥ ProfileInterruptExit
+//		ï¿½ ProfileInterruptExit
 // ---------------------------------------------------------------------------
 // ProfileInterruptExit works much like ProfileFnExit, the calls stack's
 // record for the interrupt "function" is popped. Unlike with RTS, RTE is

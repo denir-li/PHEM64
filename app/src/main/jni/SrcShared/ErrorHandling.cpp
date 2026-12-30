@@ -39,9 +39,10 @@
 #include "PreferenceMgr.h"		// Preference
 #include "Strings.r.h"			// kStr_ values
 
+using namespace std;
 
 // ===========================================================================
-//		¥ Errors
+//		ï¿½ Errors
 // ===========================================================================
 
 #define FIELDS(type, name, fns)	\
@@ -677,7 +678,7 @@ static string PrvAsDecimal (int32 value)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::Initialize
+//		ï¿½ Errors::Initialize
 // ---------------------------------------------------------------------------
 
 void Errors::Initialize (void)
@@ -686,7 +687,7 @@ void Errors::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::Reset
+//		ï¿½ Errors::Reset
 // ---------------------------------------------------------------------------
 
 void Errors::Reset (void)
@@ -695,7 +696,7 @@ void Errors::Reset (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::Save
+//		ï¿½ Errors::Save
 // ---------------------------------------------------------------------------
 
 void Errors::Save (SessionFile&)
@@ -704,7 +705,7 @@ void Errors::Save (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::Load
+//		ï¿½ Errors::Load
 // ---------------------------------------------------------------------------
 
 void Errors::Load (SessionFile&)
@@ -713,7 +714,7 @@ void Errors::Load (SessionFile&)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::Dispose
+//		ï¿½ Errors::Dispose
 // ---------------------------------------------------------------------------
 
 void Errors::Dispose (void)
@@ -724,7 +725,7 @@ void Errors::Dispose (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportIfError
+//		ï¿½ Errors::ReportIfError
 // ---------------------------------------------------------------------------
 // Checks for the indicated error condition.  If there is an error, it
 // displays a "Could not foo because bar." message in a dialog with an OK
@@ -759,7 +760,7 @@ void Errors::ReportIfError (StrCode operation, ErrCode error, StrCode recovery, 
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportIfPalmError
+//		ï¿½ Errors::ReportIfPalmError
 // ---------------------------------------------------------------------------
 // Checks for the indicated error condition.  If there is an error, it
 // displays a "Could not foo because bar." message in a dialog with an OK
@@ -780,7 +781,7 @@ void Errors::ReportIfPalmError (StrCode operation, Err err, StrCode recovery, Bo
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportIfNULL
+//		ï¿½ Errors::ReportIfNULL
 // ---------------------------------------------------------------------------
 // Checks for the indicated error condition.  If there is an error, it
 // displays a "Could not foo because bar." message in a dialog with an OK
@@ -803,7 +804,7 @@ void Errors::ReportIfNULL (StrCode operation, void* p, StrCode recovery, Bool th
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrBusError
+//		ï¿½ Errors::ReportErrBusError
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrBusError (emuptr address, long size, Bool forRead)
@@ -835,7 +836,7 @@ void Errors::ReportErrBusError (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrAddressError
+//		ï¿½ Errors::ReportErrAddressError
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrAddressError (emuptr address, long size, Bool forRead)
@@ -849,7 +850,7 @@ void Errors::ReportErrAddressError (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrIllegalInstruction
+//		ï¿½ Errors::ReportErrIllegalInstruction
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrIllegalInstruction (uint16 opcode)
@@ -863,7 +864,7 @@ void Errors::ReportErrIllegalInstruction (uint16 opcode)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrDivideByZero
+//		ï¿½ Errors::ReportErrDivideByZero
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrDivideByZero (void)
@@ -873,7 +874,7 @@ void Errors::ReportErrDivideByZero (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrCHKInstruction
+//		ï¿½ Errors::ReportErrCHKInstruction
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrCHKInstruction (void)
@@ -883,7 +884,7 @@ void Errors::ReportErrCHKInstruction (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrTRAPVInstruction
+//		ï¿½ Errors::ReportErrTRAPVInstruction
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrTRAPVInstruction (void)
@@ -893,7 +894,7 @@ void Errors::ReportErrTRAPVInstruction (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrPrivilegeViolation
+//		ï¿½ Errors::ReportErrPrivilegeViolation
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrPrivilegeViolation (uint16 opcode)
@@ -907,7 +908,7 @@ void Errors::ReportErrPrivilegeViolation (uint16 opcode)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrTrace
+//		ï¿½ Errors::ReportErrTrace
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrTrace (void)
@@ -917,7 +918,7 @@ void Errors::ReportErrTrace (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrATrap
+//		ï¿½ Errors::ReportErrATrap
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrATrap (uint16 opcode)
@@ -935,7 +936,7 @@ void Errors::ReportErrATrap (uint16 opcode)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrFTrap
+//		ï¿½ Errors::ReportErrFTrap
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrFTrap (uint16 opcode)
@@ -945,7 +946,7 @@ void Errors::ReportErrFTrap (uint16 opcode)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrTRAPx
+//		ï¿½ Errors::ReportErrTRAPx
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrTRAPx (int trapNum)
@@ -983,7 +984,7 @@ void Errors::ReportErrTRAPx (int trapNum)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrStorageHeap
+//		ï¿½ Errors::ReportErrStorageHeap
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrStorageHeap (emuptr address, long size, Bool forRead)
@@ -997,7 +998,7 @@ void Errors::ReportErrStorageHeap (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrNoDrawWindow
+//		ï¿½ Errors::ReportErrNoDrawWindow
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrNoDrawWindow (emuptr address, long size, Bool forRead)
@@ -1011,7 +1012,7 @@ void Errors::ReportErrNoDrawWindow (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrNoGlobals
+//		ï¿½ Errors::ReportErrNoGlobals
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrNoGlobals (emuptr address, long size, Bool forRead)
@@ -1032,7 +1033,7 @@ void Errors::ReportErrNoGlobals (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrSANE
+//		ï¿½ Errors::ReportErrSANE
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrSANE (void)
@@ -1042,7 +1043,7 @@ void Errors::ReportErrSANE (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrTRAP0
+//		ï¿½ Errors::ReportErrTRAP0
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrTRAP0 (void)
@@ -1052,7 +1053,7 @@ void Errors::ReportErrTRAP0 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrTRAP8
+//		ï¿½ Errors::ReportErrTRAP8
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrTRAP8 (void)
@@ -1064,7 +1065,7 @@ void Errors::ReportErrTRAP8 (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrStackOverflow
+//		ï¿½ Errors::ReportErrStackOverflow
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrStackOverflow (void)
@@ -1074,7 +1075,7 @@ void Errors::ReportErrStackOverflow (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrUnimplementedTrap
+//		ï¿½ Errors::ReportErrUnimplementedTrap
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrUnimplementedTrap (const SystemCallContext& context)
@@ -1114,7 +1115,7 @@ void Errors::ReportErrUnimplementedTrap (const SystemCallContext& context)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrInvalidRefNum
+//		ï¿½ Errors::ReportErrInvalidRefNum
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrInvalidRefNum (const SystemCallContext& context)
@@ -1134,7 +1135,7 @@ void Errors::ReportErrInvalidRefNum (const SystemCallContext& context)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrCorruptedHeap
+//		ï¿½ Errors::ReportErrCorruptedHeap
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrCorruptedHeap (ErrCode corruptionType, emuptr chunkHdr)
@@ -1193,7 +1194,7 @@ void Errors::ReportErrCorruptedHeap (ErrCode corruptionType, emuptr chunkHdr)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrInvalidPC
+//		ï¿½ Errors::ReportErrInvalidPC
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrInvalidPC (emuptr address, int reason)
@@ -1242,7 +1243,7 @@ void Errors::ReportErrInvalidPC (emuptr address, int reason)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrLowMemory
+//		ï¿½ Errors::ReportErrLowMemory
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrLowMemory (emuptr address, long size, Bool forRead)
@@ -1255,7 +1256,7 @@ void Errors::ReportErrLowMemory (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrSystemGlobals
+//		ï¿½ Errors::ReportErrSystemGlobals
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrSystemGlobals (emuptr address, long size, Bool forRead)
@@ -1268,7 +1269,7 @@ void Errors::ReportErrSystemGlobals (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrScreen
+//		ï¿½ Errors::ReportErrScreen
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrScreen (emuptr address, long size, Bool forRead)
@@ -1281,7 +1282,7 @@ void Errors::ReportErrScreen (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrHardwareRegisters
+//		ï¿½ Errors::ReportErrHardwareRegisters
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrHardwareRegisters (emuptr address, long size, Bool forRead)
@@ -1294,7 +1295,7 @@ void Errors::ReportErrHardwareRegisters (emuptr address, long size, Bool forRead
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrROM
+//		ï¿½ Errors::ReportErrROM
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrROM (emuptr address, long size, Bool forRead)
@@ -1307,7 +1308,7 @@ void Errors::ReportErrROM (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrMemMgrStructures
+//		ï¿½ Errors::ReportErrMemMgrStructures
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrMemMgrStructures (emuptr address, long size, Bool forRead)
@@ -1320,7 +1321,7 @@ void Errors::ReportErrMemMgrStructures (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrMemMgrLeaks
+//		ï¿½ Errors::ReportErrMemMgrLeaks
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrMemMgrLeaks (int leaks)
@@ -1342,7 +1343,7 @@ void Errors::ReportErrMemMgrLeaks (int leaks)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrMemMgrSemaphore
+//		ï¿½ Errors::ReportErrMemMgrSemaphore
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrMemMgrSemaphore (void)
@@ -1355,7 +1356,7 @@ void Errors::ReportErrMemMgrSemaphore (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrFreeChunk
+//		ï¿½ Errors::ReportErrFreeChunk
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrFreeChunk (emuptr address, long size, Bool forRead)
@@ -1368,7 +1369,7 @@ void Errors::ReportErrFreeChunk (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrUnlockedChunk
+//		ï¿½ Errors::ReportErrUnlockedChunk
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrUnlockedChunk (emuptr address, long size, Bool forRead)
@@ -1381,7 +1382,7 @@ void Errors::ReportErrUnlockedChunk (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrLowStack
+//		ï¿½ Errors::ReportErrLowStack
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrLowStack (emuptr stackLow,
@@ -1415,7 +1416,7 @@ void Errors::ReportErrLowStack (emuptr stackLow,
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrStackFull
+//		ï¿½ Errors::ReportErrStackFull
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrStackFull (void)
@@ -1428,7 +1429,7 @@ void Errors::ReportErrStackFull (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrSizelessObject
+//		ï¿½ Errors::ReportErrSizelessObject
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrSizelessObject (uint16 id, const EmRect& r)
@@ -1441,7 +1442,7 @@ void Errors::ReportErrSizelessObject (uint16 id, const EmRect& r)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrOffscreenObject
+//		ï¿½ Errors::ReportErrOffscreenObject
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrOffscreenObject (uint16 id, const EmRect& r)
@@ -1454,7 +1455,7 @@ void Errors::ReportErrOffscreenObject (uint16 id, const EmRect& r)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrFormAccess
+//		ï¿½ Errors::ReportErrFormAccess
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrFormAccess (emuptr formAddress, emuptr address, long size, Bool forRead)
@@ -1521,7 +1522,7 @@ void Errors::ReportErrFormAccess (emuptr formAddress, emuptr address, long size,
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrFormObjectAccess
+//		ï¿½ Errors::ReportErrFormObjectAccess
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrFormObjectAccess (emuptr objectAddress, emuptr formAddress, emuptr address, long size, Bool forRead)
@@ -1587,7 +1588,7 @@ void Errors::ReportErrFormObjectAccess (emuptr objectAddress, emuptr formAddress
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrWindowAccess
+//		ï¿½ Errors::ReportErrWindowAccess
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrWindowAccess (emuptr windowAddress, emuptr address, long size, Bool forRead)
@@ -1617,7 +1618,7 @@ void Errors::ReportErrWindowAccess (emuptr windowAddress, emuptr address, long s
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrBitmapAccess
+//		ï¿½ Errors::ReportErrBitmapAccess
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrBitmapAccess (emuptr bitmapAddress, emuptr address, long size, Bool forRead)
@@ -1647,7 +1648,7 @@ void Errors::ReportErrBitmapAccess (emuptr bitmapAddress, emuptr address, long s
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrProscribedFunction
+//		ï¿½ Errors::ReportErrProscribedFunction
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrProscribedFunction (const SystemCallContext& context)
@@ -1677,7 +1678,7 @@ void Errors::ReportErrProscribedFunction (const SystemCallContext& context)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrStepSpy
+//		ï¿½ Errors::ReportErrStepSpy
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrStepSpy (emuptr writeAddress,
@@ -1728,7 +1729,7 @@ void Errors::ReportErrStepSpy (emuptr writeAddress,
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrWatchpoint
+//		ï¿½ Errors::ReportErrWatchpoint
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrWatchpoint (emuptr writeAddress,
@@ -1772,10 +1773,38 @@ void Errors::ReportErrWatchpoint (emuptr writeAddress,
 }
 
 
+// ---------------------------------------------------------------------------
+//		ï¿½ Errors::ReportErrBreakpoint
+// ---------------------------------------------------------------------------
+// A breakpoint (or guest DbgBreak) fired with no external SLP debugger
+// attached.  Phase 3b: surface it as the same Continue/Debug/Reset dialog
+// watchpoints use instead of silently resuming (landmine #1).
+
+void Errors::ReportErrBreakpoint (int index, emuptr pc)
+{
+	// Set the %app message variable.
+
+	Errors::SetStandardParameters ();
+
+	// Set the %bp_index and %bp_addr message variables.
+
+	string	indexStr = index >= 0 ? ::PrvAsDecimal (index) : string ("?");
+	Errors::SetParameter ("%bp_index", indexStr.c_str ());
+
+	string	pcStr (::PrvAsHex8 (pc));
+	Errors::SetParameter ("%bp_addr", pcStr.c_str ());
+
+	// Show the dialog.
+
+	Errors::HandleDialog (kStr_ErrBreakpoint, kException_SoftBreak,
+			kDlgFlags_Continue_DEBUG_Reset, false);
+}
+
+
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors:ReportErrSysFatalAlert
+//		ï¿½ Errors:ReportErrSysFatalAlert
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrSysFatalAlert (const char* appMsg)
@@ -1796,7 +1825,7 @@ void Errors::ReportErrSysFatalAlert (const char* appMsg)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors:ReportErrDbgMessage
+//		ï¿½ Errors:ReportErrDbgMessage
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrDbgMessage (const char* appMsg)
@@ -1819,7 +1848,7 @@ void Errors::ReportErrDbgMessage (const char* appMsg)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrAccessCommon
+//		ï¿½ Errors::ReportErrAccessCommon
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrAccessCommon (StrCode strIndex, ExceptionNumber excNum, int flags,
@@ -1850,7 +1879,7 @@ void Errors::ReportErrAccessCommon (StrCode strIndex, ExceptionNumber excNum, in
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrObjectCommon
+//		ï¿½ Errors::ReportErrObjectCommon
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrObjectCommon (StrCode strIndex, ExceptionNumber excNum, int flags, 
@@ -1898,7 +1927,7 @@ void Errors::ReportErrObjectCommon (StrCode strIndex, ExceptionNumber excNum, in
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrOpcodeCommon
+//		ï¿½ Errors::ReportErrOpcodeCommon
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrOpcodeCommon (StrCode strIndex, ExceptionNumber excNum, int flags, uint16 opcode)
@@ -1921,7 +1950,7 @@ void Errors::ReportErrOpcodeCommon (StrCode strIndex, ExceptionNumber excNum, in
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrStackCommon
+//		ï¿½ Errors::ReportErrStackCommon
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrStackCommon (StrCode strIndex, ExceptionNumber excNum, int flags)
@@ -1953,7 +1982,7 @@ void Errors::ReportErrStackCommon (StrCode strIndex, ExceptionNumber excNum, int
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReportErrCommon
+//		ï¿½ Errors::ReportErrCommon
 // ---------------------------------------------------------------------------
 
 void Errors::ReportErrCommon (StrCode strIndex, ExceptionNumber excNum, int flags)
@@ -1971,7 +2000,7 @@ void Errors::ReportErrCommon (StrCode strIndex, ExceptionNumber excNum, int flag
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors:ReportErrCommPort
+//		ï¿½ Errors:ReportErrCommPort
 // ---------------------------------------------------------------------------
 
 EmDlgItemID Errors::ReportErrCommPort (string errString)
@@ -1987,7 +2016,7 @@ EmDlgItemID Errors::ReportErrCommPort (string errString)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors:ReportErrSockets
+//		ï¿½ Errors:ReportErrSockets
 // ---------------------------------------------------------------------------
 
 EmDlgItemID Errors::ReportErrSockets (string errString)
@@ -2005,7 +2034,7 @@ EmDlgItemID Errors::ReportErrSockets (string errString)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::SetParameter
+//		ï¿½ Errors::SetParameter
 // ---------------------------------------------------------------------------
 //	Add a user-supplied substitution rule. Parameters are deleted after they
 //	are used (by making a call to ReportMessage), so they need to be
@@ -2038,7 +2067,7 @@ void Errors::SetParameter (const string& key, long value)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ClearParameter
+//		ï¿½ Errors::ClearParameter
 // ---------------------------------------------------------------------------
 //	Remove a user-supplied substitution rule.
 
@@ -2061,7 +2090,7 @@ void Errors::ClearParameter (const string& key)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ClearAllParameters
+//		ï¿½ Errors::ClearAllParameters
 // ---------------------------------------------------------------------------
 //	Remove a user-supplied substitution rule.
 
@@ -2072,7 +2101,7 @@ void Errors::ClearAllParameters (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::SetErrorParameters
+//		ï¿½ Errors::SetErrorParameters
 // ---------------------------------------------------------------------------
 
 Bool Errors::SetErrorParameters (StrCode operation, ErrCode error, StrCode recovery)
@@ -2147,7 +2176,7 @@ Bool Errors::SetErrorParameters (StrCode operation, ErrCode error, StrCode recov
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::SetStandardParameters
+//		ï¿½ Errors::SetStandardParameters
 // ---------------------------------------------------------------------------
 //	Set the following three parameters for text substitution:
 //
@@ -2172,7 +2201,7 @@ void Errors::SetStandardParameters (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::HandleDialog
+//		ï¿½ Errors::HandleDialog
 // ---------------------------------------------------------------------------
 //	Display the dialog, handling button selections in a standard fashion:
 //
@@ -2299,7 +2328,7 @@ void Errors::HandleDialog (StrCode messageID,
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::DoDialog
+//		ï¿½ Errors::DoDialog
 // ---------------------------------------------------------------------------
 //	Displays a dialog box with the given message and according to
 //	the given flags.  Returns which button was clicked.
@@ -2312,7 +2341,7 @@ EmDlgItemID Errors::DoDialog (StrCode messageID, EmCommonDialogFlags flags)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::DoDialog
+//		ï¿½ Errors::DoDialog
 // ---------------------------------------------------------------------------
 //	Displays a dialog box with the given message and according to
 //	the given flags.  Returns which button was clicked.
@@ -2411,7 +2440,7 @@ EmDlgItemID Errors::DoDialog (const char* msg, EmCommonDialogFlags flags, StrCod
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReplaceParameters
+//		ï¿½ Errors::ReplaceParameters
 // ---------------------------------------------------------------------------
 //	Take a string template (that is, a string containing text interspersed
 //	with "parameters" (of the form "%parameterName") that need to be
@@ -2424,7 +2453,7 @@ string Errors::ReplaceParameters (StrCode templateID)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReplaceParameters
+//		ï¿½ Errors::ReplaceParameters
 // ---------------------------------------------------------------------------
 //	Take a string template (that is, a string containing text interspersed
 //	with "parameters" (of the form "%parameterName") that need to be
@@ -2438,7 +2467,7 @@ string Errors::ReplaceParameters (StrCode templateID, ParamList& params)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ReplaceParameters
+//		ï¿½ Errors::ReplaceParameters
 // ---------------------------------------------------------------------------
 //	Take a string template (that is, a string containing text interspersed
 //	with "parameters" (of the form "%parameterName") that need to be
@@ -2458,13 +2487,13 @@ string Errors::ReplaceParameters (StrCode templateID, ParamList& params)
 //
 //	string template "Could not %operation because %reason."
 //
-//	parameter list:		"%operation"	"save the file Ò%extraÓ"
+//	parameter list:		"%operation"	"save the file ï¿½%extraï¿½"
 //						"%reason"		"the disk is full"
 //						"%extra"		"FooBlitzky"
 //
-//	result: "Could not save the file ÒFooBlitzky" because the disk is full."
+//	result: "Could not save the file ï¿½FooBlitzky" because the disk is full."
 //
-//	If the "%extra" in "save the file Ò%extraÓ" had been "%operation", it
+//	If the "%extra" in "save the file ï¿½%extraï¿½" had been "%operation", it
 //	would have stayed that way and never been replaced (unless "%operation"
 //	appeared in the parameter list again).
 
@@ -2491,7 +2520,7 @@ string Errors::ReplaceParameters (const string& templ, ParamList& params)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::Throw
+//		ï¿½ Errors::Throw
 // ---------------------------------------------------------------------------
 
 #ifndef Throw_
@@ -2505,7 +2534,7 @@ void Errors::Throw (ErrCode error)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ThrowIfError
+//		ï¿½ Errors::ThrowIfError
 // ---------------------------------------------------------------------------
 
 void Errors::ThrowIfError (ErrCode error)
@@ -2518,7 +2547,7 @@ void Errors::ThrowIfError (ErrCode error)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ThrowIfPalmError
+//		ï¿½ Errors::ThrowIfPalmError
 // ---------------------------------------------------------------------------
 
 void Errors::ThrowIfPalmError (Err error)
@@ -2531,7 +2560,7 @@ void Errors::ThrowIfPalmError (Err error)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ThrowIfStdCError
+//		ï¿½ Errors::ThrowIfStdCError
 // ---------------------------------------------------------------------------
 
 void Errors::ThrowIfStdCError (int error)
@@ -2544,7 +2573,7 @@ void Errors::ThrowIfStdCError (int error)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::ThrowIfNULL
+//		ï¿½ Errors::ThrowIfNULL
 // ---------------------------------------------------------------------------
 
 void Errors::ThrowIfNULL (void* p)
@@ -2557,7 +2586,7 @@ void Errors::ThrowIfNULL (void* p)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::Scram
+//		ï¿½ Errors::Scram
 // ---------------------------------------------------------------------------
 
 void Errors::Scram (void)
@@ -2569,7 +2598,7 @@ void Errors::Scram (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::GetIDForError
+//		ï¿½ Errors::GetIDForError
 // ---------------------------------------------------------------------------
 
 int Errors::GetIDForError (ErrCode error)
@@ -2673,7 +2702,7 @@ int Errors::GetIDForError (ErrCode error)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::GetIDForRecovery
+//		ï¿½ Errors::GetIDForRecovery
 // ---------------------------------------------------------------------------
 
 int Errors::GetIDForRecovery (ErrCode error)
@@ -2700,7 +2729,7 @@ int Errors::GetIDForRecovery (ErrCode error)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::GetAppName
+//		ï¿½ Errors::GetAppName
 // ---------------------------------------------------------------------------
 // Get the current application's name.  If the name is not known, return
 // "Unknown application" and "unknown application".
@@ -2723,7 +2752,7 @@ void Errors::GetAppName (string& appNameUC, string& appNameLC)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::GetAppVersion
+//		ï¿½ Errors::GetAppVersion
 // ---------------------------------------------------------------------------
 // Get the current application's version.  If the version cannot be
 // determined, return "(unknown version)".
@@ -2744,7 +2773,7 @@ void Errors::GetAppVersion (string& appVersion)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Errors::LooksLikeA5Access
+//		ï¿½ Errors::LooksLikeA5Access
 // ---------------------------------------------------------------------------
 
 Bool Errors::LooksLikeA5Access (emuptr address, long size, Bool forRead)
@@ -2793,7 +2822,7 @@ Bool Errors::LooksLikeA5Access (emuptr address, long size, Bool forRead)
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvLookupField
+//		ï¿½ PrvLookupField
 // ---------------------------------------------------------------------------
 
 void PrvLookupField (const EmFieldLookup* table, size_t offset,
@@ -2841,7 +2870,7 @@ void PrvLookupField (const EmFieldLookup* table, size_t offset,
 
 
 // ---------------------------------------------------------------------------
-//		¥ PrvGetProscribedReason
+//		ï¿½ PrvGetProscribedReason
 // ---------------------------------------------------------------------------
 
 string PrvGetProscribedReason (const SystemCallContext& context)
@@ -2875,7 +2904,7 @@ string PrvGetProscribedReason (const SystemCallContext& context)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErr
+//		ï¿½ EmDeferredErr
 // ---------------------------------------------------------------------------
 
 EmDeferredErr::EmDeferredErr (void)
@@ -2890,7 +2919,7 @@ EmDeferredErr::~EmDeferredErr (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrAccessCommon
+//		ï¿½ EmDeferredErrAccessCommon
 // ---------------------------------------------------------------------------
 
 EmDeferredErrAccessCommon::EmDeferredErrAccessCommon (emuptr address, long size, Bool forRead) :
@@ -2909,7 +2938,7 @@ EmDeferredErrAccessCommon::~EmDeferredErrAccessCommon (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrLowMemory
+//		ï¿½ EmDeferredErrLowMemory
 // ---------------------------------------------------------------------------
 
 EmDeferredErrLowMemory::EmDeferredErrLowMemory (emuptr address, long size, Bool forRead) :
@@ -2930,7 +2959,7 @@ void EmDeferredErrLowMemory::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrSystemGlobals
+//		ï¿½ EmDeferredErrSystemGlobals
 // ---------------------------------------------------------------------------
 
 EmDeferredErrSystemGlobals::EmDeferredErrSystemGlobals (emuptr address, long size, Bool forRead) :
@@ -2951,7 +2980,7 @@ void EmDeferredErrSystemGlobals::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrScreen
+//		ï¿½ EmDeferredErrScreen
 // ---------------------------------------------------------------------------
 
 EmDeferredErrScreen::EmDeferredErrScreen (emuptr address, long size, Bool forRead) :
@@ -2972,7 +3001,7 @@ void EmDeferredErrScreen::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrHardwareRegisters
+//		ï¿½ EmDeferredErrHardwareRegisters
 // ---------------------------------------------------------------------------
 
 EmDeferredErrHardwareRegisters::EmDeferredErrHardwareRegisters (emuptr address, long size, Bool forRead) :
@@ -2993,7 +3022,7 @@ void EmDeferredErrHardwareRegisters::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrROM
+//		ï¿½ EmDeferredErrROM
 // ---------------------------------------------------------------------------
 
 EmDeferredErrROM::EmDeferredErrROM (emuptr address, long size, Bool forRead) :
@@ -3014,7 +3043,7 @@ void EmDeferredErrROM::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrMemMgrStructures
+//		ï¿½ EmDeferredErrMemMgrStructures
 // ---------------------------------------------------------------------------
 
 EmDeferredErrMemMgrStructures::EmDeferredErrMemMgrStructures (emuptr address, long size, Bool forRead) :
@@ -3035,7 +3064,7 @@ void EmDeferredErrMemMgrStructures::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrMemMgrSemaphore
+//		ï¿½ EmDeferredErrMemMgrSemaphore
 // ---------------------------------------------------------------------------
 
 EmDeferredErrMemMgrSemaphore::EmDeferredErrMemMgrSemaphore (void) :
@@ -3056,7 +3085,7 @@ void EmDeferredErrMemMgrSemaphore::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrFreeChunk
+//		ï¿½ EmDeferredErrFreeChunk
 // ---------------------------------------------------------------------------
 
 EmDeferredErrFreeChunk::EmDeferredErrFreeChunk (emuptr address, long size, Bool forRead) :
@@ -3077,7 +3106,7 @@ void EmDeferredErrFreeChunk::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrUnlockedChunk
+//		ï¿½ EmDeferredErrUnlockedChunk
 // ---------------------------------------------------------------------------
 
 EmDeferredErrUnlockedChunk::EmDeferredErrUnlockedChunk (emuptr address, long size, Bool forRead) :
@@ -3098,7 +3127,7 @@ void EmDeferredErrUnlockedChunk::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrLowStack
+//		ï¿½ EmDeferredErrLowStack
 // ---------------------------------------------------------------------------
 
 EmDeferredErrLowStack::EmDeferredErrLowStack (emuptr stackLow,
@@ -3128,7 +3157,7 @@ void EmDeferredErrLowStack::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrStackFull
+//		ï¿½ EmDeferredErrStackFull
 // ---------------------------------------------------------------------------
 
 EmDeferredErrStackFull::EmDeferredErrStackFull (void) :
@@ -3149,7 +3178,7 @@ void EmDeferredErrStackFull::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrObjectCommon
+//		ï¿½ EmDeferredErrObjectCommon
 // ---------------------------------------------------------------------------
 
 EmDeferredErrObjectCommon::EmDeferredErrObjectCommon (uint16 id, const EmRect& rect) :
@@ -3167,7 +3196,7 @@ EmDeferredErrObjectCommon::~EmDeferredErrObjectCommon (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrSizelessObject
+//		ï¿½ EmDeferredErrSizelessObject
 // ---------------------------------------------------------------------------
 
 EmDeferredErrSizelessObject::EmDeferredErrSizelessObject (uint16 id, const EmRect& rect) :
@@ -3188,7 +3217,7 @@ void EmDeferredErrSizelessObject::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrOffscreenObject
+//		ï¿½ EmDeferredErrOffscreenObject
 // ---------------------------------------------------------------------------
 
 EmDeferredErrOffscreenObject::EmDeferredErrOffscreenObject (uint16 id, const EmRect& rect) :
@@ -3209,7 +3238,7 @@ void EmDeferredErrOffscreenObject::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrFormAccess
+//		ï¿½ EmDeferredErrFormAccess
 // ---------------------------------------------------------------------------
 
 EmDeferredErrFormAccess::EmDeferredErrFormAccess (emuptr formAddress,
@@ -3234,7 +3263,7 @@ void EmDeferredErrFormAccess::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrFormObjectAccess
+//		ï¿½ EmDeferredErrFormObjectAccess
 // ---------------------------------------------------------------------------
 
 EmDeferredErrFormObjectAccess::EmDeferredErrFormObjectAccess (emuptr objectAddress,
@@ -3261,7 +3290,7 @@ void EmDeferredErrFormObjectAccess::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrWindowAccess
+//		ï¿½ EmDeferredErrWindowAccess
 // ---------------------------------------------------------------------------
 
 EmDeferredErrWindowAccess::EmDeferredErrWindowAccess (emuptr windowAddress,
@@ -3286,7 +3315,7 @@ void EmDeferredErrWindowAccess::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrBitmapAccess
+//		ï¿½ EmDeferredErrBitmapAccess
 // ---------------------------------------------------------------------------
 
 EmDeferredErrBitmapAccess::EmDeferredErrBitmapAccess (emuptr bitmapAddress,
@@ -3311,7 +3340,7 @@ void EmDeferredErrBitmapAccess::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrProscribedFunction
+//		ï¿½ EmDeferredErrProscribedFunction
 // ---------------------------------------------------------------------------
 
 EmDeferredErrProscribedFunction::EmDeferredErrProscribedFunction (const SystemCallContext& context) :
@@ -3333,7 +3362,7 @@ void EmDeferredErrProscribedFunction::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrStepSpy
+//		ï¿½ EmDeferredErrStepSpy
 // ---------------------------------------------------------------------------
 
 EmDeferredErrStepSpy::EmDeferredErrStepSpy (emuptr writeAddress,
@@ -3363,7 +3392,7 @@ void EmDeferredErrStepSpy::Do (void)
 #pragma mark -
 
 // ---------------------------------------------------------------------------
-//		¥ EmDeferredErrWatchpoint
+//		ï¿½ EmDeferredErrWatchpoint
 // ---------------------------------------------------------------------------
 
 EmDeferredErrWatchpoint::EmDeferredErrWatchpoint (emuptr writeAddress,
@@ -3385,4 +3414,27 @@ EmDeferredErrWatchpoint::~EmDeferredErrWatchpoint (void)
 void EmDeferredErrWatchpoint::Do (void)
 {
 	Errors::ReportErrWatchpoint (fWriteAddress, fWriteBytes, fWatchAddress, fWatchBytes);
+}
+
+
+#pragma mark -
+
+// ---------------------------------------------------------------------------
+//		ï¿½ EmDeferredErrBreakpoint
+// ---------------------------------------------------------------------------
+
+EmDeferredErrBreakpoint::EmDeferredErrBreakpoint (int index, emuptr pc) :
+	EmDeferredErr (),
+	fIndex (index),
+	fPC (pc)
+{
+}
+
+EmDeferredErrBreakpoint::~EmDeferredErrBreakpoint (void)
+{
+}
+
+void EmDeferredErrBreakpoint::Do (void)
+{
+	Errors::ReportErrBreakpoint (fIndex, fPC);
 }

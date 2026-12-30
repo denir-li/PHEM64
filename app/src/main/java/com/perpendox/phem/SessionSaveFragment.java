@@ -7,8 +7,8 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
-import android.support.v4.content.LocalBroadcastManager;
+import androidx.fragment.app.Fragment;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,6 +18,8 @@ import android.widget.Button;
 import android.widget.EditText;
 
 
+// Asks for a name and saves the session as a .psf file.
+// 詢問名稱，並將工作階段存成 .psf 檔。
 public class SessionSaveFragment extends Fragment implements OnClickListener {
 	private static final String LOG_TAG = SessionSaveFragment.class.getSimpleName();
 	private EditText filename_field;

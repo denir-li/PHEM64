@@ -26,6 +26,7 @@ class EmExgMgr
 		virtual					~EmExgMgr			(void);
 
 		static EmExgMgr*		GetExgMgr			(UInt16 libRefNum);
+		static emuptr			SetHostExgMgr				(EmExgMgr* mgr);
 
 	public:
 		virtual Err				ExgLibOpen			(UInt16 libRefNum) = 0;
@@ -69,7 +70,7 @@ class EmExgMgrStream : public EmExgMgr
 
 	private:
 		EmStream&				fStream;
-		string					fFileName;
+		std::string					fFileName;
 };
 
 

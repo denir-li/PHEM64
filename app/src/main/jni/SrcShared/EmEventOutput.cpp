@@ -24,6 +24,7 @@
 #include "PreferenceMgr.h"		// Preference, gEmuPrefs
 #include "ROMStubs.h"			// FtrGet
 
+using namespace std;
 
 // Special rank positions:
 
@@ -280,11 +281,11 @@ void EmEventOutput::GetEventInfo (const EmRecordedEvent& event)
 			{
 				EmEventInfo&	prevEvent = fgEventInfo.back ();
 
-				EmAliasFormType<PAS> form ((emuptr) frmP);
+				EmAliasFormType<PAS> form ((emuptr)(uintptr_t) frmP);
 
 				// Get the new form's title.
 
-				emuptr emuTitle = (emuptr)::FrmGetTitle (frmP);
+				emuptr emuTitle = (emuptr)(uintptr_t)::FrmGetTitle (frmP);
 
 				if (emuTitle)
 				{
@@ -594,7 +595,7 @@ static Boolean PrvPointInTableItem (TableType* tableP, Coord x, Coord y, Int16& 
 	Int16 numRows, numCols;
 	RectangleType r;
 
-	EmAliasTableType<PAS> table ((emuptr)tableP);
+	EmAliasTableType<PAS> table ((emuptr)(uintptr_t)tableP);
 
 	RectangleType bounds;
 	bounds.topLeft.x = table.bounds.topLeft.x;
@@ -758,7 +759,7 @@ void EmEventOutput::GetPenEventInfo (EmEventInfo& eventInfo)
 
 			case frmControlObj:
 			{
-				emuptr	ctlP = (emuptr) ::FrmGetObjectPtr (frmP, *iter);
+				emuptr	ctlP = (emuptr)(uintptr_t) ::FrmGetObjectPtr (frmP, *iter);
 
 				if (ctlP)
 				{
@@ -838,7 +839,7 @@ void EmEventOutput::GetPenEventInfo (EmEventInfo& eventInfo)
 	{
 		UInt16						numButtons;
 		const PenBtnInfoType*		buttonListP = EvtGetPenBtnList(&numButtons);
-		EmAliasPenBtnInfoType<PAS>	buttonList ((emuptr) buttonListP);
+		EmAliasPenBtnInfoType<PAS>	buttonList ((emuptr)(uintptr_t) buttonListP);
 
 		for (UInt16 buttonIndex = 0; buttonIndex < numButtons; ++buttonIndex)
 		{
@@ -996,7 +997,7 @@ void EmEventOutput::GetAwaitedEventInfo (void)
 
 						if (fldP)
 						{
-							emuptr txtP = (emuptr) ::FldGetTextPtr (fldP);
+							emuptr txtP = (emuptr)(uintptr_t) ::FldGetTextPtr (fldP);
 
 							if (txtP)
 							{
@@ -1041,7 +1042,7 @@ void EmEventOutput::GetAwaitedEventInfo (void)
 							{
 								// Use text if it exists, else use row number.
 
-								emuptr textP = (emuptr) ::LstGetSelectionText (lstP, currentItem);
+								emuptr textP = (emuptr)(uintptr_t) ::LstGetSelectionText (lstP, currentItem);
 
 								if (textP && ::EmMem_strlen(textP) > 0)
 								{

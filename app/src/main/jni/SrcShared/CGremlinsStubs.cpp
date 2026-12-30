@@ -14,12 +14,15 @@
 #include "EmCommon.h"
 #include "CGremlinsStubs.h"
 
+#include "EmSession.h"			// gSession
+#include "Miscellaneous.h"		// TransformPenCoordinates
 #include "Platform.h"			// Platform::ViewDrawLine
 #include "ROMStubs.h"			// EvtEnqueuePenPoint, EvtEnqueueKey
 
+using namespace std;
 
 // ---------------------------------------------------------------------------
-//		� StubEnqueuePt
+//		• StubEnqueuePt
 // ---------------------------------------------------------------------------
 // This is a stub routine that called the application object's method that
 // enqueues a point.
@@ -35,7 +38,13 @@ void	StubAppEnqueuePt(const PointType* pen)
 
 	if (pt.x != -1 || pt.y != -1)
 	{
-		(void) ::PenScreenToRaw(&pt);
+		// The OS expects raw digitizer coordinates. Ask the ROM to convert them, unless the
+		// conversion is fixed for this device.
+		// 作業系統需要的是觸控面板的原始座標。一般由 ROM 換算，但換算方式固定的機種則自行處理。
+		if (gSession->GetDevice ().HasFixedDigitizerTransform ())
+			::TransformPenCoordinates (pt);
+		else
+			(void) ::PenScreenToRaw(&pt);
 	}
 
 	::EvtEnqueuePenPoint(&pt);
@@ -43,7 +52,7 @@ void	StubAppEnqueuePt(const PointType* pen)
 
 
 // ---------------------------------------------------------------------------
-//		� StubAppEnqueueKey
+//		• StubAppEnqueueKey
 // ---------------------------------------------------------------------------
 // This is a stub routine that called the Application object's method that
 // enqueues a key.
@@ -230,7 +239,7 @@ void StubAppEnqueueKey (UInt16 ascii, UInt16 keycode, UInt16 modifiers)
 
 
 // ---------------------------------------------------------------------------
-//		� StubAppGremlinsOn
+//		• StubAppGremlinsOn
 // ---------------------------------------------------------------------------
 // Stub routine that update the Gremlins menu an the global variable the
 // keeps track of the ????
@@ -238,11 +247,17 @@ void StubAppEnqueueKey (UInt16 ascii, UInt16 keycode, UInt16 modifiers)
 void StubAppGremlinsOn (void)
 {
 	// Called from Gremlins::Initialize.
+
+	// TODO: When Gremlins UI is implemented, warn the user here if
+	// Accurate Timers mode is enabled.  Gremlins runs at maximum speed
+	// and cycle-accurate timers may cause PalmOS tick overflows or
+	// unexpected timing behaviour.  Consider auto-switching to Legacy
+	// Timers mode for Gremlins runs.
 }
 
 
 // ---------------------------------------------------------------------------
-//		� StubAppGremlinsOff
+//		• StubAppGremlinsOff
 // ---------------------------------------------------------------------------
 // Stub routine that update the Gremlins menu an the global variable the
 // keeps track of the ????
@@ -254,7 +269,7 @@ void StubAppGremlinsOff (void)
 
 
 // ---------------------------------------------------------------------------
-//		� StubViewDrawLine
+//		• StubViewDrawLine
 // ---------------------------------------------------------------------------
 // This is a stub routine that called the View object's method that draw
 // a line.
@@ -266,7 +281,7 @@ void StubViewDrawLine (int xStart, int yStart, int xEnd, int yEnd)
 
 
 // ---------------------------------------------------------------------------
-//		� StubViewDrawPixel
+//		• StubViewDrawPixel
 // ---------------------------------------------------------------------------
 // This is a stub routine that called the View object's method that draw
 // a pixel.

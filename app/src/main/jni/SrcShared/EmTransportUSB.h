@@ -25,8 +25,8 @@ class EmHostTransportUSB;
 class EmTransportUSB : public EmTransport
 {
 	public:
-		typedef string	PortName;
-		typedef vector<PortName>		PortNameList;
+		typedef std::string	PortName;
+		typedef std::vector<PortName>		PortNameList;
 
 		// Note: this used to be named "Config", but that runs
 		// afoul of a bug in VC++ (see KB Q143082).
@@ -58,7 +58,7 @@ class EmTransportUSB : public EmTransport
 		virtual Bool			CanRead					(void);
 		virtual Bool			CanWrite				(void);
 		virtual long			BytesInBuffer			(long minBytes);
-		virtual string			GetSpecificName			(void);
+		virtual std::string GetSpecificName			(void);
 
 		ErrCode					SetConfig				(const ConfigUSB&);
 		void					GetConfig				(ConfigUSB&);

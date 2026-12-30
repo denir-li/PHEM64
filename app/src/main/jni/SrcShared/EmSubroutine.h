@@ -177,7 +177,7 @@
 */
 
 
-typedef string		EmParamName;
+typedef std::string		EmParamName;
 typedef const char*	EmParamNameArg;
 typedef const char*	EmParamDecl;
 typedef const char*	EmParamListDecl;
@@ -244,7 +244,7 @@ struct EmParam
 	Bool		fByRef;
 };
 
-typedef vector<EmParam>	EmParamList;
+typedef std::vector<EmParam>	EmParamList;
 
 class EmSubroutineCPU;
 
@@ -364,7 +364,7 @@ class EmSubroutine
 		Bool					IsARM			(void);
 
 		Err						ParseParamDecl	(EmParamDecl, EmParam&);
-		string					GetToken		(EmParamDecl, string::size_type& offset);
+		std::string GetToken		(EmParamDecl, std::string::size_type& offset);
 		EmParamList::iterator	FindParam		(EmParamNameArg);
 
 	private:

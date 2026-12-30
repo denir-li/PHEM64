@@ -17,6 +17,7 @@
 #include "EmErrCodes.h"			// kError_CommOpen
 #include "Logging.h"			// LogSerial
 
+using namespace std;
 
 //EmTransportUSB::OpenPortList	EmTransportUSB::fgOpenPorts;
 

@@ -44,7 +44,7 @@ struct SystemCallContext;
 //		paramList.push_back (string ("bar"));
 //		... repeat as necessary ...
 
-typedef vector<string>	ParamList;
+typedef std::vector<std::string>	ParamList;
 
 
 // Values passed to ReportInvalidPC.
@@ -143,6 +143,7 @@ class Errors
 		static void				ReportErrProscribedFunction	(const SystemCallContext&);
 		static void				ReportErrStepSpy			(emuptr writeAddress, int writeBytes, emuptr ssAddress, uint32 ssValue, uint32 newValue);
 		static void				ReportErrWatchpoint			(emuptr writeAddress, int writeBytes, emuptr watchAddress, uint32 watchBytes);
+		static void				ReportErrBreakpoint			(int index, emuptr pc);
 
 			// Palm OS-detected errors
 
@@ -156,8 +157,8 @@ class Errors
 		static void				ReportErrOpcodeCommon		(StrCode, ExceptionNumber, int flags, uint16 opcode);
 		static void				ReportErrStackCommon		(StrCode, ExceptionNumber, int flags);
 		static void				ReportErrCommon				(StrCode, ExceptionNumber, int flags);
-		static EmDlgItemID		ReportErrCommPort			(string);
-		static EmDlgItemID		ReportErrSockets			(string);
+		static EmDlgItemID		ReportErrCommPort			(std::string);
+		static EmDlgItemID		ReportErrSockets			(std::string);
 
 		enum
 		{
@@ -185,11 +186,11 @@ class Errors
 		// are used (by making a call to ReplaceParameters), so they need to be
 		// re-established after every call to that function.
 
-		static void				SetParameter		(const string& key, const string& value);
-		static void				SetParameter		(const string& key, const char* value);
-		static void				SetParameter		(const string& key, const unsigned char* value);
-		static void				SetParameter		(const string& key, long);
-		static void				ClearParameter		(const string& key);
+		static void				SetParameter		(const std::string& key, const std::string& value);
+		static void				SetParameter		(const std::string& key, const char* value);
+		static void				SetParameter		(const std::string& key, const unsigned char* value);
+		static void				SetParameter		(const std::string& key, long);
+		static void				ClearParameter		(const std::string& key);
 		static void				ClearAllParameters	(void);
 		static Bool				SetErrorParameters	(StrCode operation, ErrCode error, StrCode recovery);
 		static void				SetStandardParameters	(void);
@@ -212,9 +213,9 @@ class Errors
 		// Creates and returns a string based on the string template and
 		// parameter list.
 
-		static string			ReplaceParameters	(StrCode templateID);
-		static string			ReplaceParameters	(StrCode templateID, ParamList& params);
-		static string			ReplaceParameters	(const string&, ParamList& params);
+		static std::string ReplaceParameters	(StrCode templateID);
+		static std::string ReplaceParameters	(StrCode templateID, ParamList& params);
+		static std::string ReplaceParameters	(const std::string&, ParamList& params);
 
 
 		// Convert error numbers into string IDs that describe the error.
@@ -225,9 +226,9 @@ class Errors
 
 		// Get the name and version of the current application.
 
-		static void				GetAppName			(string& appNameUC,
-													 string& appNameLC);
-		static void				GetAppVersion		(string& appVersion);
+		static void				GetAppName			(std::string& appNameUC,
+													 std::string& appNameLC);
+		static void				GetAppVersion		(std::string& appVersion);
 
 		static Bool				LooksLikeA5Access	(emuptr address, long size, Bool forRead);
 
@@ -509,6 +510,19 @@ class EmDeferredErrWatchpoint : public EmDeferredErr
 		int						fWriteBytes;
 		emuptr					fWatchAddress;
 		uint32					fWatchBytes;
+};
+
+class EmDeferredErrBreakpoint : public EmDeferredErr
+{
+	public:
+								EmDeferredErrBreakpoint			(int index, emuptr pc);
+		virtual					~EmDeferredErrBreakpoint		(void);
+
+		virtual void			Do								(void);
+
+	protected:
+		int						fIndex;
+		emuptr					fPC;
 };
 
 #endif /* _ERRORHANDLING_H_ */

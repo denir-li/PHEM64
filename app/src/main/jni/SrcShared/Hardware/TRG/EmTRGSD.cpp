@@ -16,6 +16,8 @@
 /* Update for GCC 4 */
 #include <string.h>
 
+using namespace std;
+
 /************************************************************************
  * This class handles the SPI SD controller interface used in the 
  * HandEra 330.
@@ -60,7 +62,7 @@
 #define   SD_DATA_OK        0xE5
 
 // ---------------------------------------------------------------------------
-//		¥ EmTRGSD::EmTRGSD
+//		ï¿½ EmTRGSD::EmTRGSD
 // ---------------------------------------------------------------------------
 EmTRGSD::EmTRGSD()
 {
@@ -70,7 +72,7 @@ EmTRGSD::EmTRGSD()
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTRGSD::~EmTRGSD
+//		ï¿½ EmTRGSD::~EmTRGSD
 // ---------------------------------------------------------------------------
 EmTRGSD::~EmTRGSD()
 {
@@ -78,7 +80,7 @@ EmTRGSD::~EmTRGSD()
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTRGSD::Initialize
+//		ï¿½ EmTRGSD::Initialize
 // ---------------------------------------------------------------------------
 void EmTRGSD::Initialize(void)
 {
@@ -86,7 +88,7 @@ void EmTRGSD::Initialize(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmTRGSD::Dispose
+//		ï¿½ EmTRGSD::Dispose
 // ---------------------------------------------------------------------------
 void EmTRGSD::Dispose(void)
 {
@@ -95,7 +97,7 @@ void EmTRGSD::Dispose(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTRGSD::CompleteCommand
+//		ï¿½ EmTRGSD::CompleteCommand
 // complete command processing now that we have the data for it too
 // ---------------------------------------------------------------------------
 void EmTRGSD::CompleteCommand(void)
@@ -125,7 +127,7 @@ void EmTRGSD::CompleteCommand(void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmTRGSD::ProcessCommand
+//		ï¿½ EmTRGSD::ProcessCommand
 // process the command we just received
 // ---------------------------------------------------------------------------
 void EmTRGSD::ProcessCommand(void)
@@ -215,7 +217,7 @@ void EmTRGSD::ProcessCommand(void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmTRGSD::ExchangeBits
+//		ï¿½ EmTRGSD::ExchangeBits
 // ---------------------------------------------------------------------------
 void EmTRGSD::ExchangeBits(uint16 txData, uint16 *rxData, uint16 bits)
 {

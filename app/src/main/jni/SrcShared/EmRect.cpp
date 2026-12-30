@@ -632,6 +632,9 @@ struct	VRect			{ char	_[16]; };
 #ifdef TESTING
 // ----------------------------------------------------------------------
 #include "stdio.h"
+
+using namespace std;
+
 void TestRect();
 void TestRect()
 {

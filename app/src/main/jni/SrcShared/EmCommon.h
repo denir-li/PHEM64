@@ -117,8 +117,6 @@
 	#include "EmCommonWin.h"
 #endif
 
-using namespace std;
-
 // Everyone gets EmAssert!
 
 #include "EmAssert.h"

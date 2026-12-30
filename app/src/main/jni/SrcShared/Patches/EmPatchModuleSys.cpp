@@ -85,6 +85,7 @@
 #undef NON_PORTABLE
 #include "PalmPackPop.h"
 
+using namespace std;
 
 // ======================================================================
 //	Global Interfaces
@@ -113,7 +114,7 @@ ProtoPatchTableEntry	gProtoSysPatchTable[] =
 	{sysTrapEvtAddUniqueEventToQueue,SysHeadpatch::EvtAddUniqueEventToQueue,NULL},
 	{sysTrapEvtEnqueueKey,			SysHeadpatch::EvtEnqueueKey,			NULL},
 	{sysTrapEvtEnqueuePenPoint, 	SysHeadpatch::EvtEnqueuePenPoint,		NULL},
-	{sysTrapEvtGetEvent,			SysHeadpatch::RecordTrapNumber, 		SysTailpatch::EvtGetEvent},
+	{sysTrapEvtGetEvent,			SysHeadpatch::EvtGetEvent, 				SysTailpatch::EvtGetEvent},
 	{sysTrapEvtGetPen,				SysHeadpatch::RecordTrapNumber, 		SysTailpatch::EvtGetPen},
 	{sysTrapEvtGetSysEvent, 		NULL,									SysTailpatch::EvtGetSysEvent},
 	{sysTrapEvtSysEventAvail,		NULL,									SysTailpatch::EvtSysEventAvail},
@@ -140,6 +141,8 @@ ProtoPatchTableEntry	gProtoSysPatchTable[] =
 	{sysTrapSysAppStartup,			NULL,						SysTailpatch::SysAppStartup},
 	{sysTrapSysBinarySearch,		SysHeadpatch::SysBinarySearch,			SysTailpatch::SysBinarySearch},
 	{sysTrapSysEvGroupWait, 		SysHeadpatch::SysEvGroupWait,			NULL},
+	{sysTrapPenRawToScreen, 		SysHeadpatch::PenTransform,				NULL},
+	{sysTrapPenScreenToRaw, 		SysHeadpatch::PenTransform,				NULL},
 	{sysTrapSysFatalAlert,			SysHeadpatch::SysFatalAlert,			NULL},
 	{sysTrapSysLaunchConsole,		SysHeadpatch::SysLaunchConsole, 		NULL},
 	{sysTrapSysSemaphoreWait,		SysHeadpatch::SysSemaphoreWait, 		NULL},
@@ -173,7 +176,7 @@ extern ProtoPatchTableEntry	gProtoMemMgrPatchTable[];
 
 
 // ===========================================================================
-//		�
+//		�
 // ===========================================================================
 
 // ======================================================================
@@ -181,7 +184,7 @@ extern ProtoPatchTableEntry	gProtoMemMgrPatchTable[];
 // ======================================================================
 
 
-static long	gSaveDrawStateStackLevel;
+static int32	gSaveDrawStateStackLevel;
 
 static Bool	gDontPatchClipboardAddItem;
 static Bool	gDontPatchClipboardGetItem;
@@ -191,7 +194,7 @@ static Bool	gDontPatchClipboardGetItem;
 //	Private functions
 // ======================================================================
 
-static long	PrvGetDrawStateStackLevel	(void);
+static int32	PrvGetDrawStateStackLevel	(void);
 static void	PrvCopyPalmClipboardToHost	(void);
 static void	PrvCopyHostClipboardToPalm	(void);
 
@@ -204,7 +207,7 @@ void	PrvSetCurrentDate			(void);	// Also called in PostLoad
 
 
 // ===========================================================================
-//		� EmPatchModuleSys
+//		• EmPatchModuleSys
 // ===========================================================================
 
 /***********************************************************************
@@ -226,7 +229,7 @@ EmPatchModuleSys::EmPatchModuleSys() :
 
 
 // ===========================================================================
-//		� SysHeadpatch
+//		• SysHeadpatch
 // ===========================================================================
 
 /***********************************************************************
@@ -250,6 +253,48 @@ CallROMType SysHeadpatch::RecordTrapNumber (void)
 	EmAssert (EmMemDoGet16 (realMem - 2) == (m68kTrapInstr + sysDispatchTrapNum));
 
 	EmPatchState::SetLastEvtTrap (EmMemDoGet16 (realMem));
+
+	return kExecuteROM;
+}
+
+
+/***********************************************************************
+ *
+ * FUNCTION:	SysHeadpatch::EvtGetEvent
+ *
+ * DESCRIPTION:	Headpatch for EvtGetEvent.  Records the trap number
+ *				(like RecordTrapNumber) and also checks for a pending
+ *				app switch scheduled via EmPatchState::SetSwitchApp.
+ *				PuppetString normally handles this in SysEvGroupWait,
+ *				but EvtGetEvent may return events without ever calling
+ *				SysEvGroupWait, leaving the switch pending forever.
+ *
+ ***********************************************************************/
+
+CallROMType SysHeadpatch::EvtGetEvent (void)
+{
+	// Record the trap number (same as RecordTrapNumber).
+	EmAssert (gCPU);
+	uint8* realMem = EmMemGetRealAddress (gCPU->GetPC ());
+	EmAssert (EmMemDoGet16 (realMem - 2) == (m68kTrapInstr + sysDispatchTrapNum));
+	EmPatchState::SetLastEvtTrap (EmMemDoGet16 (realMem));
+
+	// If an app switch is pending and we're not nested, trigger it now.
+	// PuppetString handles this in SysEvGroupWait, but EvtGetEvent may
+	// return events without calling SysEvGroupWait.  We don't require
+	// GetEvtMgrIdle() here — that flag isn't set until inside EvtGetEvent,
+	// and app switches via SysUIAppSwitch are safe from any non-nested
+	// EvtGetEvent context.
+	if (!gSession->IsNested () &&
+		EmPatchState::GetNextAppDbID () != 0)
+	{
+		EmPatchMgr::SwitchToApp (
+			EmPatchState::GetNextAppCardNo (),
+			EmPatchState::GetNextAppDbID ());
+
+		EmPatchState::SetNextAppCardNo (0);
+		EmPatchState::SetNextAppDbID (0);
+	}
 
 	return kExecuteROM;
 }
@@ -392,35 +437,49 @@ CallROMType SysHeadpatch::DmCloseDatabase (void)
 
 	// Allow for a NULL reference.  Applications shouldn't be doing
 	// this, but the test harness does in order to make sure the
-	// OS recovers OK.  We need to check for it specially, because
-	// even though DmCloseDatabase checks for and handles the NULL
-	// reference, we're inserting a call to DmOpenDatabaseInfo here,
-	// which does NOT handle the NULL reference (it will call
-	// ErrDisplay, but subsequent code is not defensive and will crash).
+	// OS recovers OK.
 
 	if (dbR == NULL)
 		return kExecuteROM;
 
-	UInt16	openCount;
-	Boolean	resDB;
+	// ---------------------------------------------------------------
+	// Read database info via direct memory access instead of ROM trap
+	// calls.  The original code called DmOpenDatabaseInfo,
+	// DmNumResources, DmGetResourceIndex, and DmNextOpenDatabase
+	// here, all of which dispatch through the 68K trap table and
+	// re-enter the Data Manager while a close is already in
+	// progress.  This reentrancy corrupts DM linked-list state in
+	// some applications (e.g. ShadowPlan's "severed linked
+	// connections" warning).  Direct memory reads avoid the problem.
+	// ---------------------------------------------------------------
 
-	Err	err = ::DmOpenDatabaseInfo (
-		dbR,		// DmOpenRef dbR,
-		NULL,		// LocalID* dbIDP,
-		&openCount,	// UInt16 * openCountP,
-		NULL,		// UInt16 * modeP,
-		NULL,		// UInt16 * cardNoP,
-		&resDB);	// Boolean * resDBP)
+	emuptr						dbAccessP = (emuptr)(uintptr_t) (DmOpenRef) dbR;
+	EmAliasDmAccessType<PAS>	dbAccess (dbAccessP);
 
-	if (!err && resDB && openCount == 1)
+	emuptr						openInfoP = dbAccess.openP;
+	if (openInfoP == EmMemNULL)
+		return kExecuteROM;
+
+	EmAliasDmOpenInfoType<PAS>	openInfo (openInfoP);
+
+	UInt16	openCount	= openInfo.openCount;
+	UInt16	flags		= openInfo.flags;
+	Boolean	resDB		= (flags & 0x2000) != 0;	// bit 2 of bitfield: exclusive:1, writeAccess:1, resDB:1
+
+	if (resDB && openCount == 1)
 	{
-		MemHandle	resource;
-		UInt16		ii;
-		UInt16		numResources = ::DmNumResources (dbR);
+		// Unregister bitmap handles for every resource in this DB.
+		// Read the handle table pointer and resource count directly
+		// from the DmOpenInfoType instead of calling DmNumResources
+		// and DmGetResourceIndex (which are ROM traps).
 
+		UInt16	numResources = openInfo.numRecords;
+		emuptr	handleTableP = openInfo.handleTableP;
+
+		UInt16		ii;
 		for (ii = 0; ii < numResources; ++ii)
 		{
-			resource = ::DmGetResourceIndex (dbR, ii);
+			MemHandle resource = (MemHandle)(uintptr_t) EmMemGet32 (handleTableP + ii * 4);
 			MetaMemory::UnregisterBitmapHandle (resource);
 		}
 
@@ -432,9 +491,6 @@ CallROMType SysHeadpatch::DmCloseDatabase (void)
 
 		if (EmPatchState::OSMajorMinorVersion () >= 35)
 		{
-			emuptr						dbAccessP = (emuptr) (DmOpenRef) dbR;
-			EmAliasDmAccessType<PAS>	dbAccess (dbAccessP);
-
 			// If this is a "base" database, look for a corresponding
 			// overlay database.  Do this by iterating over the list
 			// of open databases and finding the one in the list
@@ -442,23 +498,25 @@ CallROMType SysHeadpatch::DmCloseDatabase (void)
 
 			if (dbAccess.openType == openTypeBase)
 			{
-				// Get the first open database.
+				// Get the head of the current app's open-database
+				// chain from sysAMXAppInfoP->dmAccessP, instead of
+				// calling DmNextOpenDatabase (a ROM trap).
 
-				DmOpenRef	olRef = ::DmNextOpenDatabase (NULL);
+				emuptr	appInfoP = EmLowMem_GetGlobal (sysAMXAppInfoP);
+				emuptr	olAccessP = EmMemNULL;
+				if (appInfoP)
+					olAccessP = EmMemGet32 (appInfoP + 30 /* m68k offsetof(SysAppInfoType, dmAccessP) */);
 
 				// Iterate over the open databases until we get to the end
-				// or until we meet up with then one we're closing.  The
+				// or until we meet up with the one we're closing.  The
 				// overlay database will appear in the linked list *before*
 				// the one we're closing, so if we get to that one without
 				// finding the overlay, we never will find it.
 
-				while (olRef && olRef != dbR)
-				{
-					// For each open database, see if it's an overlay type.
-					// If it is, see if the "next" field points to the database
-					// we're closing.
+				Bool	foundOverlay = false;
 
-					emuptr						olAccessP = (emuptr) olRef;
+				while (olAccessP && olAccessP != dbAccessP)
+				{
 					EmAliasDmAccessType<PAS>	olAccess (olAccessP);
 
 					UInt8	openType	= olAccess.openType;
@@ -466,30 +524,37 @@ CallROMType SysHeadpatch::DmCloseDatabase (void)
 
 					if (openType == openTypeOverlay && next == dbAccessP)
 					{
-						// OK, now that we're here, let's iterate over
-						// the database and release any resources it
-						// has, too.
+						// Found the overlay — iterate over its
+						// resources and unregister bitmap handles,
+						// reading directly from its DmOpenInfoType.
 
-						numResources = ::DmNumResources (olRef);
-						for (ii = 0; ii < numResources; ++ii)
+						emuptr olOpenInfoP = olAccess.openP;
+						if (olOpenInfoP)
 						{
-							resource = ::DmGetResourceIndex (olRef, ii);
-							MetaMemory::UnregisterBitmapHandle (resource);
+							EmAliasDmOpenInfoType<PAS>	olOpenInfo (olOpenInfoP);
+
+							UInt16	olNumResources	= olOpenInfo.numRecords;
+							emuptr	olHandleTableP	= olOpenInfo.handleTableP;
+
+							for (ii = 0; ii < olNumResources; ++ii)
+							{
+								MemHandle resource = (MemHandle)(uintptr_t) EmMemGet32 (olHandleTableP + ii * 4);
+								MetaMemory::UnregisterBitmapHandle (resource);
+							}
 						}
 
-						break;	// Break out of the "while (olRef && olRef != dbR)..." loop.
+						foundOverlay = true;
+						break;	// Break out of the while loop.
 					}
 
-					// This either wasn't an overlay database, or it didn't
-					// belong to the base database we were closing.  Move
-					// on to the next database.
-
-					olRef = ::DmNextOpenDatabase (olRef);
+					// Move on to the next database in the chain.
+					olAccessP = olAccess.next;
 				}
 
-				// Make sure we found the overlay.
-
-				EmAssert (olRef && olRef != dbR);
+				// Soft check — if the overlay wasn't found it's not
+				// fatal; we just skip cleanup of overlay bitmaps.
+				UNUSED_PARAM (foundOverlay);
+				EmAssert (foundOverlay);
 			}
 		}
 	}
@@ -1150,6 +1215,12 @@ CallROMType SysHeadpatch::HwrSleep (void)
 {
 	// void HwrSleep(Boolean untilReset, Boolean emergency)
 
+	static int sHwrSleepHeadTrace = 0;
+	if (sHwrSleepHeadTrace < 10) {
+		fprintf (stderr, "HWRSLEEP_HEAD: unlocking vectors\n");
+		sHwrSleepHeadTrace++;
+	}
+
 	// HwrSleep changes the exception vectors for for the interrupts,
 	// so temporarily unlock those.  We'll re-establish them in the
 	// HwrSleep tailpatch.
@@ -1251,6 +1322,42 @@ CallROMType SysHeadpatch::KeyCurrentState (void)
 	return kExecuteROM;
 }
 #endif
+
+
+/***********************************************************************
+ *
+ * FUNCTION:	SysHeadpatch::PenTransform
+ *
+ * DESCRIPTION:	Replaces PenRawToScreen and PenScreenToRaw on devices with
+ *				a fixed digitizer transform.
+ *
+ * PARAMETERS:	none
+ *
+ * RETURNED:	nothing
+ *
+ ***********************************************************************/
+
+// 在換算方式固定的機種上，取代 PenRawToScreen 與 PenScreenToRaw 兩個系統呼叫；兩者的參數相同，因此
+// 共用同一個修補函式。其他機種則照常執行 ROM。
+CallROMType SysHeadpatch::PenTransform (void)
+{
+	if (!gSession->GetDevice ().HasFixedDigitizerTransform ())
+		return kExecuteROM;
+
+	// Err PenRawToScreen(PointType* penP)
+	// Err PenScreenToRaw(PointType* penP)
+
+	CALLED_SETUP ("Err", "PointType* penP");
+
+	CALLED_GET_PARAM_REF (PointType, penP, Marshal::kInOut);
+
+	::TransformPenCoordinates (*penP);
+
+	CALLED_PUT_PARAM_REF (penP);
+	PUT_RESULT_VAL (Err, errNone);
+
+	return kSkipROM;
+}
 
 
 /***********************************************************************
@@ -1421,10 +1528,10 @@ CallROMType SysHeadpatch::SysAppExit (void)
 
 	if (false /*LogLaunchCodes ()*/)
 	{
-		emuptr	dbP		= (emuptr) ((*appInfoP).dbP);
-		emuptr	openP	= EmMemGet32 (dbP + offsetof (DmAccessType, openP));
-		LocalID	dbID	= EmMemGet32 (openP + offsetof (DmOpenInfoType, hdrID));
-		UInt16	cardNo	= EmMemGet16 (openP + offsetof (DmOpenInfoType, cardNo));
+		emuptr	dbP		= (emuptr)(uintptr_t) ((*appInfoP).dbP);
+		emuptr	openP	= EmMemGet32 (dbP + 6 /* m68k offsetof(DmAccessType, openP) */);
+		LocalID	dbID	= EmMemGet32 (openP + 12 /* m68k offsetof(DmOpenInfoType, hdrID) */);
+		UInt16	cardNo	= EmMemGet16 (openP + 24 /* m68k offsetof(DmOpenInfoType, cardNo) */);
 
 		char	name[dmDBNameLength] = {0};
 		UInt32	type = 0;
@@ -1447,7 +1554,7 @@ CallROMType SysHeadpatch::SysAppExit (void)
 	if (cmd == sysAppLaunchCmdNormalLaunch)
 	{
 		EmuAppInfo	appInfo;
-		EmPatchState::CollectCurrentAppInfo ((emuptr) appInfoP, appInfo);
+		EmPatchState::CollectCurrentAppInfo ((emuptr)(uintptr_t) appInfoP, appInfo);
 
 		if (appInfo.fCardNo == EmPatchState::GetQuitAppCardNo () && appInfo.fDBID == EmPatchState::GetQuitAppDbID ())
 		{
@@ -2104,7 +2211,7 @@ CallROMType SysHeadpatch::SysUIAppSwitch (void)
 		emuptr nextUIAppCmdPBP = EmLowMem_GetGlobal (nextUIAppCmdPBP);
 		if (nextUIAppCmdPBP)
 		{
-			MemPtrFree((MemPtr) nextUIAppCmdPBP);
+			MemPtrFree((MemPtr)(uintptr_t) nextUIAppCmdPBP);
 			EmLowMem_SetGlobal (nextUIAppCmdPBP, 0);
 		}
 	}
@@ -2141,7 +2248,7 @@ CallROMType SysHeadpatch::SysUIAppSwitch (void)
 		// expects the block to stay around for a while.
 
 	//	CEnableFullAccess	munge;	// Remove blocks on memory access.
-	//	EmLowMem_SetGlobal (nextUIAppCmdPBP, (MemPtr) cmdPBP);
+	//	EmLowMem_SetGlobal (nextUIAppCmdPBP, (MemPtr)(uintptr_t) cmdPBP);
 
 		// Actually, let's not take that approach.  It looks to me that
 		// it could lead to problems in UIAppShell.  When SysAppLaunch
@@ -2207,7 +2314,7 @@ CallROMType SysHeadpatch::TblHandleEvent (void)
 #pragma mark -
 
 // ===========================================================================
-//		� SysTailpatch
+//		• SysTailpatch
 // ===========================================================================
 
 /***********************************************************************
@@ -2250,7 +2357,7 @@ void SysTailpatch::BmpCreate (void)
 
 	GET_RESULT_PTR ();
 
-	MetaMemory::RegisterBitmapPointer ((MemPtr) result);
+	MetaMemory::RegisterBitmapPointer ((MemPtr)(uintptr_t) result);
 }
 
 
@@ -2347,7 +2454,7 @@ void SysTailpatch::DmGet1Resource (void)
 	if (type == iconType || type == bitmapRsc)
 	{
 		GET_RESULT_PTR ();
-		MetaMemory::RegisterBitmapHandle ((MemHandle) result);
+		MetaMemory::RegisterBitmapHandle ((MemHandle)(uintptr_t) result);
 	}
 }
 
@@ -2376,7 +2483,7 @@ void SysTailpatch::DmGetResource (void)
 	if (type == iconType || type == bitmapRsc)
 	{
 		GET_RESULT_PTR ();
-		MetaMemory::RegisterBitmapHandle ((MemHandle) result);
+		MetaMemory::RegisterBitmapHandle ((MemHandle)(uintptr_t) result);
 	}
 }
 
@@ -2693,6 +2800,12 @@ void SysTailpatch::HwrSleep (void)
 {
 	// void HwrSleep(Boolean untilReset, Boolean emergency)
 
+	static int sHwrSleepTailTrace = 0;
+	if (sHwrSleepTailTrace < 10) {
+		fprintf (stderr, "HWRSLEEP_TAIL: re-locking vectors\n");
+		sHwrSleepTailTrace++;
+	}
+
 	MetaMemory::MarkLowMemory (offsetof (M68KExcTableType, busErr),
 							   offsetof (M68KExcTableType, busErr) + sizeof (emuptr));
 
@@ -2750,10 +2863,10 @@ void SysTailpatch::SysAppStartup (void)
 
 	if (false /*LogLaunchCodes ()*/)
 	{
-		emuptr	dbP		= EmMemGet32 (appInfoP + offsetof (SysAppInfoType, dbP));
-		emuptr	openP	= EmMemGet32 (dbP + offsetof (DmAccessType, openP));
-		LocalID	dbID	= EmMemGet32 (openP + offsetof (DmOpenInfoType, hdrID));
-		UInt16	cardNo	= EmMemGet16 (openP + offsetof (DmOpenInfoType, cardNo));
+		emuptr	dbP		= EmMemGet32 (appInfoP + 16 /* m68k offsetof(SysAppInfoType, dbP) */);
+		emuptr	openP	= EmMemGet32 (dbP + 6 /* m68k offsetof(DmAccessType, openP) */);
+		LocalID	dbID	= EmMemGet32 (openP + 12 /* m68k offsetof(DmOpenInfoType, hdrID) */);
+		UInt16	cardNo	= EmMemGet16 (openP + 24 /* m68k offsetof(DmOpenInfoType, cardNo) */);
 
 		char	name[dmDBNameLength] = {0};
 		UInt32	type = 0;
@@ -2773,7 +2886,7 @@ void SysTailpatch::SysAppStartup (void)
 		LogAppendMsg ("		creator:	%04lX",		creator);
 	}
 
-	Int16 cmd = EmMemGet16 (appInfoP + offsetof (SysAppInfoType, cmd));
+	Int16 cmd = EmMemGet16 (appInfoP + 0 /* m68k offsetof(SysAppInfoType, cmd) */);
 
 	EmuAppInfo	newAppInfo;
 	EmPatchState::CollectCurrentAppInfo (appInfoP, newAppInfo);
@@ -2872,8 +2985,8 @@ void SysTailpatch::TblHandleEvent (void)
 {
 	if (EmPatchState::HasSelectItemBug ())
 	{
-		long	curDrawStateStackLevel = ::PrvGetDrawStateStackLevel ();
-		long	levelDelta = curDrawStateStackLevel - gSaveDrawStateStackLevel;
+		int32	curDrawStateStackLevel = ::PrvGetDrawStateStackLevel ();
+		int32	levelDelta = curDrawStateStackLevel - gSaveDrawStateStackLevel;
 
 		if (levelDelta == 1)
 		{
@@ -3108,7 +3221,7 @@ void PrvSetCurrentDate (void)
 
 	// Get the current date.
 
-	long	year, month, day;
+	int32	year, month, day;
 	::GetHostDate (&year, &month, &day);
 
 	// Convert it to days -- and then hourse -- since 1/1/1904
@@ -3136,7 +3249,7 @@ void PrvSetCurrentDate (void)
  *
  ***********************************************************************/
 
-long PrvGetDrawStateStackLevel (void)
+int32 PrvGetDrawStateStackLevel (void)
 {
 	CEnableFullAccess	munge;
 	UInt16				level = EmLowMem_GetGlobal (uiGlobals.gStateV3.drawStateIndex);
@@ -3173,11 +3286,11 @@ void PrvCopyPalmClipboardToHost (void)
 			void*	dataCopy = Platform::AllocateMemory (length);
 			if (dataCopy)
 			{
-				EmMem_memcpy (dataCopy, (emuptr) dataPtr, length);
+				EmMem_memcpy (dataCopy, (emuptr)(uintptr_t) dataPtr, length);
 
 				ByteList	palmChars;
 				ByteList	hostChars;
-				char*		charData = (char*) dataCopy;
+				char*		charData = (char*)(uintptr_t) dataCopy;
 
 				copy (charData, charData + length, back_inserter (palmChars));
 

@@ -4,6 +4,8 @@ package com.perpendox.phem;
 // the file to install has been chosen, etc. - it uses this interface to notify
 // the Activity that it's served its purpose in life and is ready to meet the
 // Grim Reaper.
+// 當 UI Fragment 完成任務（例如已選好重置類型或要安裝的檔案）時，透過此介面通知
+// Activity 可以將它移除。
 public interface SuicidalFragmentListener {
     void onFragmentSuicide(String tag);
 }

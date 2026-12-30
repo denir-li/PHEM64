@@ -26,6 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+using namespace std;
 
 /*
 	Notes on the XModem/YModem implementation used in this file:

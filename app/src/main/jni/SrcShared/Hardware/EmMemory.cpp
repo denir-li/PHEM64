@@ -28,6 +28,8 @@
 #include "Profiling.h"			// gProfilingCounted
 #endif
 
+using namespace std;
+
 
 /*
 	Hitchhiker's Guide To Accessing Memory
@@ -187,10 +189,10 @@ Bool			gPCInROM;
 
 MemAccessFlags	gMemAccessFlags =
 {
-	MASTER_RUNTIME_VALIDATE_SWITCH,
-	MASTER_RUNTIME_VALIDATE_SWITCH,
-	MASTER_RUNTIME_VALIDATE_SWITCH,
-	MASTER_RUNTIME_VALIDATE_SWITCH,
+	false,									// fValidate_DummyGet: real HW returns 0xFF for unmapped reads
+	MASTER_RUNTIME_VALIDATE_SWITCH,			// fValidate_DummySet
+	false,									// fValidate_RegisterGet: real HW returns 0xFF for unmapped register reads
+	false,									// fValidate_RegisterSet: writes to unmapped registers are silently ignored
 	MASTER_RUNTIME_VALIDATE_SWITCH,
 	MASTER_RUNTIME_VALIDATE_SWITCH,
 	MASTER_RUNTIME_VALIDATE_SWITCH,
@@ -325,12 +327,12 @@ long	gMemoryAccess[kLastEnum];
 
 
 // ===========================================================================
-//		¥ Memory
+//		ï¿½ Memory
 // ===========================================================================
 
 
 // ---------------------------------------------------------------------------
-//		¥ Memory::Initialize
+//		ï¿½ Memory::Initialize
 // ---------------------------------------------------------------------------
 // Initializes the RAM, ROM, and special memory areas of the emulator. Takes
 // a stream handle to the ROM.
@@ -517,7 +519,7 @@ void Memory::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Memory::InitializeBanks
+//		ï¿½ Memory::InitializeBanks
 // ---------------------------------------------------------------------------
 // Initializes the specified memory banks with the given data.
 
@@ -535,7 +537,7 @@ void Memory::InitializeBanks (	EmAddressBank&	iBankInitializer,
 
 
 // ---------------------------------------------------------------------------
-//		¥ Memory::ResetBankHandlers
+//		ï¿½ Memory::ResetBankHandlers
 // ---------------------------------------------------------------------------
 // Reset the memory bank handlers in response to the chip selects changing.
 // Also called on Initialize, Reset, and Load, just to make sure everything's
@@ -567,7 +569,7 @@ void Memory::ResetBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Memory::MapPhysicalMemory
+//		ï¿½ Memory::MapPhysicalMemory
 // ---------------------------------------------------------------------------
 // Maps a range of physical memory to appear at the same location of the
 // emulated Palm OS's virtual memory.
@@ -579,7 +581,7 @@ void Memory::MapPhysicalMemory (const void* addr, uint32 size)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Memory::UnmapPhysicalMemory
+//		ï¿½ Memory::UnmapPhysicalMemory
 // ---------------------------------------------------------------------------
 // Unmaps a range of physical memory from appearing at the same location of
 // the emulated Palm OS's virtual memory.
@@ -591,7 +593,7 @@ void Memory::UnmapPhysicalMemory (const void* addr)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Memory::GetMappingInfo
+//		ï¿½ Memory::GetMappingInfo
 // ---------------------------------------------------------------------------
 
 void Memory::GetMappingInfo (emuptr addr, void** start, uint32* len)
@@ -601,7 +603,7 @@ void Memory::GetMappingInfo (emuptr addr, void** start, uint32* len)
 
 
 // ---------------------------------------------------------------------------
-//		¥ Memory::CheckNewPC
+//		ï¿½ Memory::CheckNewPC
 // ---------------------------------------------------------------------------
 
 void Memory::CheckNewPC (emuptr newPC)
@@ -614,14 +616,14 @@ void Memory::CheckNewPC (emuptr newPC)
 #pragma mark -
 
 // ===========================================================================
-//		¥ CEnableFullAccess
+//		ï¿½ CEnableFullAccess
 // ===========================================================================
 
 long	CEnableFullAccess::fgAccessCount = 0;
 
 
 // ---------------------------------------------------------------------------
-//		¥ CEnableFullAccess::CEnableFullAccess
+//		ï¿½ CEnableFullAccess::CEnableFullAccess
 // ---------------------------------------------------------------------------
 
 CEnableFullAccess::CEnableFullAccess (void) :
@@ -641,7 +643,7 @@ CEnableFullAccess::CEnableFullAccess (void) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ CEnableFullAccess::~CEnableFullAccess
+//		ï¿½ CEnableFullAccess::~CEnableFullAccess
 // ---------------------------------------------------------------------------
 
 CEnableFullAccess::~CEnableFullAccess (void)
@@ -657,7 +659,7 @@ CEnableFullAccess::~CEnableFullAccess (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ CEnableFullAccess::AccessOK
+//		ï¿½ CEnableFullAccess::AccessOK
 // ---------------------------------------------------------------------------
 
 Bool CEnableFullAccess::AccessOK (void)
@@ -803,11 +805,11 @@ emuptr 	EmMem_memset(emuptr dst, int val, size_t len)
 		len -= sizeof (char);
 	}
 
-	while (len >= sizeof (long))	// while there are middle longs
+	while (len >= sizeof (uint32))	// while there are middle longs
 	{
 		longPutter(q, longVal);
-		q += sizeof (long);
-		len -= sizeof (long);
+		q += sizeof (uint32);
+		len -= sizeof (uint32);
 	}
 
 	while (len > 0) 				// while there are trailing bytes

@@ -13,3 +13,5 @@
 
 #include "EmCommon.h"
 #include "EmRefCounted.h"
+
+using namespace std;

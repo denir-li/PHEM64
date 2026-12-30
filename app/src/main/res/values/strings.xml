@@ -122,4 +122,18 @@
     <string name="corrupt_session_title">Corrupt Session File</string>
     <string name="corrupt_session_msg1">Corruption detected in session file: "</string>
     <string name="corrupt_session_msg2">" Unfortunately, a new session must be chosen or created.</string>
+    <string name="storage_access_title">Storage access</string>
+    <string name="storage_access_msg">PHEM keeps ROMs, sessions and the memory card in /sdcard/phem. Please allow \"All files access\" on the next screen.</string>
+    <string name="led_channel_name">Palm LED</string>
+    <string name="led_notification">The Palm LED is on.</string>
+    <string name="watch_reset_msg">Reset the emulated Palm?</string>
+    <string name="sync_computer_label">Sync with computer:</string>
+    <string name="sync_computer_title">HotSync</string>
+    <string name="sync_computer_msg">Address of the computer that runs pilot-link:</string>
+    <string name="sync_computer_button">Computer</string>
+    <string name="sync_computer_hint">Address or name, e.g. 192.168.1.10</string>
+    <string name="sync_cannot_connect">Cannot reach %1$s. Start the sync program on the computer. Trying again…</string>
+    <string name="sync_connected">HotSync: connected to %1$s</string>
+    <string name="sync_connection_lost">HotSync: lost the connection to %1$s</string>
+    <string name="sync_bad_address">This is not a valid address.</string>
 </resources>

@@ -121,6 +121,22 @@ JNIEXPORT jboolean JNICALL Java_com_perpendox_phem_PHEMNativeIF_KeyEvent
 
 /*
  * Class:     com_perpendox_phem_PHEMNativeIF
+ * Method:    HasDanaKeyboard
+ * Signature: ()Z
+ */
+JNIEXPORT jboolean JNICALL Java_com_perpendox_phem_PHEMNativeIF_HasDanaKeyboard
+  (JNIEnv *, jclass);
+
+/*
+ * Class:     com_perpendox_phem_PHEMNativeIF
+ * Method:    MatrixKey
+ * Signature: (IZ)Z
+ */
+JNIEXPORT jboolean JNICALL Java_com_perpendox_phem_PHEMNativeIF_MatrixKey
+  (JNIEnv *, jclass, jint, jboolean);
+
+/*
+ * Class:     com_perpendox_phem_PHEMNativeIF
  * Method:    ButtonEvent
  * Signature: (IZ)Z
  */
@@ -270,6 +286,46 @@ JNIEXPORT jbyteArray JNICALL Java_com_perpendox_phem_PHEMNativeIF_GetHotSyncName
  */
 JNIEXPORT void JNICALL Java_com_perpendox_phem_PHEMNativeIF_SetHotSyncName
   (JNIEnv *env, jclass clazz, jobject buf);
+
+/*
+ * Class:     com_perpendox_phem_PHEMNativeIF
+ * Method:    UsbWaitForDevice
+ * Signature: (I)Z
+ */
+JNIEXPORT jboolean JNICALL Java_com_perpendox_phem_PHEMNativeIF_UsbWaitForDevice
+  (JNIEnv *, jclass, jint);
+
+/*
+ * Class:     com_perpendox_phem_PHEMNativeIF
+ * Method:    UsbOpen
+ * Signature: ()Z
+ */
+JNIEXPORT jboolean JNICALL Java_com_perpendox_phem_PHEMNativeIF_UsbOpen
+  (JNIEnv *, jclass);
+
+/*
+ * Class:     com_perpendox_phem_PHEMNativeIF
+ * Method:    UsbClose
+ * Signature: ()V
+ */
+JNIEXPORT void JNICALL Java_com_perpendox_phem_PHEMNativeIF_UsbClose
+  (JNIEnv *, jclass);
+
+/*
+ * Class:     com_perpendox_phem_PHEMNativeIF
+ * Method:    UsbRead
+ * Signature: ([BI)I
+ */
+JNIEXPORT jint JNICALL Java_com_perpendox_phem_PHEMNativeIF_UsbRead
+  (JNIEnv *, jclass, jbyteArray, jint);
+
+/*
+ * Class:     com_perpendox_phem_PHEMNativeIF
+ * Method:    UsbWrite
+ * Signature: ([BIII)I
+ */
+JNIEXPORT jint JNICALL Java_com_perpendox_phem_PHEMNativeIF_UsbWrite
+  (JNIEnv *, jclass, jbyteArray, jint, jint, jint);
 
 /*
  * Class:     com_perpendox_phem_PHEMNativeIF

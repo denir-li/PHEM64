@@ -14,12 +14,13 @@
 #include "EmCommon.h"
 #include "EmRegsUSBPhilipsPDIUSBD12.h"
 
+using namespace std;
 
 // Given a register (specified by its field name), return its address
 // in emulated space.
 
-#undef addressof
-#define addressof(reg)				\
+#undef hwr_addressof
+#define hwr_addressof(reg)				\
 	(this->GetAddressStart () + fRegs.offsetof_##reg ())
 
 
@@ -29,12 +30,12 @@
 #define INSTALL_HANDLER(read, write, reg)			\
 	this->SetHandler (	(ReadFunction) &EmRegsUSBPhilipsPDIUSBD12::read,		\
 						(WriteFunction) &EmRegsUSBPhilipsPDIUSBD12::write,		\
-						addressof (reg),			\
+						hwr_addressof (reg),			\
 						fRegs.reg.GetSize ())
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::EmRegsUSBPhilipsPDIUSBD12
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::EmRegsUSBPhilipsPDIUSBD12
 // ---------------------------------------------------------------------------
 
 EmRegsUSBPhilipsPDIUSBD12::EmRegsUSBPhilipsPDIUSBD12 (emuptr baseAddr) :
@@ -44,7 +45,7 @@ EmRegsUSBPhilipsPDIUSBD12::EmRegsUSBPhilipsPDIUSBD12 (emuptr baseAddr) :
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::~EmRegsUSBPhilipsPDIUSBD12
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::~EmRegsUSBPhilipsPDIUSBD12
 // ---------------------------------------------------------------------------
 
 EmRegsUSBPhilipsPDIUSBD12::~EmRegsUSBPhilipsPDIUSBD12 (void)
@@ -53,7 +54,7 @@ EmRegsUSBPhilipsPDIUSBD12::~EmRegsUSBPhilipsPDIUSBD12 (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::Initialize
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::Initialize
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBPhilipsPDIUSBD12::Initialize (void)
@@ -63,7 +64,7 @@ void EmRegsUSBPhilipsPDIUSBD12::Initialize (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::Reset
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::Reset
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBPhilipsPDIUSBD12::Reset (Bool hardwareReset)
@@ -78,7 +79,7 @@ void EmRegsUSBPhilipsPDIUSBD12::Reset (Bool hardwareReset)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::Save
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::Save
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBPhilipsPDIUSBD12::Save (SessionFile& f)
@@ -88,7 +89,7 @@ void EmRegsUSBPhilipsPDIUSBD12::Save (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::Load
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::Load
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBPhilipsPDIUSBD12::Load (SessionFile& f)
@@ -98,7 +99,7 @@ void EmRegsUSBPhilipsPDIUSBD12::Load (SessionFile& f)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::Dispose
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::Dispose
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBPhilipsPDIUSBD12::Dispose (void)
@@ -108,7 +109,7 @@ void EmRegsUSBPhilipsPDIUSBD12::Dispose (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::SetSubBankHandlers
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 
 void EmRegsUSBPhilipsPDIUSBD12::SetSubBankHandlers (void)
@@ -125,7 +126,7 @@ void EmRegsUSBPhilipsPDIUSBD12::SetSubBankHandlers (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::GetRealAddress
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::GetRealAddress
 // ---------------------------------------------------------------------------
 
 uint8* EmRegsUSBPhilipsPDIUSBD12::GetRealAddress (emuptr address)
@@ -135,7 +136,7 @@ uint8* EmRegsUSBPhilipsPDIUSBD12::GetRealAddress (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::GetAddressStart
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::GetAddressStart
 // ---------------------------------------------------------------------------
 
 emuptr EmRegsUSBPhilipsPDIUSBD12::GetAddressStart (void)
@@ -145,7 +146,7 @@ emuptr EmRegsUSBPhilipsPDIUSBD12::GetAddressStart (void)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegsUSBPhilipsPDIUSBD12::GetAddressRange
+//		ï¿½ EmRegsUSBPhilipsPDIUSBD12::GetAddressRange
 // ---------------------------------------------------------------------------
 
 uint32 EmRegsUSBPhilipsPDIUSBD12::GetAddressRange (void)

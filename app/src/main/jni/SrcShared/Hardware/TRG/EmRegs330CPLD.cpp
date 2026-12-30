@@ -18,6 +18,8 @@
 #include "EmMemory.h"
 #include "EmScreen.h"			// EmScreenUpdateInfo
 
+using namespace std;
+
 /*****************************************************************************
  * The HandEra 330 uses a CPLD for additional GPIO
  * This includes:
@@ -30,7 +32,7 @@
  ****************************************************************************/
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::EmRegs330CPLD
+//		ï¿½ EmRegs330CPLD::EmRegs330CPLD
 // ---------------------------------------------------------------------------
 EmRegs330CPLD::EmRegs330CPLD (HandEra330PortManager * fPortManager)
 {
@@ -65,7 +67,7 @@ EmRegs330CPLD::EmRegs330CPLD (HandEra330PortManager * fPortManager)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::~EmRegs330CPLD
+//		ï¿½ EmRegs330CPLD::~EmRegs330CPLD
 // ---------------------------------------------------------------------------
 
 EmRegs330CPLD::~EmRegs330CPLD (void)
@@ -90,7 +92,7 @@ void EmRegs330CPLD::Reset(Bool /*hardwareReset*/)
 }
 
 // -------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::SetSubBankHandlers
+//		ï¿½ EmRegs330CPLD::SetSubBankHandlers
 // ---------------------------------------------------------------------------
 void EmRegs330CPLD::SetSubBankHandlers (void)
 {
@@ -105,7 +107,7 @@ void EmRegs330CPLD::SetSubBankHandlers (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::GetRealAddress
+//		ï¿½ EmRegs330CPLD::GetRealAddress
 // ---------------------------------------------------------------------------
 uint8 * EmRegs330CPLD::GetRealAddress (emuptr address)
 {
@@ -113,7 +115,7 @@ uint8 * EmRegs330CPLD::GetRealAddress (emuptr address)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::GetWord
+//		ï¿½ EmRegs330CPLD::GetWord
 // ---------------------------------------------------------------------------
 uint32 EmRegs330CPLD::GetWord (emuptr address)
 {
@@ -149,7 +151,7 @@ uint32 EmRegs330CPLD::GetWord (emuptr address)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::SetWord
+//		ï¿½ EmRegs330CPLD::SetWord
 // ---------------------------------------------------------------------------
 void EmRegs330CPLD::SetWord (emuptr address, uint32 val)
 {
@@ -215,7 +217,7 @@ void EmRegs330CPLD::SetWord (emuptr address, uint32 val)
 
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::GetAddressStart
+//		ï¿½ EmRegs330CPLD::GetAddressStart
 // ---------------------------------------------------------------------------
 emuptr EmRegs330CPLD::GetAddressStart (void)
 {
@@ -223,7 +225,7 @@ emuptr EmRegs330CPLD::GetAddressStart (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::GetAddressRange
+//		ï¿½ EmRegs330CPLD::GetAddressRange
 // ---------------------------------------------------------------------------
 uint32 EmRegs330CPLD::GetAddressRange (void)
 {
@@ -231,7 +233,7 @@ uint32 EmRegs330CPLD::GetAddressRange (void)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::Read
+//		ï¿½ EmRegs330CPLD::Read
 // ---------------------------------------------------------------------------
 uint32 EmRegs330CPLD::Read(emuptr address, int size)
 {
@@ -246,7 +248,7 @@ uint32 EmRegs330CPLD::Read(emuptr address, int size)
 }
 
 // ---------------------------------------------------------------------------
-//		¥ EmRegs330CPLD::Write
+//		ï¿½ EmRegs330CPLD::Write
 // ---------------------------------------------------------------------------
 void EmRegs330CPLD::Write(emuptr address, int size, uint32 val)
 {

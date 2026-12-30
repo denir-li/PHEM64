@@ -13,7 +13,8 @@ import java.util.Locale;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
-import android.location.GpsStatus.NmeaListener;
+import android.content.res.Configuration;
+import android.location.OnNmeaMessageListener;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -28,6 +29,10 @@ import android.os.Vibrator;
 import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.app.NotificationChannel;
+import android.net.Uri;
+import android.provider.Settings;
+import android.text.InputType;
 import android.text.ClipboardManager; // Old clipboard manager to support Froyo 2.2
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -41,26 +46,49 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
-import android.support.v4.app.Fragment;
-import android.support.v4.app.FragmentManager;
-import android.support.v4.app.FragmentTransaction;
-import android.support.v4.content.LocalBroadcastManager;
-import android.support.v7.app.ActionBarActivity;
+import android.widget.EditText;
+import android.widget.Toast;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+import androidx.appcompat.app.AppCompatActivity;
 
+// The only activity. It hosts the fragments, owns the lifecycle of the session and connects the
+// emulator to Android: files, clipboard, vibration, LED, GPS, keyboard. Fragments send their
+// requests as local broadcasts, which the receivers below handle.
+// 唯一的 Activity。負責管理各 Fragment、控制工作階段的生命週期，並將模擬器連接到 Android 的檔案、
+// 剪貼簿、震動、LED、GPS 與鍵盤。各 Fragment 以本機廣播送出要求，由下方的接收器處理。
+// On watches there are no menus or fragments for sessions: the first ROM is started automatically,
+// and the state is saved when the app is left.
+// 手錶上沒有工作階段選單或 Fragment：會自動啟動第一個 ROM，並在離開 App 時儲存狀態。
 @SuppressWarnings("deprecation") // Using old clipboard to support 2.2
-public class MainActivity extends ActionBarActivity implements
+public class MainActivity extends AppCompatActivity implements
 		ButtonBarFragment.OnButtonPressedListener, SuicidalFragmentListener,
-		StatusFragment.OnStatusFragStartedListener, LocationListener, NmeaListener {
+		StatusFragment.OnStatusFragStartedListener, LocationListener, OnNmeaMessageListener {
+	// Set to true for debug output in logcat.
+	// 設為 true 即可在 logcat 輸出除錯訊息。
 	public static final Boolean enable_logging = false;
 	public static MainActivity instance = null;
 	private static View screen_view, button_view, cur_op_view;
 	private static ScreenFragment screen_frag;
 	private static StatusFragment status_frag;
-	static PHEMSoundService phem_sound_service;
 	private static ClipboardManager clipboard; // Cut and paste text between Palm and host
 	private Vibrator vibrate; // For passing on vibration
 	private static NotificationManager n_mgr; // For controlling the LED
+	private static final String LED_CHANNEL_ID = "palm_led";
+	private static final int LOCATION_PERMISSION_REQUEST = 7002;
+	private static final int NOTIFICATION_PERMISSION_REQUEST = 7003;
+	// True once the phem directory has been set up.
+	// 資料目錄設定完成後為 true。
+	private boolean storage_ready = false;
+	private AlertDialog storage_dialog;
+	static boolean is_watch, is_round_watch;
+	// Keep our files in the directory that belongs to the app, which needs no permission.
+	// 將檔案放在 App 專屬目錄，不需要任何權限；用於手錶，以及無法授予檔案存取權的裝置。
+	private boolean use_app_dir = false;
 
 	private static final int AB_MENU_GROUP = 1;
 	public static final int LOAD_SESSION_CODE = 101;
@@ -74,6 +102,7 @@ public class MainActivity extends ActionBarActivity implements
 	private static Charset palm_charset;
 	
 	// Intent types
+	// Intent 類型
 	public static final String LOAD_FILE_INTENT = "load_file";
 	public static final String LOAD_FILE_TYPE = "load_type";
 	public static final String LOAD_FILE_PATH = "load_path";
@@ -86,6 +115,7 @@ public class MainActivity extends ActionBarActivity implements
 	public static final String RESET_INTENT = "reset_file";
 
 	// Fragment tags
+	// Fragment 標籤
 	public static final String TAG_SESSION_MGMT = "session_mgmt_tag";
 	public static final String TAG_NEW_SESSION = "new_session_tag";
 	public static final String TAG_LOAD_SESSION = "load_session_tag";
@@ -100,6 +130,7 @@ public class MainActivity extends ActionBarActivity implements
 	public static final String TAG_ALERT_FRAGMENT = "alert_frag_tag";
 
 	// Preference keys
+	// 偏好設定的鍵值
 	public static final String PREF_ROOT = "com.perpendox.phem";
 	public static final String PREF_ENABLE_SOUND = PREF_ROOT + ".enable_sound";
 	public static final String PREF_SMOOTH_PIXELS = PREF_ROOT
@@ -115,6 +146,7 @@ public class MainActivity extends ActionBarActivity implements
 	public static final String PREF_ENABLE_ACTION_BAR = PREF_ROOT + ".enable_actionbar";
 	public static final String PREF_USE_HWKEYS = PREF_ROOT + ".use_hwkeys";
 	public static final String PREF_FILTER_GPS = PREF_ROOT + ".filter_gps";
+	public static final String PREF_SYNC_COMPUTER = PREF_ROOT + ".sync_computer";
 	private static final int LED_NOTIFICATION_ID = 0;
 	private static final int STORAGE_PERMISSION_REQUEST = 1;
 
@@ -127,13 +159,16 @@ public class MainActivity extends ActionBarActivity implements
 	public static final String REVIEW_TARGET = "rev-2.txt";
 
 	// Fragment management - don't allow willy-nilly fragment creation
+	// Fragment 管理：不允許任意同時建立多個 Fragment
 	public static boolean sub_fragment_active = false;
 	
 	// Used to suppress key events if the emulator isn't in a position to
 	// do anything about them.
+	// 模擬器無法處理按鍵事件時，用來將其忽略。
 	public static boolean screen_paused = true; // set to 'false' by onResume in ScreenFragment
 
 	// Variables set by preferences.
+	// 由偏好設定決定的變數
 	public static boolean enable_sound;
 	public static boolean app_crashed;
 	public static boolean app_rated;
@@ -141,6 +176,8 @@ public class MainActivity extends ActionBarActivity implements
 	public static boolean enable_location;
 	public static boolean use_hwkeys;
 	public static boolean filter_gps;
+	// Touch filter; see PHEMView.onTouchEvent
+	// 觸控過濾，參見 PHEMView.onTouchEvent
 	public static int smooth_pixels;
 	public static int smooth_period;
 	public static int update_interval; // milliseconds
@@ -163,12 +200,174 @@ public class MainActivity extends ActionBarActivity implements
 	 * only ever have one thread, we don't have to keep re-binding every
 	 * time the orientation changes and such.
 	 */
+	// 不能用 UI 執行緒執行模擬器的 idle 工作：若 HandleIdle() 跳出對話框，會阻塞 UI 執行緒。因
+	// 此改由獨立執行緒輪詢，並以計時器定期喚醒；同時需要同步機制，避免在輪詢時送出觸控或按鍵。
+	// 此執行緒屬於 Application 而非 Activity，因為 JNI 環境綁定在執行緒上，如此一來螢幕旋轉時
+	// 就不必重新綁定。
 	public static int pause_count = 0;
 
     public Handler ui_handler = new Handler(Looper.getMainLooper());
 
+	// Connects HotSync to a computer. Like the emulator, this outlives the activity.
+	// 將 HotSync 連接到電腦。與模擬器相同，其存活時間比 Activity 更長。
+	private static HotSyncBridge hotsync_bridge;
+	// Only used on the UI thread
+	// 僅在 UI 執行緒上使用
+	private static boolean hotsync_active = false;
+	private AlertDialog sync_computer_dialog;
+
+	private static class HotSyncListener implements HotSyncBridge.Listener {
+		private final Handler handler = new Handler(Looper.getMainLooper());
+
+		private void show(final int message, final HotSyncBridge.Address address) {
+			handler.post(new Runnable() {
+				@Override
+				public void run() {
+					if (instance != null) {
+						Toast.makeText(instance, instance.getString(message, address.toString()),
+								Toast.LENGTH_LONG).show();
+					}
+				}
+			});
+		}
+
+		@Override
+		public void onAddressNeeded() {
+			handler.post(new Runnable() {
+				@Override
+				public void run() {
+					if (instance != null) {
+						instance.Ask_For_Sync_Computer(Get_Sync_Computer());
+					}
+				}
+			});
+		}
+
+		@Override
+		public void onCannotConnect(HotSyncBridge.Address address) {
+			show(R.string.sync_cannot_connect, address);
+		}
+
+		@Override
+		public void onConnected(HotSyncBridge.Address address) {
+			show(R.string.sync_connected, address);
+		}
+
+		@Override
+		public void onConnectionLost(HotSyncBridge.Address address) {
+			show(R.string.sync_connection_lost, address);
+		}
+
+		@Override
+		public void onActiveChanged(final boolean active) {
+			handler.post(new Runnable() {
+				@Override
+				public void run() {
+					hotsync_active = active;
+					if (instance != null) {
+						instance.Update_Keep_Screen_On();
+						if (!active) {
+							instance.Dismiss_Sync_Computer_Dialog();
+						}
+					}
+				}
+			});
+		}
+	}
+
+	// If the screen turned off, the emulator would pause in the middle of the HotSync.
+	// 若螢幕關閉，模擬器會在 HotSync 途中暫停。
+	private void Update_Keep_Screen_On() {
+		if (hotsync_active) {
+			getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+		} else {
+			getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+		}
+	}
+
+	// The computer to sync with as "host" or "host:port". Empty if there is none.
+	// 要同步的電腦，格式為「主機」或「主機:連接埠」；若未設定則為空字串。
+	static String Get_Sync_Computer() {
+		final HotSyncBridge.Address address = hotsync_bridge.getAddress();
+		return address == null ? "" : address.toString();
+	}
+
+	// Returns false if the text is not a valid address. An empty text removes the address.
+	// 若文字不是有效的位址則回傳 false；空白文字表示清除設定。
+	boolean Set_Sync_Computer(String text) {
+		HotSyncBridge.Address address = null;
+		if (!text.trim().isEmpty()) {
+			address = HotSyncBridge.Address.parse(text);
+			if (address == null) {
+				Toast.makeText(this, R.string.sync_bad_address, Toast.LENGTH_LONG).show();
+				return false;
+			}
+		}
+
+		hotsync_bridge.setAddress(address);
+		prefs.edit().putString(PREF_SYNC_COMPUTER, Get_Sync_Computer()).apply();
+		return true;
+	}
+
+	// Watches have no settings screen, so this is the only way to enter the address there. The Palm
+	// keeps waiting for a connection in the meantime.
+	// 手錶沒有設定畫面，因此只能在此輸入位址。輸入期間 Palm 會持續等待連線。
+	void Ask_For_Sync_Computer(String text) {
+		if (isFinishing() || sync_computer_dialog != null) {
+			return;
+		}
+
+		final EditText input = new EditText(this);
+		input.setSingleLine(true);
+		input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+		input.setHint(R.string.sync_computer_hint);
+		input.setText(text);
+
+		sync_computer_dialog = new AlertDialog.Builder(this)
+				.setTitle(R.string.sync_computer_title)
+				.setMessage(R.string.sync_computer_msg)
+				.setView(input)
+				.setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
+					public void onClick(DialogInterface dialog, int which) {
+						final String entered = input.getText().toString();
+						sync_computer_dialog = null;
+						if (!Set_Sync_Computer(entered)) {
+							// Let the user correct it, once this dialog is gone.
+							// 此對話框關閉後，讓使用者重新輸入。
+							ui_handler.post(new Runnable() {
+								@Override
+								public void run() {
+									Ask_For_Sync_Computer(entered);
+								}
+							});
+						}
+					}
+				})
+				.setNegativeButton(android.R.string.cancel, null)
+				.create();
+		sync_computer_dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+			@Override
+			public void onDismiss(DialogInterface dialog) {
+				// There may already be another one.
+				// 此時可能已開啟另一個對話框。
+				if (sync_computer_dialog == dialog) {
+					sync_computer_dialog = null;
+				}
+			}
+		});
+		sync_computer_dialog.show();
+	}
+
+	private void Dismiss_Sync_Computer_Dialog() {
+		if (sync_computer_dialog != null) {
+			sync_computer_dialog.dismiss();
+			sync_computer_dialog = null;
+		}
+	}
+
 	private static boolean run_periodic_idle;
 	// Trigger periodic polling of the emulator for screen updates, etc.
+	// 定期觸發對模擬器的輪詢，以取得畫面更新等。
 	private static Runnable Idle_Trigger = new Runnable() {
 		public void run() {
 			if (run_periodic_idle) {
@@ -186,11 +385,63 @@ public class MainActivity extends ActionBarActivity implements
 
 	// We need to know if we're in landscape mode or not, to know what fragments
 	// should be visible.
+	// 判斷目前是否為橫向，以決定要顯示哪些 Fragment。
+	// Wide screens need the full width, so there is no room for a second fragment then.
+	// 寬螢幕機種需要整個寬度，沒有空間同時顯示第二個 Fragment。
 	private boolean not_landscape() {
-		return !getResources().getBoolean(R.bool.is_landscape);
+		return !getResources().getBoolean(R.bool.is_landscape) || PHEMNativeIF.Is_Wide_Screen();
+	}
+
+	// Called when a session starts: small screens are used in landscape for wide devices only,
+	// and large ones show the second fragment for other devices only.
+	// 工作階段啟動時呼叫：小螢幕只有在寬螢幕機種時才使用橫向，大螢幕則只有在其他機種時才顯示第二個
+	// Fragment。
+	void Adapt_To_Device() {
+		if (is_watch || screen_view == null || cur_op_view == null || button_view == null) {
+			return;
+		}
+		if (!getResources().getBoolean(R.bool.big_screen)) {
+			setRequestedOrientation(PHEMNativeIF.Is_Wide_Screen()
+					? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+					: ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+		} else if (getResources().getBoolean(R.bool.is_landscape)
+				&& getSupportFragmentManager().getBackStackEntryCount() == 0) {
+			cur_op_view.setVisibility(PHEMNativeIF.Is_Wide_Screen() ? View.GONE : View.VISIBLE);
+			screen_view.setVisibility(View.VISIBLE);
+			button_view.setVisibility(View.VISIBLE);
+		}
+	}
+
+	// Phones only need a redraw when turned, and connecting a keyboard changes nothing. Only the
+	// landscape layout of large screens requires a new activity.
+	// 手機旋轉時只需重繪，連接鍵盤也不影響畫面；只有大螢幕的橫向版面需要重建 Activity。
+	@Override
+	public void onConfigurationChanged(Configuration config) {
+		super.onConfigurationChanged(config);
+		if (getResources().getBoolean(R.bool.is_landscape) != created_landscape) {
+			recreate();
+		}
+	}
+	private boolean created_landscape;
+
+	@Override
+	public void onWindowFocusChanged(boolean has_focus) {
+		super.onWindowFocusChanged(has_focus);
+		if (!has_focus) {
+			DanaKeyboard.Release_All();
+		}
+	}
+
+	@Override
+	public boolean onKeyUp(int keyCode, KeyEvent event) {
+		if (PHEMNativeIF.Has_Dana_Keyboard() && DanaKeyboard.Handle_Key(event, false)) {
+			return true;
+		}
+		return super.onKeyUp(keyCode, event);
 	}
 
 	// Our handlers for received Intents.
+	// 處理收到的 Intent。
 	private BroadcastReceiver LoadFileReceiver = new BroadcastReceiver() {
 		@Override
 		public void onReceive(Context context, Intent intent) {
@@ -249,6 +500,8 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	};
 
+	// Sent by SessionCreateFragment and New_Watch_Session
+	// 由 SessionCreateFragment 與 New_Watch_Session 送出
 	private BroadcastReceiver NewSessionReceiver = new BroadcastReceiver() {
 		@Override
 		public void onReceive(Context context, Intent intent) {
@@ -279,6 +532,8 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	};
 
+	// Sent by SessionSaveFragment
+	// 由 SessionSaveFragment 送出
 	private BroadcastReceiver SaveSessionReceiver = new BroadcastReceiver() {
 		@Override
 		public void onReceive(Context context, Intent intent) {
@@ -290,6 +545,8 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	};
 
+	// Sent by ResetFragment
+	// 由 ResetFragment 送出
 	private BroadcastReceiver ResetReceiver = new BroadcastReceiver() {
 		@Override
 		public void onReceive(Context context, Intent intent) {
@@ -306,6 +563,8 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	};
 
+	// Sent by Card_Mgmt_Fragment
+	// 由 Card_Mgmt_Fragment 送出
 	private BroadcastReceiver CardOpReceiver = new BroadcastReceiver() {
 		@Override
 		public void onReceive(Context context, Intent intent) {
@@ -329,6 +588,8 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	};
 
+	// Sent by Card_Mgmt_Fragment if HostFS is missing
+	// 尚未安裝 HostFS 時，由 Card_Mgmt_Fragment 送出
 	private BroadcastReceiver InstallHostFSReceiver = new BroadcastReceiver() {
 		@Override
 		public void onReceive(Context context, Intent intent) {
@@ -338,6 +599,7 @@ public class MainActivity extends ActionBarActivity implements
 
 	// Utility to extract files from the 'asset' section of our apk
 	// into the device storage.
+	// 工具函式：將 APK 的 assets 檔案解出到裝置儲存空間。
 	private File Save_Asset_File(String dir, String asset) {
 		File the_file;
 		try {
@@ -363,6 +625,7 @@ public class MainActivity extends ActionBarActivity implements
 
 	// The emulator can't see into our APK file, so we extract the HostFS.prc
 	// asset to a file, install it, then delete the file and reset the Palm.
+	// 模擬器無法直接讀取 APK，因此先將 HostFS.prc 解出成檔案並安裝，再刪除該檔並重置 Palm。
 	private void Install_HostFS() {
 		File lib_file;
 
@@ -394,13 +657,27 @@ public class MainActivity extends ActionBarActivity implements
 		enable_sound = prefs.getBoolean(PREF_ENABLE_SOUND, true);
 		app_crashed = prefs.getBoolean(PREF_APP_CRASHED, false);
 		app_rated = prefs.getBoolean(PREF_APP_RATED, false);
-		enable_ab = prefs.getBoolean(PREF_ENABLE_ACTION_BAR, true);
+		// Watches use the same APK. They keep their files in the app's own directory and have no
+		// room for an action bar.
+		// 手錶使用同一個 APK，檔案放在 App 專屬目錄，也沒有空間顯示動作列。
+		is_watch = getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
+		is_round_watch = is_watch && getResources().getConfiguration().isScreenRound();
+		use_app_dir = is_watch;
+		enable_ab = !is_watch && prefs.getBoolean(PREF_ENABLE_ACTION_BAR, true);
 		use_hwkeys = prefs.getBoolean(PREF_USE_HWKEYS, false);
 		filter_gps = prefs.getBoolean(PREF_FILTER_GPS, true);
 		smooth_pixels = prefs.getInt(PREF_SMOOTH_PIXELS, 4);
 		smooth_period = prefs.getInt(PREF_SMOOTH_PERIOD, 250);
 		update_interval = prefs.getInt(PREF_UPDATE_INTERVAL, 100);
 		PHEMNativeIF.session_file_name = prefs.getString(PREF_LAST_SESSION, "");
+
+		if (hotsync_bridge == null) {
+			hotsync_bridge = new HotSyncBridge(new HotSyncListener());
+			hotsync_bridge.setAddress(
+					HotSyncBridge.Address.parse(prefs.getString(PREF_SYNC_COMPUTER, "")));
+			hotsync_bridge.start();
+		}
+		Update_Keep_Screen_On();
 
 		// Don't really need the app title. Make room for more icons.
 		getSupportActionBar().setDisplayShowTitleEnabled(false);
@@ -421,6 +698,8 @@ public class MainActivity extends ActionBarActivity implements
 		// chars which don't match. So we try to encode it here.
 		// Note we use a resource to specify the Palm codepage. This is overridden
 		// in the "values-ja" strings file.
+		// Palm OS 使用 CP1252 編碼（日文版為 CP932）。編碼名稱由資源檔指定，並可在
+		// values-ja 中覆寫。
 		if (Charset.isSupported(MainActivity.instance.getResources().getString(R.string.palm_codepage))) {
 			if (MainActivity.enable_logging) {
 				Log.d(LOG_TAG, MainActivity.instance.getResources().getString(R.string.palm_codepage)
@@ -438,12 +717,9 @@ public class MainActivity extends ActionBarActivity implements
 
 		// Start the sound service, so we can hear those fabulous beeps
 		if (MainActivity.enable_logging)  {
-		Log.d(LOG_TAG, "Creating sound service.");
+		Log.d(LOG_TAG, "Starting sound player.");
 		}
-		phem_sound_service = new PHEMSoundService();
-		Intent intent = new Intent(this, PHEMSoundService.class);
-		if (MainActivity.enable_logging)  { Log.d(LOG_TAG, "Starting sound service."); }
-		startService(intent);
+		PHEMSoundService.Start();
 
 		/*
 		idle_thread = new HandlerThread("IdleThread",
@@ -470,12 +746,14 @@ public class MainActivity extends ActionBarActivity implements
 //					+ screenHeightDp);
 		}
 		setContentView(R.layout.main);
+		created_landscape = getResources().getBoolean(R.bool.is_landscape);
 
 		// By default, orientation changes are permitted. But we only want
 		// to allow landscape if the screen is physically large enough.
 		// (Seriously, on a 3.7-inch screen a landscape Palm emulator is
 		// pointless.
 		// Even on a 5-inch screen it's marginal.)
+		// 預設允許旋轉螢幕，但只有螢幕夠大時才允許橫向；在小螢幕上橫向使用 Palm 模擬器並不實用。
 		if (!getResources().getBoolean(R.bool.big_screen)) {
 			if (MainActivity.enable_logging)  {
 			Log.d(LOG_TAG, "Not big screen, locking orientation.");
@@ -513,6 +791,9 @@ public class MainActivity extends ActionBarActivity implements
 				}
 			}
 			screen_view.requestFocus();
+			if (is_watch) {
+				((View) screen_view.getParent()).setBackgroundColor(0xff000000);
+			}
 		} else {
 			Log.e(LOG_TAG, "Whoa, couldn't find screen_vew!");
 		}
@@ -576,6 +857,7 @@ public class MainActivity extends ActionBarActivity implements
 		}
 
 		// Helps keep track of whether the app has crashed or not.
+		// 用來追蹤 App 是否曾經當掉。
         UncaughtExceptionHandler currentHandler = Thread.getDefaultUncaughtExceptionHandler();
         // Don't register again if already registered.
         if (!(currentHandler instanceof ExceptionHandler)) {
@@ -585,6 +867,7 @@ public class MainActivity extends ActionBarActivity implements
 
 		// Now... if we're not in landscape, we can't show all our fragments at
 		// once. If that's the case, hide what's necessary.
+		// 非橫向時無法同時顯示所有 Fragment，因此隱藏不需要的部分。
 		if (not_landscape()) {
 			if (MainActivity.enable_logging)  {
 			Log.d(LOG_TAG, "Not landscape.");
@@ -606,24 +889,78 @@ public class MainActivity extends ActionBarActivity implements
 				// Hide the current_op view.
 				cur_op_view.setVisibility(View.GONE);
 				screen_view.setVisibility(View.VISIBLE);
-				button_view.setVisibility(View.VISIBLE);
+				button_view.setVisibility(is_watch ? View.GONE : View.VISIBLE);
 			}
 		}
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-			if (this.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-				this.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_PERMISSION_REQUEST);
-				return;
-			}
+		// Without storage access, the startup continues in onRequestPermissionsResult or onResume.
+		// 若尚無儲存空間權限，後續會在 onRequestPermissionsResult 或 onResume 繼續啟動。
+		if (Has_Storage_Access()) {
+			interfaceInit();
+		} else {
+			Request_Storage_Access();
 		}
-		interfaceInit();
 	}
 
+	// ROMs, sessions and the card directory live in /sdcard/phem, which needs
+	// "All files access" from Android 11 on.
+	// ROM、工作階段與記憶卡目錄位於 /sdcard/phem，自 Android 11 起需要「所有檔案存取權」。
+	private boolean Has_Storage_Access() {
+		if (use_app_dir) {
+			return true;
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			return Environment.isExternalStorageManager();
+		}
+		return checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+				== PackageManager.PERMISSION_GRANTED;
+	}
+
+	// Before Android 11 this is an ordinary permission. After that, the user has to flip a switch
+	// in the system settings, so explain it first.
+	// Android 11 之前只是一般權限；之後使用者必須到系統設定中開啟，因此先顯示說明。
+	private void Request_Storage_Access() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+			requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_PERMISSION_REQUEST);
+			return;
+		}
+		storage_dialog = new AlertDialog.Builder(this)
+				.setTitle(R.string.storage_access_title)
+				.setMessage(R.string.storage_access_msg)
+				.setCancelable(false)
+				.setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
+					public void onClick(DialogInterface dialog, int which) {
+						try {
+							startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+									Uri.parse("package:" + getPackageName())));
+						} catch (Exception e) {
+							try {
+								startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+							} catch (Exception e2) {
+								// This device doesn't have that screen.
+								// 此裝置沒有該設定畫面，改用 App 專屬目錄。
+								use_app_dir = true;
+								interfaceInit();
+								Start_Or_Restore_Session();
+							}
+						}
+					}
+				})
+				.setNegativeButton(R.string.quit, new DialogInterface.OnClickListener() {
+					public void onClick(DialogInterface dialog, int which) {
+						finish();
+					}
+				}).show();
+	}
+
+	// Create the directories, tell the emulator about them and check that there is a ROM.
+	// 建立所需目錄、告知模擬器，並檢查是否有 ROM。
 	void interfaceInit() {
 		// What's the storage situation?
 		if (!Environment.MEDIA_MOUNTED.equals(Environment
 				.getExternalStorageState())
-				|| !Environment.getExternalStorageDirectory().canRead()) {
+				|| (use_app_dir ? getExternalFilesDir(null) == null
+						: !Environment.getExternalStorageDirectory().canRead())) {
 			// Hey, we can't get at the storage!
 			new AlertDialog.Builder(this)
 					.setTitle(R.string.no_sdcard_title)
@@ -641,11 +978,13 @@ public class MainActivity extends ActionBarActivity implements
 		}
 
 		// Confirm and/or create our directories.
+		// 確認或建立所需目錄。
 		File ext_dir = Environment.getExternalStorageDirectory();
 		if (MainActivity.enable_logging)  {
 		Log.d(LOG_TAG, "stor abs path is: " + ext_dir.getAbsolutePath());
 		}
-		String phem_dir_path = ext_dir.getAbsolutePath() + "/phem";
+		String phem_dir_path = use_app_dir ? getExternalFilesDir(null).getAbsolutePath()
+				: ext_dir.getAbsolutePath() + "/phem";
 		File phem_dir = new File(phem_dir_path);
 		phem_dir.mkdirs(); // Create dir if necessary.
 
@@ -666,6 +1005,7 @@ public class MainActivity extends ActionBarActivity implements
 		}
 
 		// Okay, tell the emulator where its home dir is.
+		storage_ready = true;
 		PHEMNativeIF.getInstance().Set_PHEM_Dir(phem_dir_path);
 		
 		// *Now* we can set the load dir.
@@ -682,15 +1022,21 @@ public class MainActivity extends ActionBarActivity implements
 			phem_skin_dir.mkdirs();
 			// Load up the special PHEM-specific Handera skin so we can
 			// transparently handle its nonstandard 240x320 screen.
+			// 解出 PHEM 專用的 HandEra 外觀，以支援其特殊的 240x320 螢幕。
 			Save_Asset_File(phem_skin_dir_path, "HandEra330.skin");
 			Save_Asset_File(phem_skin_dir_path, "HandEra330_1x.jpg");
 			Save_Asset_File(phem_skin_dir_path, "HandEra330_2x.jpg");
+		}
+		if (Build.VERSION.SDK_INT >= 33
+				&& checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+			requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIFICATION_PERMISSION_REQUEST);
 		}
 		String phem_card_dir_path = phem_dir_path + "/card";
 		File phem_card_dir = new File(phem_card_dir_path);
 		phem_card_dir.mkdirs();
 		
 		// Are there any ROMs in the ROM dir?
+		// ROM 目錄中有 ROM 檔嗎？
 		File[] filenames = phem_rom_dir.listFiles(new FilenameFilter() {
 			public boolean accept(File dir, String name) {
 				return (name.toLowerCase(Locale.getDefault()).endsWith(".rom") || name
@@ -718,18 +1064,34 @@ public class MainActivity extends ActionBarActivity implements
 	}
 
 	public void onRequestPermissionsResult(int requestCode, String permissions[], int[] grantResults) {
+		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
 		switch (requestCode) {
 			case STORAGE_PERMISSION_REQUEST: {
 				if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-					interfaceInit();
+					// onResume() runs after this and continues the startup.
+					if (!storage_ready) {
+						interfaceInit();
+					}
 				} else {
 					finish();
+				}
+				return;
+			}
+			case LOCATION_PERMISSION_REQUEST: {
+				if (Has_Location_Permission()) {
+					if (enable_location) {
+						Start_Location();
+					}
+				} else {
+					enable_location = false;
 				}
 				return;
 			}
 		}
 	}
 
+	// The app may be killed any time after this, so save now.
+	// 此後 App 隨時可能被系統終止，因此立即存檔。
 	@Override
 	protected void onStop() {
 		super.onStop();
@@ -738,10 +1100,13 @@ public class MainActivity extends ActionBarActivity implements
 		}
 		//Pause_The_Emulator();
 		//PHEMNativeIF.Shutdown_Emulator(PHEMNativeIF.Get_Session_File_With_Path());
-		PHEMNativeIF.Save_Session(PHEMNativeIF.session_file_name);
+		if (storage_ready) {
+			PHEMNativeIF.Save_Session(PHEMNativeIF.session_file_name);
+		}
 	}
 	@Override
 	protected void onDestroy() {
+		Dismiss_Sync_Computer_Dialog();
 		// By now, session should be saved.
 		PHEMNativeIF.Shutdown_Emulator(PHEMNativeIF.Get_Session_File_With_Path());
 		super.onDestroy();
@@ -786,6 +1151,55 @@ public class MainActivity extends ActionBarActivity implements
 		return true;
 	}
 
+	// The dialog for new sessions doesn't fit on a watch, so just run the first ROM.
+	// 建立工作階段的對話框在手錶上放不下，因此直接執行第一個可用的 ROM，並採用第一個符合的機種
+	// 與最小的記憶體。
+	private void New_Watch_Session() {
+		File[] roms = new File(PHEMNativeIF.phem_base_dir + "/roms").listFiles();
+		if (roms == null) {
+			return;
+		}
+		java.util.Arrays.sort(roms);
+		for (File rom : roms) {
+			String[] devices = PHEMNativeIF.GetROMDevices(rom.getAbsolutePath());
+			if (devices == null || devices.length == 0) {
+				continue;
+			}
+			String[] memories = PHEMNativeIF.GetDeviceMemories(devices[0]);
+			if (memories == null || memories.length == 0) {
+				continue;
+			}
+			Intent intent = new Intent(NEW_SESSION_INTENT);
+			intent.putExtra("start_type", 2);
+			intent.putExtra("rom_name", rom.getName());
+			intent.putExtra("device", devices[0]);
+			intent.putExtra("ram_size", memories[0]);
+			LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
+			return;
+		}
+	}
+
+	// Shown on watches after "back" was held for three seconds.
+	// 在手錶上按住「返回」三秒後顯示。
+	void Offer_Reset() {
+		new AlertDialog.Builder(this)
+				.setMessage(R.string.watch_reset_msg)
+				.setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
+					public void onClick(DialogInterface dialog, int which) {
+						PHEMNativeIF.ResetEmulator(0);
+					}
+				})
+				.setNeutralButton(R.string.sync_computer_button, new DialogInterface.OnClickListener() {
+					public void onClick(DialogInterface dialog, int which) {
+						Ask_For_Sync_Computer(Get_Sync_Computer());
+					}
+				})
+				.setNegativeButton(android.R.string.cancel, null)
+				.show();
+	}
+
+	// In portrait mode, menus take the place of the emulator.
+	// 直向時，選單畫面會取代模擬器畫面。
 	private void Hide_Emulator_If_Not_Landscape() {
 		if (not_landscape()) {
 			if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "Hiding screen, button bar.");}
@@ -797,7 +1211,12 @@ public class MainActivity extends ActionBarActivity implements
 	}
 
 	// We need to do this a couple different places, so we factor out this code.
+	// 有多處需要此功能，因此獨立成函式。
 	private void Start_Session_Manager() {
+		if (is_watch) {
+			New_Watch_Session();
+			return;
+		}
 		Hide_Emulator_If_Not_Landscape();
 		Fragment new_frag = new SessionManageFragment();
 		FragmentTransaction transaction = getSupportFragmentManager()
@@ -812,6 +1231,7 @@ public class MainActivity extends ActionBarActivity implements
 		FragmentTransaction transaction;
 		
 		// The first two ops can be allowed at any time.
+		// 前兩項操作隨時都可執行。
 		switch (item.getItemId()) {
 		case R.id.power_butn:
 			// No fragment needed for this one. Just emulating quick tap on the
@@ -829,6 +1249,7 @@ public class MainActivity extends ActionBarActivity implements
 			return true;
 		default:
 			// Remaining ops shouldn't be allowed when another sub-fragment is active.
+			// 其他 Fragment 開啟時，不允許執行其餘操作。
 			if (sub_fragment_active) {
 				if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "Blocking new fragment.");}
 			} else {
@@ -944,6 +1365,7 @@ public class MainActivity extends ActionBarActivity implements
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
 		// Handle the back button
+		// 處理返回鍵：儲存並結束模擬器。
 		if (keyCode == KeyEvent.KEYCODE_BACK && isTaskRoot()
 				&& (0 == getSupportFragmentManager().getBackStackEntryCount())) {
 			if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "App exiting, toasting user.");}
@@ -960,7 +1382,13 @@ public class MainActivity extends ActionBarActivity implements
 			return true;
 		}
 		// Make sure keypresses are actually meant for the emulator.
+		// 確認按鍵確實是要傳給模擬器。
 		if (!screen_paused) {
+			// Keys of a physical keyboard go to the keyboard of the Dana as they are.
+			// 實體鍵盤的按鍵直接對應到 Dana 的鍵盤。
+			if (PHEMNativeIF.Has_Dana_Keyboard() && DanaKeyboard.Handle_Key(event, true)) {
+				return true;
+			}
 			// Everything else, try to pass it on to the emulator.
 			int the_key = event.getUnicodeChar(event.getMetaState());
 			// Printable stuff gets handled here...
@@ -974,6 +1402,7 @@ public class MainActivity extends ActionBarActivity implements
 			} else {
 				// Non-printable. Let's see if we can translate it to something
 				// the emulator grasps.
+				// 無法列印的按鍵：轉換成 Palm OS 的控制字元，例如 0x1c 到 0x1f 為方向鍵。
 				switch (event.getKeyCode()) {
 				case KeyEvent.KEYCODE_ENTER:
 				case KeyEvent.KEYCODE_DPAD_CENTER:
@@ -1044,6 +1473,8 @@ public class MainActivity extends ActionBarActivity implements
 		return super.onKeyDown(keyCode, event);
 	}
 
+	// Stop or start the periodic polling.
+	// 停止或開始週期性輪詢。
 	public static void Pause_Idle() {
 		run_periodic_idle = false;
 	}
@@ -1075,6 +1506,8 @@ public class MainActivity extends ActionBarActivity implements
 		if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "Idle resumed: " + pause_count);}
 	}
 */
+	// Stop or start both the polling and the emulated CPU.
+	// 同時停止或開始輪詢與模擬的 CPU。
 	public void Pause_The_Emulator() {
 		Pause_Idle();
 		PHEMNativeIF.Pause_Emulation();
@@ -1091,7 +1524,7 @@ public class MainActivity extends ActionBarActivity implements
 		prefs.edit().putBoolean(PREF_ENABLE_SOUND, enable_sound)
 				.putBoolean(PREF_APP_CRASHED, app_crashed)
 				.putBoolean(PREF_APP_RATED, app_rated)
-				.putBoolean(PREF_ENABLE_ACTION_BAR, enable_ab)
+				.putBoolean(PREF_ENABLE_ACTION_BAR, enable_ab || is_watch)
 				.putBoolean(PREF_FILTER_GPS, filter_gps)
 				.putInt(PREF_SMOOTH_PIXELS, smooth_pixels)
 				.putInt(PREF_SMOOTH_PERIOD, smooth_period)
@@ -1122,6 +1555,7 @@ public class MainActivity extends ActionBarActivity implements
 		if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "onPause.");}
 		// Unregister broadcast receivers since the activity is about to be
 		// paused.
+		// Activity 即將暫停，取消註冊廣播接收器。
 		Pause_The_Emulator();
 		End_Vibration();
 		if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "Unregistering receviers.");}
@@ -1140,9 +1574,7 @@ public class MainActivity extends ActionBarActivity implements
 
 		// Stop location stuff, if enabled.
 		if (enable_location) {
-			// Stop NMEA listener
-			LM.removeUpdates(this);
-			LM.removeNmeaListener(this);
+			Stop_Location();
 		}
 		// Save the current session (if any) to the preferences.
 		Save_Prefs();
@@ -1157,6 +1589,7 @@ public class MainActivity extends ActionBarActivity implements
 		if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "Registering receivers.");}
 		// Set up the broadcast receivers. This is how UI fragments tell us what
 		// to do.
+		// 註冊廣播接收器；UI Fragment 藉此告訴我們要做什麼。
 		LocalBroadcastManager.getInstance(this).registerReceiver(
 				LoadFileReceiver, new IntentFilter(LOAD_FILE_INTENT));
 		LocalBroadcastManager.getInstance(this).registerReceiver(
@@ -1179,6 +1612,36 @@ public class MainActivity extends ActionBarActivity implements
 			opFragment.show(getSupportFragmentManager(), TAG_TASK_FRAGMENT);
 		}
 		
+		if (!storage_ready) {
+			// Coming back from the "All files access" settings screen?
+			// 是否剛從「所有檔案存取權」設定畫面返回？
+			if (!Has_Storage_Access()) {
+				return;
+			}
+			if (storage_dialog != null) {
+				storage_dialog.dismiss();
+				storage_dialog = null;
+			}
+			interfaceInit();
+		}
+
+		Start_Or_Restore_Session();
+
+		// Start location stuff, if enabled.
+		if (enable_location) {
+			Start_Location();
+		}
+
+		// Do we need to check for session_active?
+		Resume_The_Emulator();
+	}
+
+	// Continue the previous session if there is one, otherwise let the user start a new one.
+	// 若有先前的工作階段則繼續，否則讓使用者建立新的。
+	private void Start_Or_Restore_Session() {
+		if (!storage_ready) {
+			return;
+		}
 		// Do we need to load up a previous session?
 		if (!PHEMNativeIF.Is_Session_Active()) {
 			if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "No active session on resume.");}
@@ -1222,19 +1685,11 @@ public class MainActivity extends ActionBarActivity implements
 				Start_Session_Manager();
 			}
 		}
-
-		// Start location stuff, if enabled.
-		if (enable_location) {
-			// Start NMEA listener
-			LM.requestLocationUpdates(LocationManager.GPS_PROVIDER, 200l, 0, this);
-			LM.addNmeaListener(this);
-		}
-
-		// Do we need to check for session_active?
-		Resume_The_Emulator();
 	}
 
 	// Using old clip API to support Android 2.2
+	// Text clipboard, called from native code through PHEMNativeIF
+	// 文字剪貼簿，由原生程式透過 PHEMNativeIF 呼叫
 	public static void set_Clip(String clip_text) {
 		if (MainActivity.enable_logging) {
 			Log.d(LOG_TAG, "set_Clip, text: " + clip_text);
@@ -1266,6 +1721,8 @@ public class MainActivity extends ActionBarActivity implements
 		// It also may support CP932 for Japanese, GB2312 or Big5 for Chinese, or even
 		// Ksc5601 for Korean. We try to find out what the current Palm session is using and
 		// get the correct Charset.
+		// Palm OS 的歐洲語系使用 CP1252，也可能使用日文 CP932、中文 GB2312 或 Big5、韓文 KSC5601。
+		// 先查詢目前 Palm 使用的編碼，再取得對應的字元集。
 		String charset_name;
 		int encoding = PHEMNativeIF.GetPalmEncoding();
 		switch (encoding) {
@@ -1299,6 +1756,8 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	}
 
+	// Text to bytes in Palm encoding. JNI needs a direct buffer.
+	// 將文字轉為 Palm 編碼的位元組；JNI 需要 direct buffer。
 	public static ByteBuffer Make_Palm_Chars_From_Native(String the_string) {
 		if (MainActivity.enable_logging) { Log.d(LOG_TAG, "Encoding: " + the_string); }
 		SetPalmCharset(); // Make sure we're using the right charset
@@ -1314,6 +1773,8 @@ public class MainActivity extends ActionBarActivity implements
 		return the_clip;
 	}
 
+	// Bytes in Palm encoding to text
+	// 將 Palm 編碼的位元組轉為文字
 	public static String Convert_Palm_Chars_To_Native(ByteBuffer the_chars) {
 		if (MainActivity.enable_logging) { Log.d(LOG_TAG, "Decoding palm chars."); }
 		SetPalmCharset(); // Make sure we're using the right charset
@@ -1334,6 +1795,14 @@ public class MainActivity extends ActionBarActivity implements
 						status_frag.update_session_info(); // Know there's a working session
 															// here...
 						if (MainActivity.enable_logging) {Log.d(LOG_TAG, "Session updated.");}
+						if (null != instance) {
+							instance.runOnUiThread(new Runnable() {
+								@Override
+								public void run() {
+									instance.Adapt_To_Device();
+								}
+							});
+						}
 
 					} else {
 						if (MainActivity.enable_logging) {
@@ -1375,6 +1844,7 @@ public class MainActivity extends ActionBarActivity implements
 	// For posting alerts from the emulator. We don't just use a standard
 	// AlertDialog because we need to handle configuration changes (screen
 	// rotation, etc.) without canceling the dialog. 
+	// 顯示模擬器的警告。不使用一般的 AlertDialog，因為螢幕旋轉等設定變更時對話框必須保留。
 	public static void Do_Alert_Dialog(final int title, final String message,
 			final Integer item_ids[],
 			final String labels[], final Boolean properties[],
@@ -1415,15 +1885,31 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	}
 
+	// Android has no direct access to the LED. Post a notification with that light color instead.
+	// From Android 8 on, the color belongs to the notification channel.
+	// Android 無法直接控制 LED，因此改為發出帶有指定燈色的通知；自 Android 8 起，燈色屬於
+	// 通知頻道的設定。
 	public static void Do_LED(int color) {
 		try {
-			Notification notif = new Notification();
-			notif.defaults = 0;
-			notif.ledARGB = color;
-			notif.flags = Notification.FLAG_SHOW_LIGHTS;
-			notif.ledOnMS = 100;
-			notif.ledOffMS = 100;
-			n_mgr.notify(LED_NOTIFICATION_ID, notif);
+			Notification.Builder builder;
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+				NotificationChannel channel = new NotificationChannel(LED_CHANNEL_ID,
+						MainActivity.instance.getString(R.string.led_channel_name),
+						NotificationManager.IMPORTANCE_DEFAULT);
+				channel.enableLights(true);
+				channel.setLightColor(color);
+				channel.setSound(null, null);
+				n_mgr.createNotificationChannel(channel);
+				builder = new Notification.Builder(MainActivity.instance, LED_CHANNEL_ID);
+			} else {
+				builder = new Notification.Builder(MainActivity.instance);
+				builder.setLights(color, 100, 100);
+			}
+			builder.setSmallIcon(R.drawable.ic_launcher)
+					.setContentTitle(MainActivity.instance.getString(R.string.app_name))
+					.setContentText(MainActivity.instance.getString(R.string.led_notification))
+					.setOnlyAlertOnce(true);
+			n_mgr.notify(LED_NOTIFICATION_ID, builder.build());
 		} catch (Exception e) {
 			Log.e(LOG_TAG, "Error setting LED notification.");
 			e.printStackTrace();
@@ -1439,6 +1925,8 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	}
 
+	// A fragment is done. Remove it, which brings back the emulator.
+	// Fragment 已完成任務，將其移除並回到模擬器畫面。
 	@Override
 	public void onFragmentSuicide(String tag) {
 		if (MainActivity.enable_logging) {Log.d(LOG_TAG, "Despairing fragment: " + tag);}
@@ -1463,6 +1951,8 @@ public class MainActivity extends ActionBarActivity implements
 		sub_fragment_active = false;
 	}
 
+	// Called by ButtonBarFragment.
+	// 由 ButtonBarFragment 呼叫。
 	@Override
 	public void onButtonPressedListener(int button_id, boolean down) {
 		// Pass the button presses on to the emulator.
@@ -1485,7 +1975,7 @@ public class MainActivity extends ActionBarActivity implements
 			// Hide the current_op view.
 			cur_op_view.setVisibility(View.GONE);
 			screen_view.setVisibility(View.VISIBLE);
-			button_view.setVisibility(View.VISIBLE);
+			button_view.setVisibility(is_watch ? View.GONE : View.VISIBLE);
 		}
 		if (MainActivity.enable_logging)  {Log.d(LOG_TAG, "Status started complete");}
 	}
@@ -1531,6 +2021,8 @@ public class MainActivity extends ActionBarActivity implements
 		});
 	}
 	
+	// Tell the user that a session file can't be used.
+	// 告知使用者工作階段檔無法使用。
 	public void Corrupt_Session_File(final String file_name) {
 		MainActivity.instance.runOnUiThread(new Runnable() {
 			@Override
@@ -1558,19 +2050,43 @@ public class MainActivity extends ActionBarActivity implements
 		}
 	}
 	
+	// Turn the GPS pass-through on or off, asking for the permission first if necessary.
+	// 開啟或關閉 GPS 轉接，必要時先要求權限。
 	public void Set_Location_Active(boolean active) {
-		if (active) {
-			// Start NMEA listener
-			if (MainActivity.enable_logging) { Log.d(LOG_TAG, "starting NMEA listener."); }
-			LM.requestLocationUpdates(LocationManager.GPS_PROVIDER, 200l, 0, this);
-			LM.addNmeaListener(this);
-		} else {
-			// Stop NMEA listener
-			if (MainActivity.enable_logging) { Log.d(LOG_TAG, "stopping NMEA listener."); }
-			LM.removeUpdates(this);
-			LM.removeNmeaListener(this);
-		}
 		enable_location = active;
+		if (!active) {
+			Stop_Location();
+		} else if (Has_Location_Permission()) {
+			Start_Location();
+		} else {
+			requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+					Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_PERMISSION_REQUEST);
+		}
+	}
+
+	private boolean Has_Location_Permission() {
+		// NMEA sentences require precise location.
+		return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+				== PackageManager.PERMISSION_GRANTED;
+	}
+
+	private void Start_Location() {
+		if (!Has_Location_Permission()) {
+			return;
+		}
+		if (MainActivity.enable_logging) { Log.d(LOG_TAG, "starting NMEA listener."); }
+		try {
+			LM.requestLocationUpdates(LocationManager.GPS_PROVIDER, 200l, 0, this);
+			LM.addNmeaListener(this, new Handler(Looper.getMainLooper()));
+		} catch (IllegalArgumentException e) {
+			Log.e(LOG_TAG, "No GPS provider on this device.");
+		}
+	}
+
+	private void Stop_Location() {
+		if (MainActivity.enable_logging) { Log.d(LOG_TAG, "stopping NMEA listener."); }
+		LM.removeUpdates(this);
+		LM.removeNmeaListener(this);
 	}
 	
 	public static boolean Get_Location_Active() {
@@ -1582,7 +2098,7 @@ public class MainActivity extends ActionBarActivity implements
 	}
 
 	@Override
-	public void onNmeaReceived(long timestamp, String nmea) {
+	public void onNmeaMessage(String nmea, long timestamp) {
 		if (MainActivity.enable_logging)  {
 			Log.d(LOG_TAG, "Recieved NMEA update: " + nmea);
 		}
@@ -1590,9 +2106,13 @@ public class MainActivity extends ActionBarActivity implements
 		// A lot of the strings we get from the NMEA listener have nothing
 		// to do with GPS, and the user has the option to filter them so
 		// the poor emulated Palm doesn't have to process that stuff.
-		if (filter_gps && !nmea.startsWith("$GP")) {
-			if (MainActivity.enable_logging) { Log.d(LOG_TAG, "Ignoring non-GPS NMEA update."); }
-			return;
+		// NMEA 監聽器收到的許多字串與 GPS 無關；使用者可選擇過濾，減輕模擬 Palm 的負擔。
+		if (filter_gps) {
+			nmea = Nmea.toGpsSentence(nmea);
+			if (nmea == null) {
+				if (MainActivity.enable_logging) { Log.d(LOG_TAG, "Ignoring non-GPS NMEA update."); }
+				return;
+			}
 		}
 		// Call PHEMNativeIF.Pass_NMEA() to send the data on to the
 		// emulator.

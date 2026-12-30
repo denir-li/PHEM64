@@ -46,6 +46,8 @@
 #include "Hordes.h"				// Hordes::Initialize ();
 #include "Platform_NetLib.h"	// Platform_NetLib::Initialize();
 
+using namespace std;
+
 #define LOG_FUNCTION_CALLS 0
 
 static StackList			gStackList;
@@ -197,7 +199,7 @@ void EmPalmOS::Save (SessionFile& f)
 	EmPalmHeap::Save (f);
 	EmLowMem::Save (f);
 
-	const long	kCurrentVersion = 2;
+	const int32	kCurrentVersion = 2;
 
 	Chunk			chunk;
 	EmStreamChunk	s (chunk);
@@ -245,7 +247,7 @@ void EmPalmOS::Load (SessionFile& f)
 	Chunk	chunk;
 	if (f.ReadStackInfo (chunk))
 	{
-		long			version;
+		int32			version;
 		EmStreamChunk	s (chunk);
 
 		s >> version;
@@ -446,8 +448,12 @@ void EmPalmOS::CheckStackPointerDecrement (void)
 		// at the stack size.  Newer ROMs will have larger stacks and
 		// should not be allowed to have this bug.
 
+		// The ROM of the Fossil Wrist PDA does this too when it is reset.
+		// Fossil Wrist PDA 的 ROM 在重置時也會發生同樣情況，因此不視為致命錯誤。
+
 		if (fatal && gKernelStack.fTop == gStackHigh &&
-			gKernelStack.fTop - gKernelStack.fBottom <= 0x2F4)
+			(gKernelStack.fTop - gKernelStack.fBottom <= 0x2F4 ||
+			 gSession->GetDevice ().Supports68SZ328 ()))
 		{
 			gKernelStackOverflowed = 1;
 			return;
@@ -927,7 +933,7 @@ void EmPalmOS::GenerateStackCrawl (EmStackFrameList& frameList)
 
 
 // ---------------------------------------------------------------------------
-//		� EmPalmOS::PrefsChanged
+//		• EmPalmOS::PrefsChanged
 // ---------------------------------------------------------------------------
 // Respond to a preference change.
 
@@ -1490,6 +1496,12 @@ Bool EmPalmOS::HandleSystemCall (Bool fromTrap)
 			// that's OK, but if we're in a background task, an attempted
 			// switch to the UI task will fail, due to Poser turning off
 			// interrupts when it makes OS calls.
+			//
+			// We also allow breaking in the AMX root task (the kernel
+			// scheduler).  When the device is idle, the CPU spends most
+			// of its time in AMX context — waiting for psys would time
+			// out.  The memory semaphore check above ensures data manager
+			// calls are safe from AMX context.
 
 			SysKernelInfoType	taskInfo;
 			taskInfo.selector	= sysKernelInfoSelCurTaskInfo;
@@ -1497,7 +1509,8 @@ Bool EmPalmOS::HandleSystemCall (Bool fromTrap)
 			Err	err = ::SysKernelInfo (&taskInfo);
 			if (err == errNone)
 			{
-				if (taskInfo.param.task.tag == 'psys')
+				if (taskInfo.param.task.tag == 'psys' ||
+					taskInfo.param.task.tag == 0x414d5800 /* AMX\0 */)
 				{
 					gCPU->SetPC (gCPU->GetPC () - pcAdjust);
 					gSession->ScheduleSuspendSysCall ();

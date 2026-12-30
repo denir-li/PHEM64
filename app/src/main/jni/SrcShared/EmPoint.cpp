@@ -267,6 +267,9 @@ struct	VPoint			{ char	_[8]; };
 #ifdef TESTING
 // ----------------------------------------------------------------------
 #include "stdio.h"
+
+using namespace std;
+
 void TestPoint();
 void TestPoint()
 {
